@@ -90,7 +90,7 @@ td.n{text-align:right}th.n{text-align:right}
 </head>
 <body>
 <header>
-  <div><h1>台股條件選股</h1><p id="sub">上市＋上櫃</p></div>
+  <div><h1>台股條件選股</h1><p id="sub">上市＋上櫃</p><p><a href="trade.html" style="color:var(--lime)">模擬下單與損益 →</a></p></div>
   <div class="kpi"><div><b class="big" id="k1">0</b><span id="k1l">檔符合條件</span></div><div><b class="big num" id="k2" style="opacity:.75">0</b><span>檔掃描</span></div></div>
 </header>
 <div class="wrap">
@@ -114,7 +114,7 @@ td.n{text-align:right}th.n{text-align:right}
 </div>
 <section id="detail" aria-label="個股資訊">
   <div class="dh"><h2 id="dName"></h2><span class="px num" id="dPx"></span><span class="chg num" id="dChg"></span><span class="sp"></span>
-  <button id="dPin">☆ 釘選</button><button id="dClose">✕ 回到名單</button></div>
+  <button id="dTrade">模擬下單</button><button id="dPin">☆ 釘選</button><button id="dClose">✕ 回到名單</button></div>
   <div class="dbody">
     <div id="charts"></div>
     <div class="checks"><h3 id="dSum"></h3><div id="dChecks"></div><p class="note">依左側目前的條件數值判斷；灰色是目前未勾選的條件。</p></div>
@@ -237,6 +237,7 @@ tbody.addEventListener("click",e=>{const tr=e.target.closest("tr[data-code]");if
 document.getElementById("q").addEventListener("keydown",e=>{if(e.key!=="Enter")return;const v=e.target.value.trim();
   const hit=BY[v]?v:(R.find(r=>String(r[C.name])===v)||[])[0];if(hit)openStock(hit)});
 const dEl=document.getElementById("detail");let cur=null,ser=null;
+document.getElementById("dTrade").onclick=()=>{if(cur)location.href="trade.html?stock="+encodeURIComponent(cur)};
 document.getElementById("dClose").onclick=()=>closeStock(true);
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&cur)closeStock(true)});
 document.getElementById("dPin").onclick=()=>{if(!cur)return;const i=PINS.indexOf(cur);if(i>=0)PINS.splice(i,1);else PINS.push(cur);savePins();renderPins();pinLabel()};

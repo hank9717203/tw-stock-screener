@@ -527,6 +527,14 @@ def main():
         import shutil
         shutil.copy(html_path, os.path.join(site_dir, "index.html"))
         write_stock_files(results, os.path.join(site_dir, "stocks"))
+        # 模擬下單頁用：全市場最新收盤價（含停牌/資料不足的股票）
+        last = hist[hist["date"] == last_date].drop_duplicates("code")
+        prices = {"date": f"{last_date:%Y-%m-%d}",
+                  "rows": [[r.code, r.name, 0 if r.market == "上市" else 1, r2(r.close)]
+                           for r in last.itertuples() if not pd.isna(r.close)]}
+        with open(os.path.join(site_dir, "prices.json"), "w", encoding="utf-8") as f:
+            json.dump(prices, f, ensure_ascii=False, separators=(",", ":"))
+        shutil.copy(os.path.join(BASE_DIR, "trade.html"), os.path.join(site_dir, "trade.html"))
         oldest = hist["date"].min()
         for f in os.listdir(DAILY_DIR):
             m = re.match(r"(twse|tpex)_(\d{8})\.csv$", f)

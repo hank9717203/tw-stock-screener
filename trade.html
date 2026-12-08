@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>模擬下單</title>
+<meta name="claude:search" content="台股模擬下單與損益試算頁。輸入股票代號、買賣與股數，依每日收盤價計算手續費、證交稅、持股成本、未實現與已實現損益，並保留交易紀錄。深綠色標題列、上方總資產數字、下方下單表單與持股表。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 券商下單畫面，冷靜、數字優先
+   IDEA: 一本模擬交易帳簿：上面是帳戶總覽，中間下單，下面持股與成交明細
+   PICTURE: 總資產與總損益大數字，持股表即時損益
+   COLOUR and TYPE: 與選股頁同一套：深綠標題列、白底、紅漲綠跌；Inter Tight 數字 + Noto Sans TC
+   LAYOUT: 標題列 KPI；左側下單表單、右側持股；下方交易紀錄 */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0d1714);--panel:light-dark(#f4f7f5,#14211d);--ink:light-dark(#14201c,#e6eeea);
+--mute:light-dark(#5d6b66,#93a39d);--line:light-dark(#dfe6e2,#263631);--head:#00463c;--lime:#e6f5c8;
+--up:light-dark(#d23b2a,#ff7a66);--down:light-dark(#11804a,#4cc38a);--acc:light-dark(#00463c,#9fdcb8)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Noto Sans TC","Microsoft JhengHei","PingFang TC",sans-serif;overflow-x:clip}
+.num,td.n{font-family:"Inter Tight","Noto Sans TC",sans-serif;font-variant-numeric:tabular-nums}
+header{background:var(--head);color:#fff;padding:18px max(4vw,16px)}
+.top{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:baseline;justify-content:space-between}
+header h1{margin:0;font-size:clamp(24px,3.2vw,32px)}
+header a{color:var(--lime)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px 24px;margin-top:16px}
+.kpis div{display:flex;flex-direction:column}.kpis span{font-size:13px;color:var(--lime)}
+.kpis b{font-size:clamp(22px,3vw,30px);font-weight:700;line-height:1.15;white-space:nowrap}
+.kpis .up{color:#ffb4a8}.kpis .down{color:#9ff0c0}
+main{padding:18px max(3vw,14px) 40px;max-width:1400px;display:grid;grid-template-columns:minmax(280px,360px) minmax(0,1fr);gap:20px;align-items:start}
+.card{border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-bottom:18px}
+h2{font-size:17px;margin:0 0 12px}
+label.f{display:block;font-size:13px;color:var(--mute);margin:10px 0 4px}
+input,select,button{font:inherit;color:inherit}
+input,select{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font-size:16px;min-height:42px}
+.seg{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{border:0;border-radius:0;min-height:42px;background:var(--bg);cursor:pointer}
+.seg button.on.buy{background:var(--up);color:#fff}.seg button.on.sell{background:var(--down);color:#fff}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+button.btn{width:100%;margin-top:14px;min-height:46px;border:0;border-radius:8px;background:var(--head);color:#fff;font-weight:700;cursor:pointer;font-size:16px}
+button.sm{border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:5px 10px;cursor:pointer;min-height:34px}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.quote{margin-top:8px;font-size:14px;color:var(--mute);min-height:21px}
+.est{margin-top:12px;background:var(--panel);border-radius:8px;padding:10px 12px;font-size:14px}
+.est div{display:flex;justify-content:space-between;gap:8px}.est b{font-weight:700}
+.msg{margin-top:10px;font-size:14px;min-height:20px}.msg.err{color:var(--up)}.msg.ok{color:var(--down)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:7px 10px;border-bottom:1px solid var(--line);white-space:nowrap;text-align:left}
+th{background:var(--panel);font-weight:500;font-size:13px;color:var(--mute)}
+td.n,th.n{text-align:right}
+main a{color:var(--acc)}
+.up{color:var(--up)}.down{color:var(--down)}
+.empty{color:var(--mute);padding:20px 0;text-align:center}
+.note{font-size:13px;color:var(--mute)}
+details{margin-top:8px}summary{cursor:pointer;color:var(--mute);font-size:14px}
+textarea{width:100%;min-height:90px;font:13px/1.4 monospace;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+</style>
+</head>
+<body>
+<header>
+  <div class="top"><h1>模擬下單</h1><a href="./">← 回到條件選股</a></div>
+  <div class="kpis">
+    <div><span>總資產</span><b class="num" id="kEq">—</b></div>
+    <div><span>總損益</span><b class="num" id="kPL">—</b></div>
+    <div><span>未實現損益</span><b class="num" id="kU">—</b></div>
+    <div><span>已實現損益</span><b class="num" id="kR">—</b></div>
+    <div><span>可用現金</span><b class="num" id="kCash">—</b></div>
+  </div>
+</header>
+<main>
+  <section>
+    <div class="card">
+      <h2>下單</h2>
+      <div class="seg" role="group" aria-label="買賣"><button class="buy on" id="sBuy">買進</button><button class="sell" id="sSell">賣出</button></div>
+      <label class="f" for="code">股票代號或名稱</label>
+      <input id="code" list="codes" placeholder="例如 2330" autocomplete="off">
+      <datalist id="codes"></datalist>
+      <div class="quote" id="quote"></div>
+      <div class="row2">
+        <div><label class="f" for="qty">數量</label><input id="qty" type="number" min="1" step="1" value="1" inputmode="numeric"></div>
+        <div><label class="f" for="unit">單位</label><select id="unit"><option value="1000">張（1,000 股）</option><option value="1">股（零股）</option></select></div>
+      </div>
+      <label class="f" for="price">成交價（預設最新收盤價）</label>
+      <input id="price" type="number" min="0" step="0.01" inputmode="decimal">
+      <div class="est" id="est"></div>
+      <button class="btn" id="go">送出模擬買進</button>
+      <div class="msg" id="msg" role="status"></div>
+    </div>
+    <div class="card">
+      <h2>帳戶設定</h2>
+      <div class="row2">
+        <div><label class="f" for="cash0">起始資金（元）</label><input id="cash0" type="number" min="0" step="10000"></div>
+        <div><label class="f" for="disc">手續費折扣（折）</label><input id="disc" type="number" min="0.1" max="10" step="0.1"></div>
+      </div>
+      <p class="note">手續費 0.1425% × 折扣，最低 20 元；賣出另扣證交稅 0.3%。損益以每日收盤價計算，下單資料只存在這台裝置的瀏覽器裡。</p>
+      <details><summary>備份或還原交易紀錄</summary>
+        <textarea id="bk" aria-label="備份資料"></textarea>
+        <div class="tools"><button class="sm" id="bCopy">複製備份</button><button class="sm" id="bLoad">從上方文字還原</button><button class="sm" id="bReset">清空全部紀錄</button></div>
+        <div class="msg" id="bkMsg"></div>
+      </details>
+    </div>
+  </section>
+  <section>
+    <div class="card"><h2 id="posT">持股</h2><div class="scroll"><table class="stack" id="pos"></table></div><p class="note" id="asof"></p></div>
+    <div class="card"><h2>交易紀錄</h2><div class="scroll"><table class="stack" id="hist"></table></div></div>
+  </section>
+</main>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const money=(x,sign)=>x==null||isNaN(x)?"—":(sign&&x>0?"+":"")+Math.round(x).toLocaleString("zh-TW");
+const pc=x=>x==null||isNaN(x)?"—":(x>0?"+":"")+x.toFixed(2)+"%";
+const cls=x=>x>0?"up":x<0?"down":"";
+const KEY="twscreen-trade-v1";
+let S={cash0:1000000,disc:6,trades:[],seq:1};
+try{const s=JSON.parse(localStorage.getItem(KEY)||"null");if(s&&Array.isArray(s.trades))S=Object.assign(S,s)}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+let PX={},DATE="",side="buy";
+
+// 費用
+const fee=amt=>Math.max(20,Math.floor(amt*0.001425*S.disc/10));
+const tax=amt=>Math.floor(amt*0.003);
+
+// 依序重算帳戶
+function ledger(){
+  let cash=S.cash0,realized=0;const pos={},rows=[];
+  for(const t of S.trades){
+    const amt=t.price*t.shares;
+    if(t.side==="buy"){
+      const f=fee(amt),cost=amt+f;cash-=cost;
+      const p=pos[t.code]||(pos[t.code]={shares:0,cost:0,name:t.name});p.shares+=t.shares;p.cost+=cost;
+      rows.push({...t,fee:f,tax:0,net:-cost,pl:null});
+    }else{
+      const p=pos[t.code];const f=fee(amt),x=tax(amt),net=amt-f-x;
+      const avg=p&&p.shares?p.cost/p.shares:0,basis=avg*t.shares,pl=net-basis;
+      cash+=net;realized+=pl;if(p){p.shares-=t.shares;p.cost-=basis;if(p.shares<=0)delete pos[t.code]}
+      rows.push({...t,fee:f,tax:x,net,pl,plp:basis?pl/basis*100:null});
+    }
+  }
+  return {cash,realized,pos,rows};
+}
+
+function render(){
+  const L=ledger();let mv=0,unr=0;
+  const ps=Object.entries(L.pos).map(([c,p])=>{const px=PX[c]?.close;const v=px!=null?px*p.shares:null;
+    const sellCost=v!=null?fee(v)+tax(v):0;const u=v!=null?v-sellCost-p.cost:null;if(v!=null){mv+=v;unr+=u}
+    return {c,p,px,v,u,up:u!=null&&p.cost?u/p.cost*100:null}});
+  const eq=L.cash+mv,tot=eq-S.cash0;
+  $("kEq").textContent=money(eq);
+  const setK=(id,v)=>{$(id).textContent=money(v,true);$(id).className="num "+cls(v)};
+  setK("kPL",tot);setK("kU",unr);setK("kR",L.realized);
+  $("kCash").textContent=money(L.cash);
+  $("posT").textContent=`持股（${ps.length} 檔）`;
+  $("pos").innerHTML=ps.length?`<thead><tr><th>股票</th><th class="n">股數</th><th class="n">平均成本</th><th class="n">收盤價</th><th class="n">市值</th><th class="n">未實現損益</th><th class="n">報酬率</th><th></th></tr></thead><tbody>`+
+    ps.map(({c,p,px,v,u,up})=>`<tr><td data-l="股票"><a href="./?stock=${encodeURIComponent(c)}">${esc(c)} ${esc(p.name)}</a></td><td class="n num" data-l="股數">${p.shares.toLocaleString()}</td>
+    <td class="n num" data-l="平均成本">${(p.cost/p.shares).toFixed(2)}</td><td class="n num" data-l="收盤價">${px!=null?px.toFixed(2):"—"}</td><td class="n num" data-l="市值">${money(v)}</td>
+    <td class="n num ${cls(u)}" data-l="未實現損益">${money(u,true)}</td><td class="n num ${cls(up)}" data-l="報酬率">${pc(up)}</td>
+    <td data-l=""><button class="sm" data-sell="${esc(c)}" data-sh="${p.shares}">賣出</button></td></tr>`).join("")+"</tbody>"
+    :`<tbody><tr><td class="empty">還沒有持股。從左邊下一筆模擬買進試試。</td></tr></tbody>`;
+  $("asof").textContent=DATE?`市值以 ${DATE} 收盤價計算；未實現損益已扣除賣出時的手續費與證交稅。`:"";
+  const rs=[...L.rows].reverse();
+  $("hist").innerHTML=rs.length?`<thead><tr><th>日期</th><th>買賣</th><th>股票</th><th class="n">股數</th><th class="n">價格</th><th class="n">手續費</th><th class="n">證交稅</th><th class="n">收付金額</th><th class="n">已實現損益</th><th></th></tr></thead><tbody>`+
+    rs.map(t=>`<tr><td class="num" data-l="日期">${esc(t.date)}</td><td data-l="買賣" class="${t.side==="buy"?"up":"down"}">${t.side==="buy"?"買進":"賣出"}</td><td data-l="股票">${esc(t.code)} ${esc(t.name)}</td>
+    <td class="n num" data-l="股數">${t.shares.toLocaleString()}</td><td class="n num" data-l="價格">${t.price.toFixed(2)}</td><td class="n num" data-l="手續費">${money(t.fee)}</td><td class="n num" data-l="證交稅">${money(t.tax)}</td>
+    <td class="n num" data-l="收付金額">${money(t.net,true)}</td><td class="n num ${cls(t.pl)}" data-l="已實現損益">${t.pl==null?"":money(t.pl,true)+(t.plp!=null?`（${pc(t.plp)}）`:"")}</td>
+    <td data-l=""><button class="sm" data-del="${t.id}" aria-label="刪除這筆">刪除</button></td></tr>`).join("")+"</tbody>"
+    :`<tbody><tr><td class="empty">還沒有交易紀錄。</td></tr></tbody>`;
+  $("bk").value=JSON.stringify(S);
+  estimate();
+}
+
+function findCode(v){v=(v||"").trim();if(PX[v])return v;const m=v.match(/^(\d{4,6})/);if(m&&PX[m[1]])return m[1];
+  const hit=Object.entries(PX).find(([,p])=>p.name===v);return hit?hit[0]:null}
+function shares(){return Math.max(0,Math.floor(+$("qty").value||0))*(+$("unit").value)}
+function estimate(){
+  const c=findCode($("code").value),px=+$("price").value,sh=shares();
+  $("quote").innerHTML=c?`${esc(c)} ${esc(PX[c].name)}（${PX[c].mkt?"上櫃":"上市"}）　${DATE} 收盤 <b class="num">${PX[c].close.toFixed(2)}</b>`:($("code").value?"找不到這個代號":"");
+  if(!c||!px||!sh){$("est").innerHTML='<div><span>輸入代號、數量與價格後會顯示試算</span></div>';return}
+  const amt=px*sh,f=fee(amt),x=side==="sell"?tax(amt):0;
+  const L=ledger(),held=L.pos[c]?.shares||0;
+  $("est").innerHTML=`<div><span>成交金額</span><b class="num">${money(amt)}</b></div><div><span>手續費</span><span class="num">${money(f)}</span></div>`+
+    (side==="sell"?`<div><span>證交稅</span><span class="num">${money(x)}</span></div><div><span>實收</span><b class="num">${money(amt-f-x)}</b></div><div><span>目前持有</span><span class="num">${held.toLocaleString()} 股</span></div>`
+    :`<div><span>應付</span><b class="num">${money(amt+f)}</b></div><div><span>可用現金</span><span class="num">${money(L.cash)}</span></div>`);
+}
+function setSide(s){side=s;$("sBuy").classList.toggle("on",s==="buy");$("sSell").classList.toggle("on",s==="sell");$("go").textContent=s==="buy"?"送出模擬買進":"送出模擬賣出";$("go").style.background=s==="buy"?"var(--up)":"var(--down)";estimate()}
+$("sBuy").onclick=()=>setSide("buy");$("sSell").onclick=()=>setSide("sell");
+$("code").addEventListener("input",()=>{const c=findCode($("code").value);if(c)$("price").value=PX[c].close;estimate()});
+["qty","unit","price"].forEach(id=>$(id).addEventListener("input",estimate));
+$("go").onclick=()=>{
+  const c=findCode($("code").value),px=+$("price").value,sh=shares(),m=$("msg");m.className="msg err";
+  if(!c){m.textContent="請輸入有效的股票代號。";return}
+  if(!(px>0)){m.textContent="請輸入成交價。";return}
+  if(!sh){m.textContent="請輸入數量。";return}
+  const L=ledger();
+  if(side==="buy"&&px*sh+fee(px*sh)>L.cash){m.textContent=`現金不足：需要 ${money(px*sh+fee(px*sh))} 元，可用 ${money(L.cash)} 元。`;return}
+  if(side==="sell"&&(L.pos[c]?.shares||0)<sh){m.textContent=`持股不足：目前持有 ${(L.pos[c]?.shares||0).toLocaleString()} 股。`;return}
+  S.trades.push({id:S.seq++,date:DATE,side,code:c,name:PX[c].name,shares:sh,price:px});save();render();
+  m.className="msg ok";m.textContent=`已模擬${side==="buy"?"買進":"賣出"} ${c} ${PX[c].name} ${sh.toLocaleString()} 股 @ ${px}`;
+};
+document.addEventListener("click",e=>{
+  const s=e.target.closest("[data-sell]");
+  if(s){setSide("sell");$("code").value=s.dataset.sell;$("price").value=PX[s.dataset.sell]?.close??"";$("unit").value="1";$("qty").value=s.dataset.sh;estimate();$("code").scrollIntoView({behavior:"smooth",block:"center"});return}
+  const d=e.target.closest("[data-del]");
+  if(d){const id=+d.dataset.del;const keep=S.trades.filter(t=>t.id!==id);const old=S.trades;S.trades=keep;
+    // 刪除後若造成賣超，還原
+    try{const L=ledger();if(Object.values(L.pos).some(p=>p.shares<0))throw 0;
+      let sh={};for(const t of S.trades){sh[t.code]=(sh[t.code]||0)+(t.side==="buy"?t.shares:-t.shares);if(sh[t.code]<0)throw 0}}
+    catch(_){S.trades=old;$("msg").className="msg err";$("msg").textContent="不能刪除這筆買進：之後的賣出需要它。請先刪除後面的賣出。";return}
+    save();render()}
+});
+$("cash0").value=S.cash0;$("disc").value=S.disc;
+$("cash0").addEventListener("change",()=>{S.cash0=Math.max(0,+$("cash0").value||0);save();render()});
+$("disc").addEventListener("change",()=>{S.disc=Math.min(10,Math.max(.1,+$("disc").value||10));$("disc").value=S.disc;save();render()});
+$("bCopy").onclick=()=>{navigator.clipboard.writeText($("bk").value).then(()=>{$("bkMsg").textContent="已複製，可以貼到記事本保存。"},()=>{$("bk").select();$("bkMsg").textContent="請手動複製上方文字。"})};
+$("bLoad").onclick=()=>{try{const s=JSON.parse($("bk").value);if(!Array.isArray(s.trades))throw 0;S=Object.assign({cash0:1000000,disc:6,trades:[],seq:1},s);save();$("cash0").value=S.cash0;$("disc").value=S.disc;render();$("bkMsg").textContent="已還原。"}catch(e){$("bkMsg").textContent="格式不正確，無法還原。"}};
+let armed=false;$("bReset").onclick=()=>{if(!armed){armed=true;$("bReset").textContent="再按一次確認清空";setTimeout(()=>{armed=false;$("bReset").textContent="清空全部紀錄"},4000);return}
+  S.trades=[];S.seq=1;save();render();armed=false;$("bReset").textContent="清空全部紀錄";$("bkMsg").textContent="已清空。"};
+
+fetch("prices.json").then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{
+  DATE=j.date;for(const [c,n,m,p] of j.rows)PX[c]={name:n,mkt:m,close:p};
+  $("codes").innerHTML=j.rows.map(([c,n])=>`<option value="${esc(c)} ${esc(n)}">`).join("");
+  const q=new URLSearchParams(location.search).get("stock");if(q&&PX[q]){$("code").value=q;$("price").value=PX[q].close}
+  render();
+}).catch(()=>{$("quote").textContent="讀不到最新收盤價資料。";render()});
+}
+</script>
+</body>
+</html>
