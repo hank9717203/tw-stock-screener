@@ -1,0 +1,566 @@
+# -*- coding: utf-8 -*-
+"""
+台股（上市＋上櫃）條件選股程式
+================================
+資料來源（皆為免費公開資料，不需帳號）：
+  * 上市日K：台灣證券交易所 TWSE  MI_INDEX（每日全市場收盤行情）
+  * 上櫃日K：證券櫃檯買賣中心 TPEx 上櫃股票每日收盤行情
+  * 大戶持股：臺灣集中保管結算所 TDCC 集保戶股權分散表（每週五資料，opendata 1-5）
+               上週資料則從 TDCC「股權分散表查詢」網頁逐檔查詢（只查通過技術面的候選股）
+
+使用方式：
+  pip install pandas requests
+  python screener.py                # 用最新交易日篩選
+  python screener.py --date 20261207
+  python screener.py --help         # 看所有可調參數
+
+第一次執行會下載約 180 個交易日的全市場日K（約 15~25 分鐘，為避免被交易所封鎖有刻意放慢），
+之後會存在 ./data 資料夾，每天只需下載新的一天，幾十秒即可完成。
+"""
+import argparse
+import datetime as dt
+import io
+import json
+import os
+import re
+import sys
+import time
+
+import numpy as np
+import pandas as pd
+import requests
+
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+DATA_DIR = os.path.join(BASE_DIR, "data")
+DAILY_DIR = os.path.join(DATA_DIR, "daily")
+TDCC_DIR = os.path.join(DATA_DIR, "tdcc")
+OUT_DIR = os.path.join(BASE_DIR, "output")
+for d in (DAILY_DIR, TDCC_DIR, OUT_DIR):
+    os.makedirs(d, exist_ok=True)
+
+HEADERS = {
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+                  "(KHTML, like Gecko) Chrome/124.0 Safari/537.36",
+    "Accept": "application/json, text/plain, */*",
+}
+SESSION = requests.Session()
+SESSION.headers.update(HEADERS)
+
+COLS = ["code", "name", "open", "high", "low", "close", "volume"]  # volume 單位：股
+
+
+# ----------------------------------------------------------------------------
+# 共用工具
+# ----------------------------------------------------------------------------
+def to_num(x):
+    if x is None:
+        return np.nan
+    s = str(x).replace(",", "").replace("X", "").strip()
+    if s in ("", "--", "---", "----", "-", "除權息", "除息", "除權"):
+        return np.nan
+    try:
+        return float(s)
+    except ValueError:
+        return np.nan
+
+
+def http_get(url, params=None, retries=3, sleep=3.0):
+    last = None
+    for i in range(retries):
+        try:
+            r = SESSION.get(url, params=params, timeout=30)
+            if r.status_code == 200:
+                return r
+            last = f"HTTP {r.status_code}"
+        except requests.RequestException as e:
+            last = str(e)
+        time.sleep(sleep * (i + 1))
+    raise RuntimeError(f"下載失敗 {url} {params}: {last}")
+
+
+def pick_col(fields, *keys):
+    for k in keys:
+        for i, f in enumerate(fields):
+            if k in str(f):
+                return i
+    return None
+
+
+def rows_to_df(fields, rows, code_k, name_k, open_k, high_k, low_k, close_k, vol_k):
+    idx = [pick_col(fields, *code_k), pick_col(fields, *name_k), pick_col(fields, *open_k),
+           pick_col(fields, *high_k), pick_col(fields, *low_k), pick_col(fields, *close_k),
+           pick_col(fields, *vol_k)]
+    if any(i is None for i in idx):
+        return None
+    out = []
+    for r in rows:
+        try:
+            out.append([str(r[idx[0]]).strip(), str(r[idx[1]]).strip()] +
+                       [to_num(r[i]) for i in idx[2:]])
+        except IndexError:
+            continue
+    return pd.DataFrame(out, columns=COLS)
+
+
+# ----------------------------------------------------------------------------
+# 上市（TWSE）
+# ----------------------------------------------------------------------------
+def fetch_twse(date):
+    url = "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX"
+    r = http_get(url, {"date": date.strftime("%Y%m%d"), "type": "ALLBUT0999", "response": "json"})
+    js = r.json()
+    if js.get("stat") != "OK":
+        return pd.DataFrame(columns=COLS)  # 非交易日
+    tables = js.get("tables") or []
+    # 舊版格式 fieldsN / dataN
+    for k in list(js.keys()):
+        m = re.match(r"fields(\d+)$", k)
+        if m:
+            tables.append({"fields": js[k], "data": js.get("data" + m.group(1), [])})
+    for t in tables:
+        f = t.get("fields") or []
+        if "證券代號" in f and "收盤價" in f:
+            return rows_to_df(f, t.get("data") or [], ["證券代號"], ["證券名稱"], ["開盤價"],
+                              ["最高價"], ["最低價"], ["收盤價"], ["成交股數"])
+    return pd.DataFrame(columns=COLS)
+
+
+# ----------------------------------------------------------------------------
+# 上櫃（TPEx）—— 新版網站 API，失敗再試舊版
+# ----------------------------------------------------------------------------
+def fetch_tpex(date):
+    roc = f"{date.year - 1911}/{date:%m/%d}"
+    errors = []
+    # 新版
+    try:
+        r = http_get("https://www.tpex.org.tw/www/zh-tw/afterTrading/otc",
+                     {"date": date.strftime("%Y/%m/%d"), "type": "EW", "response": "json"}, retries=2)
+        js = r.json()
+        for t in js.get("tables") or []:
+            f = t.get("fields") or []
+            if any("代號" in str(x) for x in f):
+                rows = t.get("data") or []
+                if not rows:
+                    return pd.DataFrame(columns=COLS)
+                df = rows_to_df(f, rows, ["代號"], ["名稱"], ["開盤"], ["最高"], ["最低"],
+                                ["收盤"], ["成交股數", "成交量"])
+                if df is not None:
+                    return df
+        if js.get("tables") is not None and all(not t.get("data") for t in js["tables"]):
+            return pd.DataFrame(columns=COLS)
+    except Exception as e:  # noqa
+        errors.append(f"new:{e}")
+    # 舊版
+    try:
+        r = http_get("https://www.tpex.org.tw/web/stock/aftertrading/otc_quotes_no1430/stk_wn1430_result.php",
+                     {"l": "zh-tw", "d": roc, "se": "EW"}, retries=2)
+        js = r.json()
+        t0 = (js.get("tables") or [{}])[0]
+        rows = js.get("aaData") or t0.get("data") or []
+        if not rows:
+            return pd.DataFrame(columns=COLS)
+        if t0.get("fields"):
+            df = rows_to_df(t0["fields"], rows, ["代號"], ["名稱"], ["開盤"], ["最高"], ["最低"],
+                            ["收盤"], ["成交股數", "成交量"])
+            if df is not None:
+                return df
+        # 欄位順序：代號 名稱 收盤 漲跌 開盤 最高 最低 均價 成交股數 ...
+        out = [[str(x[0]).strip(), str(x[1]).strip(), to_num(x[4]), to_num(x[5]), to_num(x[6]),
+                to_num(x[2]), to_num(x[8])] for x in rows]
+        return pd.DataFrame(out, columns=COLS)
+    except Exception as e:  # noqa
+        errors.append(f"old:{e}")
+    raise RuntimeError("TPEx 下載失敗：" + " | ".join(errors))
+
+
+# ----------------------------------------------------------------------------
+# 日K快取
+# ----------------------------------------------------------------------------
+def load_day(market, date, force=False):
+    path = os.path.join(DAILY_DIR, f"{market}_{date:%Y%m%d}.csv")
+    if os.path.exists(path) and not force:
+        df = pd.read_csv(path, dtype={"code": str})
+        return df
+    df = fetch_twse(date) if market == "twse" else fetch_tpex(date)
+    # 今天（盤後資料可能還沒出來）的空結果不快取
+    if len(df) or date < dt.date.today():
+        df.to_csv(path, index=False, encoding="utf-8-sig")
+    time.sleep(SLEEP)
+    return df
+
+
+def build_history(end_date, n_days):
+    """往回抓直到湊滿 n_days 個交易日。回傳長表 (date, market, code, name, OHLCV)。"""
+    frames, got, d, misses = [], 0, end_date, 0
+    print(f"讀取日K資料（需要 {n_days} 個交易日，已快取者直接讀檔）...")
+    while got < n_days and misses < 30:
+        if d.weekday() < 5:
+            t = load_day("twse", d)
+            if len(t):
+                o = load_day("tpex", d)
+                t["market"], o["market"] = "上市", "上櫃"
+                day = pd.concat([t, o], ignore_index=True)
+                day["date"] = pd.Timestamp(d)
+                frames.append(day)
+                got += 1
+                misses = 0
+                if got % 10 == 0:
+                    print(f"  已取得 {got}/{n_days} 個交易日（目前到 {d}）")
+            else:
+                misses += 1
+        d -= dt.timedelta(days=1)
+    if not frames:
+        raise RuntimeError("抓不到任何日K資料，請檢查網路")
+    return pd.concat(frames, ignore_index=True)
+
+
+# ----------------------------------------------------------------------------
+# 技術指標
+# ----------------------------------------------------------------------------
+def kd(high, low, close, n=9):
+    ll = low.rolling(n, min_periods=n).min()
+    hh = high.rolling(n, min_periods=n).max()
+    rsv = ((close - ll) / (hh - ll) * 100).where(hh > ll, 50.0)
+    k = np.full(len(close), np.nan)
+    d = np.full(len(close), np.nan)
+    pk, pd_ = 50.0, 50.0
+    for i, v in enumerate(rsv.values):
+        if np.isnan(v):
+            continue
+        pk = pk * 2 / 3 + v / 3
+        pd_ = pd_ * 2 / 3 + pk / 3
+        k[i], d[i] = pk, pd_
+    return pd.Series(k, index=close.index), pd.Series(d, index=close.index)
+
+
+def macd(close, fast=12, slow=26, sig=9):
+    dif = close.ewm(span=fast, adjust=False).mean() - close.ewm(span=slow, adjust=False).mean()
+    dea = dif.ewm(span=sig, adjust=False).mean()
+    return dif, dea, dif - dea  # 柱狀體 (OSC)：>0 紅柱、<0 綠柱
+
+
+def evaluate(g):
+    """g: 單一股票依日期排序的日K。回傳最後一天的各項指標數值；資料不足回傳 None。"""
+    g = g.dropna(subset=["close", "high", "low"]).reset_index(drop=True)
+    if len(g) < 130:
+        return None
+    c, h, l = g["close"], g["high"], g["low"]
+    v = g["volume"] / 1000.0  # 張
+    ma20, ma60, ma120 = c.rolling(20).mean(), c.rolling(60).mean(), c.rolling(120).mean()
+    vma20_prev = v.shift(1).rolling(20).mean()
+    k, d = kd(h, l, c)
+    _, _, hist = macd(c)
+
+    i = len(g) - 1
+    C, H, L, prevC = c.iloc[i], h.iloc[i], l.iloc[i], c.iloc[i - 1]
+    pos = (C - L) / (H - L) if H > L else (1.0 if C >= prevC else 0.0)  # 一價到底
+    vol, vol_y = v.iloc[i], v.iloc[i - 1]
+
+    # 連續站在 MA60 之上的天數（今天在 MA60 之下 = 0）
+    a60 = 0
+    j = i
+    while j >= 0 and c.iloc[j] > ma60.iloc[j]:
+        a60 += 1
+        j -= 1
+    # MACD 綠柱連續縮短天數
+    shrink = 0
+    if hist.iloc[i] < 0:
+        j = i
+        while j > 0 and hist.iloc[j] < 0 and hist.iloc[j] > hist.iloc[j - 1]:
+            shrink += 1
+            j -= 1
+    # KD 黃金交叉發生在幾天前（0=今天；10 天內沒有則 None）
+    xago = None
+    for j in range(i, i - 10, -1):
+        if k.iloc[j] > d.iloc[j] and k.iloc[j - 1] <= d.iloc[j - 1]:
+            xago = i - j
+            break
+
+    return {
+        "close": C,
+        "chg": (C / prevC - 1) * 100,
+        "vol": vol,
+        "ry": vol / vol_y if vol_y > 0 else 999.0,
+        "r20": vol / vma20_prev.iloc[i] if vma20_prev.iloc[i] > 0 else 999.0,
+        "pos": pos * 100,
+        "ma20s": (ma20.iloc[i] / ma20.iloc[i - 5] - 1) * 100,
+        "a60": a60,
+        "d120": (C / ma120.iloc[i] - 1) * 100,
+        "hist": hist.iloc[i],
+        "shrink": shrink,
+        "K": k.iloc[i],
+        "D": d.iloc[i],
+        "xago": xago,
+    }
+
+
+# 條件定義（網頁上的勾選項目與這裡一致）
+def check(r, a):
+    big_ok = r.get("big") is not None and r["big"] >= a.big_min
+    if a.big_mode == "increase" and r.get("bigprev") is not None:
+        big_ok = big_ok and r["big"] > r["bigprev"]
+    return {
+        "大戶持股": big_ok,
+        "成交量": r["vol"] > a.min_vol,
+        "昨日量倍率": r["ry"] >= a.vol_ratio_y,
+        "20日均量倍率": r["r20"] >= a.vol_ratio_20,
+        "K棒收盤位置": r["pos"] >= a.close_pos,
+        "MA20走平或向上": r["ma20s"] >= -a.ma20_flat_tol,
+        "MA60剛站回": 1 <= r["a60"] <= a.ma60_window,
+        "MA120支撐": 0 <= r["d120"] <= a.ma120_dist,
+        "MACD": r["hist"] > 0 or r["shrink"] >= a.macd_shrink_days,
+        "KD黃金交叉": r["K"] > r["D"] and r["xago"] is not None and r["xago"] < a.kd_window,
+    }
+
+
+# ----------------------------------------------------------------------------
+# 大戶持股（TDCC）
+# ----------------------------------------------------------------------------
+BIG_LEVELS = (12, 13, 14, 15)  # 12: 400,001-600,000股 ... 15: 1,000,001股以上 → 400張以上
+
+
+def tdcc_latest():
+    """下載最新一週全市場股權分散表，存成快照。回傳 (資料日期, {code: 大戶比例%})"""
+    r = http_get("https://opendata.tdcc.com.tw/getOD.ashx", {"id": "1-5"})
+    txt = r.content.decode("utf-8-sig", errors="ignore")
+    df = pd.read_csv(io.StringIO(txt), dtype=str)
+    df.columns = [c.strip() for c in df.columns]
+    date_col, code_col, lvl_col = df.columns[0], df.columns[1], df.columns[2]
+    pct_col = df.columns[-1]
+    date = str(df[date_col].iloc[0]).strip()
+    path = os.path.join(TDCC_DIR, f"tdcc_{date}.csv")
+    if not os.path.exists(path):
+        df.to_csv(path, index=False, encoding="utf-8-sig")
+    return date, tdcc_ratio_from_df(df, code_col, lvl_col, pct_col)
+
+
+def tdcc_ratio_from_df(df, code_col, lvl_col, pct_col):
+    df = df.copy()
+    df["lvl"] = pd.to_numeric(df[lvl_col], errors="coerce")
+    df["pct"] = pd.to_numeric(df[pct_col], errors="coerce")
+    df["code"] = df[code_col].astype(str).str.strip()
+    big = df[df["lvl"].isin(BIG_LEVELS)].groupby("code")["pct"].sum()
+    return big.to_dict()
+
+
+def tdcc_cached_snapshots():
+    snaps = {}
+    for f in sorted(os.listdir(TDCC_DIR)):
+        m = re.match(r"tdcc_(\d{8})\.csv$", f)
+        if m:
+            df = pd.read_csv(os.path.join(TDCC_DIR, f), dtype=str)
+            c = df.columns
+            snaps[m.group(1)] = tdcc_ratio_from_df(df, c[1], c[2], c[-1])
+    return snaps
+
+
+def tdcc_query_stock(code, date_str):
+    """從 TDCC 查詢網頁查單一股票、指定週的大戶(400張以上)比例。失敗回傳 None。"""
+    url = "https://www.tdcc.com.tw/portal/zh/smWeb/qryStock"
+    try:
+        page = SESSION.get(url, timeout=30).text
+        tok = re.search(r'name="SYNCHRONIZER_TOKEN"\s+value="([^"]+)"', page) or \
+            re.search(r'value="([^"]+)"\s+name="SYNCHRONIZER_TOKEN"', page)
+        dates = re.findall(r'<option[^>]*value="(\d{8})"', page)
+        if not tok or not dates:
+            return None
+        if date_str not in dates:
+            return None
+        data = {"SYNCHRONIZER_TOKEN": tok.group(1), "SYNCHRONIZER_URI": "/portal/zh/smWeb/qryStock",
+                "method": "submit", "firDate": dates[0], "scaDate": date_str,
+                "sqlMethod": "StockNo", "stockNo": code, "stockName": ""}
+        html = SESSION.post(url, data=data, timeout=30).text
+        rows = re.findall(r"<tr>\s*<td[^>]*>\s*(\d+)\s*</td>(.*?)</tr>", html, re.S)
+        total = 0.0
+        found = False
+        for lvl, rest in rows:
+            if int(lvl) in BIG_LEVELS:
+                cells = re.findall(r"<td[^>]*>(.*?)</td>", rest, re.S)
+                if cells:
+                    total += to_num(re.sub("<[^>]+>", "", cells[-1]))
+                    found = True
+        time.sleep(1.0)
+        return total if found else None
+    except Exception:
+        return None
+
+
+def tdcc_available_dates():
+    try:
+        page = SESSION.get("https://www.tdcc.com.tw/portal/zh/smWeb/qryStock", timeout=30).text
+        return re.findall(r'<option[^>]*value="(\d{8})"', page)
+    except Exception:
+        return []
+
+
+# ----------------------------------------------------------------------------
+# 主程式
+# ----------------------------------------------------------------------------
+def main():
+    p = argparse.ArgumentParser(description="台股條件選股")
+    p.add_argument("--date", help="篩選日期 YYYYMMDD（預設：最近一個有資料的交易日）")
+    p.add_argument("--days", type=int, default=180, help="下載的交易日數（MA120+MACD 需要至少 150）")
+    p.add_argument("--sleep", type=float, default=3.0, help="每次下載間隔秒數（太快會被交易所暫時封鎖）")
+    p.add_argument("--min-vol", type=float, default=1000, help="當日成交量 > N 張")
+    p.add_argument("--vol-ratio-y", type=float, default=2.0, help="今量/昨量 ≥ N 倍")
+    p.add_argument("--vol-ratio-20", type=float, default=1.5, help="今量/前20日均量 ≥ N 倍")
+    p.add_argument("--close-pos", type=float, default=60, help="K棒收盤位置 ≥ N%%")
+    p.add_argument("--ma20-flat-tol", type=float, default=0.3, help="MA20 比 5 日前下滑不超過 N%% 視為走平")
+    p.add_argument("--ma60-window", type=int, default=3, help="MA60 剛站回：站上 MA60 不超過 N 天")
+    p.add_argument("--ma120-dist", type=float, default=10.0, help="MA120 支撐：收盤在 MA120 之上 N%% 以內")
+    p.add_argument("--macd-shrink-days", type=int, default=2, help="綠柱收斂：連續 N 日縮短")
+    p.add_argument("--kd-window", type=int, default=3, help="KD 黃金交叉：近 N 日內發生")
+    p.add_argument("--big-mode", choices=["increase", "none"], default="increase",
+                   help="大戶條件：increase=400張以上大戶持股比例較上週增加；none=只看比例門檻")
+    p.add_argument("--big-min", type=float, default=0.0, help="400張以上大戶持股比例至少 N%%")
+    p.add_argument("--skip-big", action="store_true", help="完全不查大戶資料")
+    p.add_argument("--no-open", action="store_true", help="跑完不要自動開啟網頁")
+    p.add_argument("--site", action="store_true",
+                   help="GitHub 模式：網頁另存為 docs/index.html，並刪除用不到的舊日K快取")
+    a = p.parse_args()
+
+    global SLEEP
+    SLEEP = a.sleep
+
+    end = dt.datetime.strptime(a.date, "%Y%m%d").date() if a.date else dt.date.today()
+    hist = build_history(end, a.days)
+    hist = hist[hist["code"].astype(str).str.match(r"^[1-9]\d{3}$")]  # 只留一般股票（排除 ETF/權證）
+    last_date = hist["date"].max()
+    tag = f"{last_date:%Y%m%d}"
+    print(f"\n篩選基準日：{last_date:%Y-%m-%d}，股票數：{hist[hist['date'] == last_date]['code'].nunique()}")
+
+    hist = hist.sort_values(["code", "date"])
+    names = hist[hist["date"] == last_date].drop_duplicates("code").set_index("code")[["name", "market"]]
+    results = []
+    print("計算技術指標...")
+    for code, g in hist.groupby("code"):
+        if code not in names.index or g["date"].iloc[-1] != last_date:
+            continue  # 今天沒交易（停牌）
+        r = evaluate(g)
+        if r is None:
+            continue
+        r["code"], r["name"], r["market"] = code, names.loc[code, "name"], names.loc[code, "market"]
+        results.append(r)
+
+    # 大戶持股（全市場本週比例；上週比例來自本機快照，沒有快照時逐檔查詢量能條件通過的股票）
+    this_date = prev_date = None
+    if not a.skip_big:
+        print("下載集保大戶（400張以上）持股資料...")
+        this_map, prev_map = {}, {}
+        try:
+            this_date, this_map = tdcc_latest()
+        except Exception as e:
+            print("  TDCC opendata 下載失敗：", e)
+        snaps = tdcc_cached_snapshots()
+        older = sorted(d for d in snaps if this_date and d < this_date)
+        if older:
+            prev_date = older[-1]
+            prev_map = snaps[prev_date]
+        elif this_date:
+            avail = [d for d in tdcc_available_dates() if d < this_date]
+            if avail:
+                prev_date = max(avail)
+                qpath = os.path.join(TDCC_DIR, f"query_{prev_date}.json")
+                cache = json.load(open(qpath, encoding="utf-8")) if os.path.exists(qpath) else {}
+                todo = [r["code"] for r in results
+                        if r["vol"] > a.min_vol and r["ry"] >= a.vol_ratio_y and r["code"] not in cache]
+                if todo:
+                    print(f"  本機還沒有上週快照，逐檔查詢 {prev_date} 的資料（{len(todo)} 檔，量能條件通過者）...")
+                for c in todo:
+                    cache[c] = tdcc_query_stock(c, prev_date)
+                json.dump(cache, open(qpath, "w", encoding="utf-8"))
+                prev_map = {k: v for k, v in cache.items() if v is not None}
+        for r in results:
+            r["big"] = this_map.get(r["code"])
+            r["bigprev"] = prev_map.get(r["code"])
+        print(f"  集保資料週：本週 {this_date}，上週 {prev_date}（有上週資料 {len(prev_map)} 檔）")
+    else:
+        a.big_mode = "none"
+        for r in results:
+            r["big"] = r["bigprev"] = None
+
+    # 用預設條件篩一次（主控台輸出 + CSV）
+    names_c = list(check(results[0], a).keys())
+    if a.skip_big:
+        names_c.remove("大戶持股")
+    print("\n各條件通過檔數（單一條件 / 依序累計）：")
+    alive = results
+    for cn in names_c:
+        single = sum(check(r, a)[cn] for r in results)
+        alive = [r for r in alive if check(r, a)[cn]]
+        print(f"  {cn:<12s} 單獨 {single:>5d} 檔 ｜ 累計剩 {len(alive):>4d} 檔")
+
+    cols = {"code": "代號", "name": "名稱", "market": "市場", "close": "收盤", "chg": "漲跌%",
+            "vol": "成交量(張)", "ry": "昨量倍率", "r20": "20日均量倍率", "pos": "收盤位置%",
+            "ma20s": "MA20 5日變化%", "a60": "站上MA60天數", "d120": "距MA120%", "hist": "MACD柱",
+            "shrink": "綠柱縮短天數", "K": "K", "D": "D", "xago": "KD交叉幾天前",
+            "big": "大戶比例%", "bigprev": "大戶上週%"}
+    all_df = pd.DataFrame(results)[list(cols)].rename(columns=cols)
+    all_df.to_csv(os.path.join(OUT_DIR, f"all_{tag}.csv"), index=False, encoding="utf-8-sig")
+    out = all_df[all_df["代號"].isin([r["code"] for r in alive])]
+    print("\n" + "=" * 70)
+    if out.empty:
+        print(f"{tag} 沒有股票同時符合全部條件。（可在網頁上取消勾選或放寬條件）")
+    else:
+        with pd.option_context("display.max_rows", 200, "display.width", 250,
+                               "display.unicode.east_asian_width", True,
+                               "display.float_format", "{:,.2f}".format):
+            print(f"{tag} 符合全部條件的股票（{len(out)} 檔）：")
+            print(out.to_string(index=False))
+        out.to_csv(os.path.join(OUT_DIR, f"result_{tag}.csv"), index=False, encoding="utf-8-sig")
+
+    html_path = write_html(tag, results, a, this_date, prev_date)
+    if a.site:
+        site_dir = os.path.join(BASE_DIR, "docs")
+        os.makedirs(site_dir, exist_ok=True)
+        import shutil
+        shutil.copy(html_path, os.path.join(site_dir, "index.html"))
+        oldest = hist["date"].min()
+        for f in os.listdir(DAILY_DIR):
+            m = re.match(r"(twse|tpex)_(\d{8})\.csv$", f)
+            if m and pd.Timestamp(m.group(2)) < oldest:
+                os.remove(os.path.join(DAILY_DIR, f))
+        a.no_open = True
+    print(f"\n互動網頁：{html_path}")
+    print(f"全部股票指標：{os.path.join(OUT_DIR, f'all_{tag}.csv')}")
+    if not a.no_open:
+        import webbrowser
+        webbrowser.open("file:///" + html_path.replace("\\", "/"))
+
+
+def r2(x, n=2):
+    if x is None or (isinstance(x, float) and (np.isnan(x) or np.isinf(x))):
+        return None
+    return round(float(x), n)
+
+
+def build_data_json(tag, results, a, this_date, prev_date):
+    rows = [[r["code"], r["name"], 0 if r["market"] == "上市" else 1, r2(r["close"]), r2(r["chg"]),
+             int(round(r["vol"])), r2(r["ry"]), r2(r["r20"]), r2(r["pos"], 1), r2(r["ma20s"]),
+             int(r["a60"]), r2(r["d120"]), r2(r["hist"], 3), int(r["shrink"]), r2(r["K"], 1),
+             r2(r["D"], 1), r["xago"], r2(r.get("big")), r2(r.get("bigprev"))] for r in results]
+    cfg = {"date": f"{tag[:4]}-{tag[4:6]}-{tag[6:]}", "tdcc": this_date, "tdccPrev": prev_date,
+           "def": {"minVol": a.min_vol, "ry": a.vol_ratio_y, "r20": a.vol_ratio_20, "pos": a.close_pos,
+                   "ma20": a.ma20_flat_tol, "ma60": a.ma60_window, "ma120": a.ma120_dist,
+                   "macd": a.macd_shrink_days, "kd": a.kd_window, "bigMin": a.big_min,
+                   "bigInc": a.big_mode == "increase"}}
+    return {"cfg": cfg, "rows": rows}
+
+
+def write_html(tag, results, a, this_date, prev_date):
+    data = build_data_json(tag, results, a, this_date, prev_date)
+    js = json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
+    with open(os.path.join(OUT_DIR, f"data_{tag}.json"), "w", encoding="utf-8") as f:
+        f.write(js)
+    tpl = open(os.path.join(BASE_DIR, "report_template.html"), encoding="utf-8").read()
+    html = tpl.replace("/*__DATA__*/null", js)
+    path = os.path.join(OUT_DIR, f"report_{tag}.html")
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(html)
+    return path
+
+
+SLEEP = 3.0
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,36 @@
+name: 每日選股
+
+on:
+  schedule:
+    - cron: "30 8 * * 1-5"   # 台灣時間週一到週五 16:30
+  workflow_dispatch:          # 也可以在 Actions 頁面手動執行
+
+permissions:
+  contents: write
+
+concurrency:
+  group: daily-screener
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: 安裝套件
+        run: pip install "pandas>=2.2,<3" numpy requests
+      - name: 抓資料並計算
+        env:
+          TZ: Asia/Taipei
+        run: python screener.py --site --no-open --sleep 2.5
+      - name: 存回資料與網頁
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A data docs
+          git commit -m "每日更新 $(TZ=Asia/Taipei date +%Y-%m-%d)" || echo "沒有變更"
+          git push
