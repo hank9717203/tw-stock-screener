@@ -249,7 +249,7 @@ def evaluate(g):
     ma20, ma60, ma120 = c.rolling(20).mean(), c.rolling(60).mean(), c.rolling(120).mean()
     vma20_prev = v.shift(1).rolling(20).mean()
     k, d = kd(h, l, c)
-    _, _, hist = macd(c)
+    dif, dea, hist = macd(c)
 
     i = len(g) - 1
     C, H, L, prevC = c.iloc[i], h.iloc[i], l.iloc[i], c.iloc[i - 1]
@@ -291,7 +291,18 @@ def evaluate(g):
         "K": k.iloc[i],
         "D": d.iloc[i],
         "xago": xago,
+        "_series": series_json(g, v, ma20, ma60, ma120, dif, dea, hist, k, d),
     }
+
+
+def series_json(g, v, ma20, ma60, ma120, dif, dea, hist, k, d, n=120):
+    """個股頁用：最近 n 天的 K 線與指標（欄位式陣列，節省空間）。"""
+    t = slice(max(0, len(g) - n), len(g))
+    rnd = lambda s, p=2: [None if (x is None or np.isnan(x)) else round(float(x), p) for x in s.iloc[t]]
+    return {"t": [x.strftime("%Y-%m-%d") for x in g["date"].iloc[t]],
+            "o": rnd(g["open"]), "h": rnd(g["high"]), "l": rnd(g["low"]), "c": rnd(g["close"]),
+            "v": rnd(v, 0), "ma20": rnd(ma20), "ma60": rnd(ma60), "ma120": rnd(ma120),
+            "dif": rnd(dif, 3), "dea": rnd(dea, 3), "osc": rnd(hist, 3), "k": rnd(k, 1), "d": rnd(d, 1)}
 
 
 # 條件定義（網頁上的勾選項目與這裡一致）
@@ -515,6 +526,7 @@ def main():
         os.makedirs(site_dir, exist_ok=True)
         import shutil
         shutil.copy(html_path, os.path.join(site_dir, "index.html"))
+        write_stock_files(results, os.path.join(site_dir, "stocks"))
         oldest = hist["date"].min()
         for f in os.listdir(DAILY_DIR):
             m = re.match(r"(twse|tpex)_(\d{8})\.csv$", f)
@@ -526,6 +538,13 @@ def main():
     if not a.no_open:
         import webbrowser
         webbrowser.open("file:///" + html_path.replace("\\", "/"))
+
+
+def write_stock_files(results, folder):
+    os.makedirs(folder, exist_ok=True)
+    for r in results:
+        with open(os.path.join(folder, f"{r['code']}.json"), "w", encoding="utf-8") as f:
+            json.dump(r["_series"], f, ensure_ascii=False, separators=(",", ":"))
 
 
 def r2(x, n=2):

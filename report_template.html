@@ -63,6 +63,29 @@ td.n{text-align:right}th.n{text-align:right}
 .note{font-size:13px;color:var(--mute);margin-top:12px}
 @media(max-width:820px){.wrap{grid-template-columns:minmax(0,1fr)}aside{position:static;max-height:none;border-right:0;border-bottom:1px solid var(--line)}}
 @media(max-width:600px){table{font-size:13px}.kpi{gap:18px}}
+.pins{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;align-items:center}
+.pins b{font-size:13px;color:var(--mute);font-weight:500}
+.chip{display:inline-flex;gap:6px;align-items:center;border:1px solid var(--line);border-radius:20px;padding:5px 12px;background:var(--panel);cursor:pointer;min-height:36px;font-size:14px}
+.chip:hover{border-color:var(--acc)}.chip .num{font-weight:700}
+.chip.full{border-color:var(--acc);background:var(--bar)}
+#tbl tbody tr{cursor:pointer}#tbl tbody tr:hover td{background:var(--panel)}
+#detail{position:fixed;inset:0;background:var(--bg);z-index:10;overflow-y:auto;display:none}
+#detail.open{display:block}
+.dh{background:var(--head);color:#fff;padding:16px max(4vw,16px);display:flex;flex-wrap:wrap;gap:10px 24px;align-items:center;position:sticky;top:0;z-index:2}
+.dh h2{margin:0;font-size:clamp(22px,3vw,30px)}.dh .px{font-size:26px;font-weight:700}
+.dh .sp{flex:1}.dh button{background:transparent;color:#fff;border-color:rgba(255,255,255,.4)}
+.dh .chg.up{color:#ffb4a8}.dh .chg.down{color:#9ff0c0}
+.dbody{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,330px);gap:20px;padding:18px max(3vw,14px) 40px;max-width:1400px}
+.chart{position:relative;border:1px solid var(--line);border-radius:10px;margin-bottom:10px;padding:6px 8px 2px}
+.chart .lg{font-size:12px;color:var(--mute);display:flex;flex-wrap:wrap;gap:4px 12px}
+.chart .lg i{display:inline-block;width:12px;height:3px;vertical-align:middle;margin-right:4px}
+.fig{position:relative}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.checks{border:1px solid var(--line);border-radius:10px;padding:6px 14px;align-self:start}
+.checks h3{font-size:15px;margin:8px 0}
+.ck{display:flex;gap:10px;padding:8px 0;border-top:1px solid var(--line);font-size:14px}
+.ck .m{font-size:17px;width:20px;flex:none;text-align:center}.ck.ok .m{color:var(--down)}.ck.no .m{color:var(--up)}
+.ck.off{opacity:.5}.ck small{display:block;color:var(--mute);font-size:13px}
+@media(max-width:820px){.dbody{grid-template-columns:minmax(0,1fr)}.checks{order:-1}}
 </style>
 </head>
 <body>
@@ -81,13 +104,22 @@ td.n{text-align:right}th.n{text-align:right}
       <h2 id="title">符合全部勾選條件</h2>
       <select id="mode" aria-label="顯示模式"><option value="all">全部符合</option><option value="near">只差一個條件</option></select>
       <select id="mkt" aria-label="市場"><option value="">上市＋上櫃</option><option value="0">只看上市</option><option value="1">只看上櫃</option></select>
-      <input type="search" id="q" placeholder="搜尋代號或名稱" aria-label="搜尋">
+      <input type="search" id="q" placeholder="搜尋代號或名稱，Enter 開個股" aria-label="搜尋">
     </div>
+    <div class="pins" id="pins"></div>
     <div class="scroll"><table id="tbl"><thead></thead><tbody></tbody></table></div>
     <p class="note" id="foot"></p>
     <p class="note">資料來源：臺灣證券交易所、證券櫃檯買賣中心、集保結算所。價格未做除權息還原。僅供研究參考，不構成投資建議。</p>
   </main>
 </div>
+<section id="detail" aria-label="個股資訊">
+  <div class="dh"><h2 id="dName"></h2><span class="px num" id="dPx"></span><span class="chg num" id="dChg"></span><span class="sp"></span>
+  <button id="dPin">☆ 釘選</button><button id="dClose">✕ 回到名單</button></div>
+  <div class="dbody">
+    <div id="charts"></div>
+    <div class="checks"><h3 id="dSum"></h3><div id="dChecks"></div><p class="note">依左側目前的條件數值判斷；灰色是目前未勾選的條件。</p></div>
+  </div>
+</section>
 <script>
 {
 const DATA=/*__DATA__*/null;
@@ -183,11 +215,104 @@ function render(){
   const cols=mode==="near"?[...COLS.slice(0,2),["miss","未通過",null,0],...COLS.slice(2)]:COLS;
   thead.innerHTML="<tr>"+cols.map(([k,l,,n])=>`<th data-k="${k}" class="${n?"n":""} ${k===sortK?"s"+(sortAsc?" asc":""):""}">${l}</th>`).join("")+"</tr>";
   const LIM=300,shown=list.slice(0,LIM);
-  tbody.innerHTML=shown.length?shown.map(({r,miss})=>"<tr>"+cols.map(([k,,fn,n])=>k==="miss"?`<td class="miss">${esc(miss.join("、"))}</td>`:`<td class="${n?"n":""}">${fn(r)}</td>`).join("")+"</tr>").join("")
+  tbody.innerHTML=shown.length?shown.map(({r,miss})=>`<tr data-code="${esc(r[C.code])}">`+cols.map(([k,,fn,n])=>k==="miss"?`<td class="miss">${esc(miss.join("、"))}</td>`:`<td class="${n?"n":""}">${fn(r)}</td>`).join("")+"</tr>").join("")
     :`<tr><td class="empty" colspan="${cols.length}">${mode==="all"?"沒有股票同時符合這些條件。試試取消勾選或放寬數值，或切換到「只差一個條件」。":"沒有只差一個條件的股票。"}</td></tr>`;
   document.getElementById("foot").textContent=list.length>LIM?`只顯示前 ${LIM} 檔，請增加條件或用搜尋縮小範圍。`:"點欄位標題可排序。紅色為上漲、綠色為下跌（台股慣例）。";
+  if(typeof renderPins==="function"&&window.__ready){renderPins();if(cur)renderChecks()}
 }
 syncInputs();render();
+
+// ---------------- 個股頁 ----------------
+const BY=Object.fromEntries(R.map(r=>[r[C.code],r]));
+let PINS=[];try{PINS=JSON.parse(localStorage.getItem("twscreen-pins")||"[]")}catch(e){}
+const savePins=()=>{try{localStorage.setItem("twscreen-pins",JSON.stringify(PINS))}catch(e){}};
+function renderPins(){
+  const el=document.getElementById("pins");
+  const act=DEFS.filter(d=>ON[d.id]);
+  el.innerHTML=PINS.length?"<b>自選股</b>"+PINS.map(c=>{const r=BY[c];if(!r)return `<button class="chip" data-code="${esc(c)}">${esc(c)}</button>`;
+    const n=act.filter(d=>d.test(r,P)).length;return `<button class="chip ${n===act.length?"full":""}" data-code="${esc(c)}">${esc(c)} ${esc(r[C.name])} <span class="num">${n}/${act.length}</span></button>`}).join(""):"";
+}
+document.getElementById("pins").addEventListener("click",e=>{const b=e.target.closest("[data-code]");if(b)openStock(b.dataset.code)});
+tbody.addEventListener("click",e=>{const tr=e.target.closest("tr[data-code]");if(tr)openStock(tr.dataset.code)});
+document.getElementById("q").addEventListener("keydown",e=>{if(e.key!=="Enter")return;const v=e.target.value.trim();
+  const hit=BY[v]?v:(R.find(r=>String(r[C.name])===v)||[])[0];if(hit)openStock(hit)});
+const dEl=document.getElementById("detail");let cur=null,ser=null;
+document.getElementById("dClose").onclick=()=>closeStock(true);
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&cur)closeStock(true)});
+document.getElementById("dPin").onclick=()=>{if(!cur)return;const i=PINS.indexOf(cur);if(i>=0)PINS.splice(i,1);else PINS.push(cur);savePins();renderPins();pinLabel()};
+const pinLabel=()=>{document.getElementById("dPin").textContent=PINS.includes(cur)?"★ 已釘選":"☆ 釘選"};
+function setUrl(code){try{const u=new URL(location.href);if(code)u.searchParams.set("stock",code);else u.searchParams.delete("stock");history.pushState(null,"",u)}catch(e){}}
+window.addEventListener("popstate",()=>{const c=new URLSearchParams(location.search).get("stock");if(c)openStock(c,false);else closeStock(false)});
+function closeStock(push){dEl.classList.remove("open");document.body.style.overflow="";cur=null;if(push)setUrl(null)}
+function openStock(code,push=true){
+  const r=BY[code];cur=code;if(push)setUrl(code);
+  dEl.classList.add("open");document.body.style.overflow="hidden";dEl.scrollTop=0;pinLabel();
+  document.getElementById("dName").textContent=r?`${code} ${r[C.name]}（${r[C.mkt]?"上櫃":"上市"}）`:code;
+  document.getElementById("dPx").textContent=r?f(r[C.close]):"";
+  const ch=document.getElementById("dChg");ch.textContent=r?`${r[C.chg]>0?"+":""}${f(r[C.chg])}%`:"";ch.className="chg num "+(r&&r[C.chg]>0?"up":r&&r[C.chg]<0?"down":"");
+  renderChecks();
+  const box=document.getElementById("charts");
+  if(!r){box.innerHTML='<p class="empty">找不到這個代號，或上市櫃未滿 130 個交易日、當天停牌。</p>';return}
+  box.innerHTML='<p class="empty">載入圖表中…</p>';ser=null;
+  fetch(`stocks/${encodeURIComponent(code)}.json`).then(x=>{if(!x.ok)throw 0;return x.json()}).then(j=>{if(cur!==code)return;ser=j;buildCharts()})
+   .catch(()=>{box.innerHTML='<p class="empty">圖表資料只在網站版提供（本機直接開檔案時無法載入）。</p>'});
+}
+function renderChecks(){
+  const r=BY[cur];const el=document.getElementById("dChecks"),sum=document.getElementById("dSum");
+  if(!r){el.innerHTML="";sum.textContent="";return}
+  const det={big:`大戶 ${f(r[C.big])}%`+(r[C.bigp]!=null?`，上週 ${f(r[C.bigp])}%`:"（無上週資料）"),vol:`${f(r[C.vol],0)} 張`,ry:`${f(r[C.ry])} 倍`,r20:`${f(r[C.r20])} 倍`,
+    pos:`${f(r[C.pos],1)}%`,ma20:`5 日變化 ${f(r[C.ma20s])}%`,ma60:r[C.a60]?`已站上 ${r[C.a60]} 天`:"在 MA60 之下",ma120:`距 MA120 ${f(r[C.d120])}%`,
+    macd:r[C.hist]>0?"紅柱":(r[C.shrink]?`綠柱縮短 ${r[C.shrink]} 天`:"綠柱擴大"),kd:`K ${f(r[C.K],1)}／D ${f(r[C.D],1)}，`+(r[C.xago]==null?"近 10 日無黃金交叉":r[C.xago]===0?"今天黃金交叉":`${r[C.xago]} 天前黃金交叉`)};
+  const act=DEFS.filter(d=>ON[d.id]);const n=act.filter(d=>d.test(r,P)).length;
+  sum.textContent=`通過 ${n}／${act.length} 個勾選條件`;
+  el.innerHTML=DEFS.map(d=>{const ok=d.test(r,P);return `<div class="ck ${ok?"ok":"no"} ${ON[d.id]?"":"off"}"><span class="m">${ok?"✓":"✗"}</span><div>${esc(d.name)}<small>${esc(det[d.id])}</small></div></div>`}).join("");
+}
+// 簡易 SVG 圖表
+const CS=getComputedStyle(document.documentElement);
+const col=v=>CS.getPropertyValue(v).trim()||"#888";
+let ros=[];
+function buildCharts(){
+  ros.forEach(o=>o.disconnect());ros=[];
+  const box=document.getElementById("charts");
+  const P_=[["price","K 線與均線",300,[["MA20","#e0a100"],["MA60","#2f7bd6"],["MA120","#9b4dca"]]],["vol","成交量（張）",90,[]],["macd","MACD(12,26,9)",120,[["DIF","#2f7bd6"],["DEA","#e0a100"]]],["kd","KD(9,3,3)",110,[["K","#2f7bd6"],["D","#e0a100"]]]];
+  box.innerHTML=P_.map(([id,t,h,lg])=>`<div class="chart"><div class="lg"><b>${t}</b>${lg.map(([n,c])=>`<span><i style="background:${c}"></i>${n}</span>`).join("")}</div><div class="fig" style="height:${h}px"><svg id="g-${id}"></svg></div></div>`).join("")+`<p class="note">最近 ${ser.t.length} 個交易日，${ser.t[0]} 至 ${ser.t[ser.t.length-1]}。紅 K 為收盤高於開盤。</p>`;
+  P_.forEach(([id])=>{const s=document.getElementById("g-"+id);const draw=()=>drawChart(id,s);const ro=new ResizeObserver(draw);ro.observe(s);ros.push(ro)});
+}
+function drawChart(id,s){
+  const W=s.clientWidth,H=s.clientHeight;if(!W||!H)return;
+  const n=ser.t.length,padL=4,padR=W<520?40:52,padT=6,padB=id==="kd"?18:6,iw=W-padL-padR,ih=H-padT-padB,bw=iw/n;
+  const X=i=>padL+bw*(i+.5);
+  const up=col("--up"),dn=col("--down"),mute=col("--mute"),line=col("--line");
+  let lo,hi,out="";
+  const rng=arrs=>{let a=Infinity,b=-Infinity;arrs.forEach(r=>r.forEach(v=>{if(v!=null){a=Math.min(a,v);b=Math.max(b,v)}}));return[a,b]};
+  if(id==="price")[lo,hi]=rng([ser.l,ser.h,ser.ma20,ser.ma60,ser.ma120]);
+  else if(id==="vol"){lo=0;hi=Math.max(...ser.v.filter(v=>v!=null))}
+  else if(id==="macd"){[lo,hi]=rng([ser.dif,ser.dea,ser.osc]);const m=Math.max(Math.abs(lo),Math.abs(hi));lo=-m;hi=m}
+  else{lo=0;hi=100}
+  if(hi===lo){hi+=1;lo-=1}
+  const pad=id==="price"?(hi-lo)*.04:0;lo-=pad;hi+=pad;
+  const Y=v=>padT+ih*(1-(v-lo)/(hi-lo));
+  const ticks=id==="kd"?[20,50,80]:id==="vol"?[hi/2,hi]:id==="macd"?[lo/2,0,hi/2]:[0,1,2,3].map(k=>lo+(hi-lo)*(k+.5)/4);
+  ticks.forEach(v=>{out+=`<line x1="${padL}" x2="${padL+iw}" y1="${Y(v)}" y2="${Y(v)}" stroke="${line}" stroke-dasharray="${id==="kd"&&v!==50?"3 3":""}"/><text x="${W-padR+4}" y="${Y(v)+4}" font-size="11" fill="${mute}">${v>=1000?Math.round(v).toLocaleString():(+v.toFixed(Math.abs(v)<10?2:1))}</text>`});
+  const path=(arr,c,w=1.4)=>{let d="",pen=false;arr.forEach((v,i)=>{if(v==null){pen=false;return}d+=(pen?"L":"M")+X(i).toFixed(1)+","+Y(v).toFixed(1);pen=true});return `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}"/>`};
+  const cw=Math.max(1,bw*.65);
+  if(id==="price"){
+    for(let i=0;i<n;i++){const o=ser.o[i],c=ser.c[i],h=ser.h[i],l=ser.l[i];if(c==null)continue;const oo=o==null?c:o;const cl=c>=oo?up:dn;
+      out+=`<line x1="${X(i)}" x2="${X(i)}" y1="${Y(h)}" y2="${Y(l)}" stroke="${cl}"/><rect x="${X(i)-cw/2}" y="${Math.min(Y(oo),Y(c))}" width="${cw}" height="${Math.max(1,Math.abs(Y(oo)-Y(c)))}" fill="${cl}"/>`}
+    out+=path(ser.ma20,"#e0a100")+path(ser.ma60,"#2f7bd6")+path(ser.ma120,"#9b4dca");
+  }else if(id==="vol"){
+    for(let i=0;i<n;i++){const v=ser.v[i];if(v==null)continue;const cl=(ser.c[i]>=(ser.o[i]??ser.c[i]))?up:dn;out+=`<rect x="${X(i)-cw/2}" y="${Y(v)}" width="${cw}" height="${Y(0)-Y(v)}" fill="${cl}" opacity=".75"/>`}
+  }else if(id==="macd"){
+    for(let i=0;i<n;i++){const v=ser.osc[i];if(v==null)continue;out+=`<rect x="${X(i)-cw/2}" y="${Math.min(Y(v),Y(0))}" width="${cw}" height="${Math.abs(Y(v)-Y(0))}" fill="${v>0?up:dn}" opacity=".8"/>`}
+    out+=path(ser.dif,"#2f7bd6")+path(ser.dea,"#e0a100");
+  }else{
+    out+=path(ser.k,"#2f7bd6")+path(ser.d,"#e0a100");
+    const step=Math.ceil(n/(W<520?3:6));for(let i=0;i<n;i+=step)out+=`<text x="${X(i)}" y="${H-4}" font-size="11" fill="${mute}" text-anchor="${i===0?"start":"middle"}">${ser.t[i].slice(5)}</text>`;
+  }
+  s.innerHTML=out;
+}
+window.__ready=true;renderPins();
+{const c=new URLSearchParams(location.search).get("stock");if(c)openStock(c,false)}
 }
 </script>
 </body>
