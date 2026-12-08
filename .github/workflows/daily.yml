@@ -2,7 +2,10 @@ name: 每日選股
 
 on:
   schedule:
-    - cron: "30 8 * * 1-5"   # 台灣時間週一到週五 16:30
+    # GitHub 排程常延遲或略過，所以排三次當備援（台灣時間週一到週五）
+    - cron: "17 8 * * 1-5"   # 16:17
+    - cron: "47 9 * * 1-5"   # 17:47
+    - cron: "23 12 * * 1-5"  # 20:23
   workflow_dispatch:          # 也可以在 Actions 頁面手動執行
 
 permissions:
