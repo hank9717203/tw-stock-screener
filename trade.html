@@ -57,6 +57,7 @@ main a{color:var(--acc)}
 .note{font-size:13px;color:var(--mute)}
 details{margin-top:8px}summary{cursor:pointer;color:var(--mute);font-size:14px}
 textarea{width:100%;min-height:90px;font:13px/1.4 monospace;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+label.chk{display:flex;gap:8px;align-items:center;margin:14px 0 2px;font-size:15px;cursor:pointer}label.chk input{width:20px;height:20px;min-height:0}
 .tools{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
 @media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
@@ -106,7 +107,13 @@ textarea{width:100%;min-height:90px;font:13px/1.4 monospace;padding:8px;border:1
         <div><label class="f" for="cash0">起始資金（元）</label><input id="cash0" type="number" min="0" step="10000"></div>
         <div><label class="f" for="disc">手續費折扣（折）</label><input id="disc" type="number" min="0.1" max="10" step="0.1"></div>
       </div>
-      <p class="note">手續費 0.1425% × 折扣，最低 20 元；賣出另扣證交稅 0.3%。損益以每日收盤價計算，下單資料只存在這台裝置的瀏覽器裡。</p>
+      <label class="chk"><input type="checkbox" id="auto"> 自動停利停損（觸價就以該價全數賣出）</label>
+      <div class="row2">
+        <div><label class="f" for="tp">停利（漲幅 %）</label><input id="tp" type="number" min="1" max="500" step="1" inputmode="decimal"></div>
+        <div><label class="f" for="sl">停損（跌幅 %）</label><input id="sl" type="number" min="1" max="99" step="1" inputmode="decimal"></div>
+      </div>
+      <p class="note" id="autoMsg">以平均成本計算。每天收盤資料更新後，若當天最高價碰到停利價就以停利價賣出、最低價碰到停損價就以停損價賣出；開盤就跳空越過時以開盤價成交；同一天兩者都碰到時保守視為停損。</p>
+      <p class="note">手續費 0.1425% × 折扣，最低 20 元；賣出另扣證交稅 0.3%。損益以每日收盤價計算，登入 Google 後下單資料會同步到雲端，沒登入時只存在這台裝置的瀏覽器裡。</p>
       <details><summary>備份或還原交易紀錄</summary>
         <textarea id="bk" aria-label="備份資料"></textarea>
         <div class="tools"><button class="sm" id="bCopy">複製備份</button><button class="sm" id="bLoad">從上方文字還原</button><button class="sm" id="bReset">清空全部紀錄</button></div>
@@ -127,11 +134,12 @@ const money=(x,sign)=>x==null||isNaN(x)?"—":(sign&&x>0?"+":"")+Math.round(x).t
 const pc=x=>x==null||isNaN(x)?"—":(x>0?"+":"")+x.toFixed(2)+"%";
 const cls=x=>x>0?"up":x<0?"down":"";
 const KEY="twscreen-trade-v1";
-let S={cash0:1000000,disc:6,trades:[],seq:1};
+const DEF={cash0:1000000,disc:6,trades:[],seq:1,auto:true,tp:20,sl:10};
+let S={...DEF};
 try{const s=JSON.parse(localStorage.getItem(KEY)||"null");if(s&&Array.isArray(s.trades))S=Object.assign(S,s)}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}window.twSync&&twSync.changed()};
-window.__twOnRemote=()=>{try{const s=JSON.parse(localStorage.getItem(KEY)||"null");if(s&&Array.isArray(s.trades))S=Object.assign({cash0:1000000,disc:6,trades:[],seq:1},s)}catch(e){}
-  $("cash0").value=S.cash0;$("disc").value=S.disc;render()};
+window.__twOnRemote=()=>{try{const s=JSON.parse(localStorage.getItem(KEY)||"null");if(s&&Array.isArray(s.trades))S=Object.assign({...DEF},s)}catch(e){}
+  setForm();render();autoExit()};
 let PX={},DATE="",side="buy";
 
 // 費用
@@ -168,16 +176,16 @@ function render(){
   setK("kPL",tot);setK("kU",unr);setK("kR",L.realized);
   $("kCash").textContent=money(L.cash);
   $("posT").textContent=`持股（${ps.length} 檔）`;
-  $("pos").innerHTML=ps.length?`<thead><tr><th>股票</th><th class="n">股數</th><th class="n">平均成本</th><th class="n">收盤價</th><th class="n">市值</th><th class="n">未實現損益</th><th class="n">報酬率</th><th></th></tr></thead><tbody>`+
+  $("pos").innerHTML=ps.length?`<thead><tr><th>股票</th><th class="n">股數</th><th class="n">平均成本</th><th class="n">收盤價</th><th class="n">市值</th><th class="n">未實現損益</th><th class="n">報酬率</th>${S.auto?'<th class="n">停利價</th><th class="n">停損價</th>':""}<th></th></tr></thead><tbody>`+
     ps.map(({c,p,px,v,u,up})=>`<tr><td data-l="股票"><a href="./?stock=${encodeURIComponent(c)}">${esc(c)} ${esc(p.name)}</a></td><td class="n num" data-l="股數">${p.shares.toLocaleString()}</td>
     <td class="n num" data-l="平均成本">${(p.cost/p.shares).toFixed(2)}</td><td class="n num" data-l="收盤價">${px!=null?px.toFixed(2):"—"}</td><td class="n num" data-l="市值">${money(v)}</td>
-    <td class="n num ${cls(u)}" data-l="未實現損益">${money(u,true)}</td><td class="n num ${cls(up)}" data-l="報酬率">${pc(up)}</td>
+    <td class="n num ${cls(u)}" data-l="未實現損益">${money(u,true)}</td><td class="n num ${cls(up)}" data-l="報酬率">${pc(up)}</td>${S.auto?`<td class="n num up" data-l="停利價">${lv(p).tp.toFixed(2)}</td><td class="n num down" data-l="停損價">${lv(p).sl.toFixed(2)}</td>`:""}
     <td data-l=""><button class="sm" data-sell="${esc(c)}" data-sh="${p.shares}">賣出</button></td></tr>`).join("")+"</tbody>"
     :`<tbody><tr><td class="empty">還沒有持股。從左邊下一筆模擬買進試試。</td></tr></tbody>`;
   $("asof").textContent=DATE?`市值以 ${DATE} 收盤價計算；未實現損益已扣除賣出時的手續費與證交稅。`:"";
   const rs=[...L.rows].reverse();
   $("hist").innerHTML=rs.length?`<thead><tr><th>日期</th><th>買賣</th><th>股票</th><th class="n">股數</th><th class="n">價格</th><th class="n">手續費</th><th class="n">證交稅</th><th class="n">收付金額</th><th class="n">已實現損益</th><th></th></tr></thead><tbody>`+
-    rs.map(t=>`<tr><td class="num" data-l="日期">${esc(t.date)}</td><td data-l="買賣" class="${t.side==="buy"?"up":"down"}">${t.side==="buy"?"買進":"賣出"}</td><td data-l="股票">${esc(t.code)} ${esc(t.name)}</td>
+    rs.map(t=>`<tr><td class="num" data-l="日期">${esc(t.date)}</td><td data-l="買賣" class="${t.side==="buy"?"up":"down"}">${t.side==="buy"?"買進":"賣出"}${t.reason?`（${esc(t.reason)}）`:""}</td><td data-l="股票">${esc(t.code)} ${esc(t.name)}</td>
     <td class="n num" data-l="股數">${t.shares.toLocaleString()}</td><td class="n num" data-l="價格">${t.price.toFixed(2)}</td><td class="n num" data-l="手續費">${money(t.fee)}</td><td class="n num" data-l="證交稅">${money(t.tax)}</td>
     <td class="n num" data-l="收付金額">${money(t.net,true)}</td><td class="n num ${cls(t.pl)}" data-l="已實現損益">${t.pl==null?"":money(t.pl,true)+(t.plp!=null?`（${pc(t.plp)}）`:"")}</td>
     <td data-l=""><button class="sm" data-del="${t.id}" aria-label="刪除這筆">刪除</button></td></tr>`).join("")+"</tbody>"
@@ -186,6 +194,38 @@ function render(){
   estimate();
 }
 
+// 停利 / 停損價（以平均成本計）
+function lv(p){const a=p.cost/p.shares;return {tp:Math.round(a*(1+S.tp/100)*100)/100,sl:Math.round(a*(1-S.sl/100)*100)/100}}
+const SER={};
+async function series(c){if(c in SER)return SER[c];
+  try{const r=await fetch(`stocks/${encodeURIComponent(c)}.json`);SER[c]=r.ok?await r.json():null}catch(e){SER[c]=null}return SER[c]}
+let busy=false;
+async function autoExit(){
+  if(!S.auto||busy||!DATE)return;busy=true;
+  try{
+    const L=ledger(),done=[];
+    for(const [c,p] of Object.entries(L.pos)){
+      if(p.shares<=0)continue;
+      const since=S.trades.filter(t=>t.code===c).reduce((m,t)=>t.date>m?t.date:m,"");
+      const {tp,sl}=lv(p);
+      let days=[];const j=await series(c);
+      if(j&&j.t)days=j.t.map((d,i)=>({d,o:j.o[i],h:j.h[i],l:j.l[i]})).filter(x=>x.d>since&&x.d<=DATE&&x.h!=null&&x.l!=null);
+      else if(PX[c]&&DATE>since){const x=PX[c].close;days=[{d:DATE,o:x,h:x,l:x}]}
+      for(const x of days){
+        const o=x.o??x.l;let px=null,why="";
+        if(x.l<=sl){px=o<=sl?o:sl;why="自動停損"}
+        else if(x.h>=tp){px=o>=tp?o:tp;why="自動停利"}
+        if(px!=null){
+          // 再確認持股沒被其他裝置同步改掉
+          const now=ledger().pos[c];if(!now||now.shares!==p.shares)break;
+          S.trades.push({id:S.seq++,date:x.d,side:"sell",code:c,name:p.name,shares:p.shares,price:Math.round(px*100)/100,reason:why});
+          done.push(`${c} ${p.name} ${why} @ ${px.toFixed(2)}（${x.d}）`);break}
+      }
+    }
+    if(done.length){S.trades.sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:a.id-b.id);save();render();
+      $("msg").className="msg ok";$("msg").textContent="已自動賣出："+done.join("、")}
+  }finally{busy=false}
+}
 function findCode(v){v=(v||"").trim();if(PX[v])return v;const m=v.match(/^(\d{4,6})/);if(m&&PX[m[1]])return m[1];
   const hit=Object.entries(PX).find(([,p])=>p.name===v);return hit?hit[0]:null}
 function shares(){return Math.max(0,Math.floor(+$("qty").value||0))*(+$("unit").value)}
@@ -225,11 +265,15 @@ document.addEventListener("click",e=>{
     catch(_){S.trades=old;$("msg").className="msg err";$("msg").textContent="不能刪除這筆買進：之後的賣出需要它。請先刪除後面的賣出。";return}
     save();render()}
 });
-$("cash0").value=S.cash0;$("disc").value=S.disc;
+function setForm(){$("cash0").value=S.cash0;$("disc").value=S.disc;$("auto").checked=!!S.auto;$("tp").value=S.tp;$("sl").value=S.sl;$("tp").disabled=$("sl").disabled=!S.auto}
+setForm();
+$("auto").addEventListener("change",()=>{S.auto=$("auto").checked;setForm();save();render();autoExit()});
+$("tp").addEventListener("change",()=>{S.tp=Math.min(500,Math.max(1,+$("tp").value||20));setForm();save();render();autoExit()});
+$("sl").addEventListener("change",()=>{S.sl=Math.min(99,Math.max(1,+$("sl").value||10));setForm();save();render();autoExit()});
 $("cash0").addEventListener("change",()=>{S.cash0=Math.max(0,+$("cash0").value||0);save();render()});
 $("disc").addEventListener("change",()=>{S.disc=Math.min(10,Math.max(.1,+$("disc").value||10));$("disc").value=S.disc;save();render()});
 $("bCopy").onclick=()=>{navigator.clipboard.writeText($("bk").value).then(()=>{$("bkMsg").textContent="已複製，可以貼到記事本保存。"},()=>{$("bk").select();$("bkMsg").textContent="請手動複製上方文字。"})};
-$("bLoad").onclick=()=>{try{const s=JSON.parse($("bk").value);if(!Array.isArray(s.trades))throw 0;S=Object.assign({cash0:1000000,disc:6,trades:[],seq:1},s);save();$("cash0").value=S.cash0;$("disc").value=S.disc;render();$("bkMsg").textContent="已還原。"}catch(e){$("bkMsg").textContent="格式不正確，無法還原。"}};
+$("bLoad").onclick=()=>{try{const s=JSON.parse($("bk").value);if(!Array.isArray(s.trades))throw 0;S=Object.assign({...DEF},s);save();setForm();render();autoExit();$("bkMsg").textContent="已還原。"}catch(e){$("bkMsg").textContent="格式不正確，無法還原。"}};
 let armed=false;$("bReset").onclick=()=>{if(!armed){armed=true;$("bReset").textContent="再按一次確認清空";setTimeout(()=>{armed=false;$("bReset").textContent="清空全部紀錄"},4000);return}
   S.trades=[];S.seq=1;save();render();armed=false;$("bReset").textContent="清空全部紀錄";$("bkMsg").textContent="已清空。"};
 
@@ -237,7 +281,7 @@ fetch("prices.json").then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{
   DATE=j.date;for(const [c,n,m,p] of j.rows)PX[c]={name:n,mkt:m,close:p};
   $("codes").innerHTML=j.rows.map(([c,n])=>`<option value="${esc(c)} ${esc(n)}">`).join("");
   const q=new URLSearchParams(location.search).get("stock");if(q&&PX[q]){$("code").value=q;$("price").value=PX[q].close}
-  render();
+  render();autoExit();
 }).catch(()=>{$("quote").textContent="讀不到最新收盤價資料。";render()});
 }
 </script>
