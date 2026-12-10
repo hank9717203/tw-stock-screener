@@ -6,7 +6,8 @@ dates = sorted({m.group(2) for f in os.listdir(s.DAILY_DIR) if (m := re.match(r"
 for i, d in enumerate(dates):
     day = dt.datetime.strptime(d, "%Y%m%d").date()
     for mk in ("twse", "tpex"):
-        if os.path.getsize(os.path.join(s.DAILY_DIR, f"{mk}_{d}.csv")) > 200:
+        p = os.path.join(s.DAILY_DIR, f"{mk}_{d}.csv")
+        if os.path.exists(p) and os.path.getsize(p) > 200:
             s.load_chips(mk, day)
     if i % 10 == 0:
         print(i, d, flush=True)
