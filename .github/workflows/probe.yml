@@ -1,0 +1,23 @@
+name: backfill-chips
+on:
+  push:
+    branches: [probe-chips]
+permissions:
+  contents: write
+jobs:
+  p:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install "pandas>=2.2,<3" numpy requests
+      - run: python tools/backfill_chips.py
+        env:
+          TZ: Asia/Taipei
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/chips && git commit -qm "backfill chips [skip ci]" && git push
