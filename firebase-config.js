@@ -1,3 +1,9 @@
-// Firebase 網頁設定（不是密碼，可以公開；資料安全由 Firestore 規則保護，只有本人能讀寫自己的資料）
-// 還沒設定時保持 null，網站照常運作，只是不會出現「用 Google 登入同步」按鈕。
-window.TW_FIREBASE = null;
+// Firebase 網頁設定（公開資訊，非密鑰；資料安全由 firestore.rules 控管）
+window.TW_FIREBASE = {
+  apiKey: "AIzaSyDbd5soAKnfQ_BmIHFdbIZV3BgdjXp07os",
+  authDomain: "tw-stock-screener-150e1.firebaseapp.com",
+  projectId: "tw-stock-screener-150e1",
+  storageBucket: "tw-stock-screener-150e1.firebasestorage.app",
+  messagingSenderId: "598937243741",
+  appId: "1:598937243741:web:e58cdce73e06cd57a8bdb4"
+};
