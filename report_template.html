@@ -318,7 +318,7 @@ function renderNews(code,r){
   fetch(`news/${encodeURIComponent(code)}.json`).then(x=>{if(!x.ok)throw 0;return x.json()}).then(j=>{
     if(cur!==code)return;
     const items=(j.items||[]).filter(it=>/^https?:\/\//.test(it.u));
-    el.innerHTML=`<h3>相關新聞</h3>`+(items.length?`<ul>${items.map(it=>`<li><a href="${esc(it.u)}" target="_blank" rel="noopener">${esc(it.t)}</a><small>${esc(it.s||"")}${it.s&&it.d?"　·　":""}${esc(it.d||"")}</small></li>`).join("")}</ul><p class="note">近 30 天 Google 新聞，更新於 ${esc(j.at||"")}。</p>`
+    el.innerHTML=`<h3>相關新聞</h3>`+(items.length?`<ul>${items.map(it=>`<li><a href="${esc(it.u)}" target="_blank" rel="noopener">${esc(it.t)}</a><small>${esc(it.s||"")}${it.s&&it.d?"　·　":""}${esc(it.d||"")}</small></li>`).join("")}</ul><p class="note">近 30 天鉅亨網與 Google 新聞，更新於 ${esc(j.at||"")}。</p>`
       :`<p class="note">近 30 天沒有找到相關新聞。</p>`)+links;
   }).catch(()=>{if(cur!==code)return;el.innerHTML=`<h3>相關新聞</h3><p class="note">這檔股票沒有預先整理的新聞（每天只整理策略命中股與成交量前 300 名），可以直接點下方連結查看。</p>${links}`});
 }

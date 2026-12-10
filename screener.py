@@ -575,7 +575,7 @@ def main():
     p.add_argument("--skip-big", action="store_true", help="完全不查大戶資料")
     p.add_argument("--no-open", action="store_true", help="跑完不要自動開啟網頁")
     p.add_argument("--news-limit", type=int, default=300,
-                   help="GitHub 模式：抓 Google 新聞的股票數（策略命中股＋成交量前幾名），0 = 不抓")
+                   help="GitHub 模式：整理新聞的股票數（策略命中股＋成交量前幾名），0 = 不抓")
     p.add_argument("--site", action="store_true",
                    help="GitHub 模式：網頁另存為 docs/index.html，並刪除用不到的舊日K快取")
     a = p.parse_args()
@@ -734,32 +734,72 @@ def fetch_news(code, name, n=12, days=30):
     return out[:n]
 
 
+def fetch_news_cnyes(name, n=12, days=30):
+    """鉅亨網關鍵字新聞（API 回應快、較不會限流）。"""
+    r = SESSION.get("https://ess.api.cnyes.com/ess/api/v1/news/keyword",
+                    params={"q": name, "limit": 20, "page": 1}, timeout=20)
+    r.raise_for_status()
+    items = ((r.json().get("data") or {}).get("items")) or []
+    tz = dt.timezone(dt.timedelta(hours=8))
+    cutoff = dt.datetime.now(tz) - dt.timedelta(days=days)
+    out = []
+    for it in items:
+        try:
+            t = dt.datetime.fromtimestamp(int(it["publishAt"]), tz)
+        except Exception:
+            continue
+        if t < cutoff or not it.get("newsId"):
+            continue
+        title = re.sub(r"</?mark>", "", str(it.get("title") or "")).strip()
+        if title:
+            out.append({"t": title, "u": f"https://news.cnyes.com/news/id/{int(it['newsId'])}",
+                        "s": "鉅亨網", "d": t.strftime("%Y-%m-%d %H:%M")})
+    return out[:n]
+
+
 def write_news(results, a, folder):
-    """策略命中的股票優先，其餘依成交量排序，抓前 news_limit 檔。"""
+    """鉅亨網：策略命中股＋成交量前幾名（共 news_limit 檔）；Google 新聞：策略命中股（會限流，所以放慢）。"""
     os.makedirs(folder, exist_ok=True)
     hits = [r for r in results if all(check_base(r).values())
             or sum(not v for v in check(r, a).values()) <= 1]
     hit_ids = {r["code"] for r in hits}
     rest = sorted((r for r in results if r["code"] not in hit_ids), key=lambda r: -r["vol"])
     todo = (hits + rest)[: a.news_limit]
-    print(f"下載個股新聞（{len(todo)} 檔）...")
-    ok = fail = 0
-    for r in todo:
+    print(f"下載個股新聞（鉅亨網 {len(todo)} 檔，Google 新聞 {min(len(hits), 60)} 檔）...")
+    stats = {"cnyes": 0, "google": 0, "fail": 0}
+    google_ok = True
+    for i, r in enumerate(todo):
+        items = []
         try:
-            items = fetch_news(r["code"], r["name"])
-            with open(os.path.join(folder, f"{r['code']}.json"), "w", encoding="utf-8") as f:
-                json.dump({"at": dt.datetime.now().strftime("%Y-%m-%d %H:%M"), "items": items}, f,
-                          ensure_ascii=False, separators=(",", ":"))
-            ok += 1
-        except Exception as e:  # noqa
-            fail += 1
-            if fail <= 3:
-                print(f"  新聞下載失敗 {r['code']}: {e}")
-            if fail >= 20 and ok == 0:
-                print("  連續失敗，停止下載新聞")
-                break
-        time.sleep(0.6)
-    print(f"  新聞完成 {ok} 檔，失敗 {fail} 檔")
+            items += fetch_news_cnyes(r["name"])
+            stats["cnyes"] += 1
+        except Exception:  # noqa
+            stats["fail"] += 1
+        if google_ok and r["code"] in hit_ids and i < 60:
+            for attempt in range(2):
+                try:
+                    items += fetch_news(r["code"], r["name"])
+                    stats["google"] += 1
+                    break
+                except Exception as e:  # noqa
+                    if "429" in str(e) and attempt == 0:
+                        time.sleep(30)
+                        continue
+                    if "429" in str(e):
+                        google_ok = False  # 被限流就停用 Google，只用鉅亨網
+                    break
+            time.sleep(4)
+        seen, merged = set(), []
+        for it in sorted(items, key=lambda x: x["d"], reverse=True):
+            key = re.sub(r"\W", "", it["t"])[:30]
+            if key not in seen:
+                seen.add(key)
+                merged.append(it)
+        with open(os.path.join(folder, f"{r['code']}.json"), "w", encoding="utf-8") as f:
+            json.dump({"at": dt.datetime.now().strftime("%Y-%m-%d %H:%M"), "items": merged[:15]}, f,
+                      ensure_ascii=False, separators=(",", ":"))
+        time.sleep(0.8)
+    print(f"  新聞完成：鉅亨網 {stats['cnyes']} 檔、Google {stats['google']} 檔、失敗 {stats['fail']} 檔")
 
 
 def write_stock_files(results, folder):
