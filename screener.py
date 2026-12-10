@@ -574,6 +574,8 @@ def main():
     p.add_argument("--big-min", type=float, default=0.0, help="400張以上大戶持股比例至少 N%%")
     p.add_argument("--skip-big", action="store_true", help="完全不查大戶資料")
     p.add_argument("--no-open", action="store_true", help="跑完不要自動開啟網頁")
+    p.add_argument("--news-limit", type=int, default=300,
+                   help="GitHub 模式：整理新聞的股票數（策略命中股＋成交量前幾名），0 = 不抓")
     p.add_argument("--site", action="store_true",
                    help="GitHub 模式：網頁另存為 docs/index.html，並刪除用不到的舊日K快取")
     a = p.parse_args()
@@ -678,6 +680,8 @@ def main():
         import shutil
         shutil.copy(html_path, os.path.join(site_dir, "index.html"))
         write_stock_files(results, os.path.join(site_dir, "stocks"))
+        if a.news_limit > 0:
+            write_news(results, a, os.path.join(site_dir, "news"))
         # 模擬下單頁用：全市場最新收盤價（含停牌/資料不足的股票）
         last = hist[hist["date"] == last_date].drop_duplicates("code")
         prices = {"date": f"{last_date:%Y-%m-%d}",
@@ -698,6 +702,104 @@ def main():
     if not a.no_open:
         import webbrowser
         webbrowser.open("file:///" + html_path.replace("\\", "/"))
+
+
+# ----------------------------------------------------------------------------
+# 個股新聞（Google 新聞 RSS）
+# ----------------------------------------------------------------------------
+def fetch_news(code, name, n=12, days=30):
+    import email.utils
+    import xml.etree.ElementTree as ET
+    q = f'"{name}" {code}'
+    r = SESSION.get("https://news.google.com/rss/search",
+                    params={"q": q + f" when:{days}d", "hl": "zh-TW", "gl": "TW", "ceid": "TW:zh-Hant"},
+                    timeout=20)
+    r.raise_for_status()
+    root = ET.fromstring(r.content)
+    out = []
+    for it in root.iter("item"):
+        title = (it.findtext("title") or "").strip()
+        src = (it.findtext("source") or "").strip()
+        if src and title.endswith(" - " + src):
+            title = title[: -len(src) - 3]
+        try:
+            d = email.utils.parsedate_to_datetime(it.findtext("pubDate") or "")
+            d = d.astimezone(dt.timezone(dt.timedelta(hours=8))).strftime("%Y-%m-%d %H:%M")
+        except Exception:
+            d = ""
+        link = (it.findtext("link") or "").strip()
+        if title and link.startswith("http"):
+            out.append({"t": title, "u": link, "s": src, "d": d})
+    out.sort(key=lambda x: x["d"], reverse=True)
+    return out[:n]
+
+
+def fetch_news_cnyes(name, n=12, days=30):
+    """鉅亨網關鍵字新聞（API 回應快、較不會限流）。"""
+    r = SESSION.get("https://ess.api.cnyes.com/ess/api/v1/news/keyword",
+                    params={"q": name, "limit": 20, "page": 1}, timeout=20)
+    r.raise_for_status()
+    items = ((r.json().get("data") or {}).get("items")) or []
+    tz = dt.timezone(dt.timedelta(hours=8))
+    cutoff = dt.datetime.now(tz) - dt.timedelta(days=days)
+    out = []
+    for it in items:
+        try:
+            t = dt.datetime.fromtimestamp(int(it["publishAt"]), tz)
+        except Exception:
+            continue
+        if t < cutoff or not it.get("newsId"):
+            continue
+        title = re.sub(r"</?mark>", "", str(it.get("title") or "")).strip()
+        if title:
+            out.append({"t": title, "u": f"https://news.cnyes.com/news/id/{int(it['newsId'])}",
+                        "s": "鉅亨網", "d": t.strftime("%Y-%m-%d %H:%M")})
+    return out[:n]
+
+
+def write_news(results, a, folder):
+    """鉅亨網：策略命中股＋成交量前幾名（共 news_limit 檔）；Google 新聞：策略命中股（會限流，所以放慢）。"""
+    os.makedirs(folder, exist_ok=True)
+    hits = [r for r in results if all(check_base(r).values())
+            or sum(not v for v in check(r, a).values()) <= 1]
+    hit_ids = {r["code"] for r in hits}
+    rest = sorted((r for r in results if r["code"] not in hit_ids), key=lambda r: -r["vol"])
+    todo = (hits + rest)[: a.news_limit]
+    print(f"下載個股新聞（鉅亨網 {len(todo)} 檔，Google 新聞 {min(len(hits), 60)} 檔）...")
+    stats = {"cnyes": 0, "google": 0, "fail": 0}
+    google_ok = True
+    for i, r in enumerate(todo):
+        items = []
+        try:
+            items += fetch_news_cnyes(r["name"])
+            stats["cnyes"] += 1
+        except Exception:  # noqa
+            stats["fail"] += 1
+        if google_ok and r["code"] in hit_ids and i < 60:
+            for attempt in range(2):
+                try:
+                    items += fetch_news(r["code"], r["name"])
+                    stats["google"] += 1
+                    break
+                except Exception as e:  # noqa
+                    if "429" in str(e) and attempt == 0:
+                        time.sleep(30)
+                        continue
+                    if "429" in str(e):
+                        google_ok = False  # 被限流就停用 Google，只用鉅亨網
+                    break
+            time.sleep(4)
+        seen, merged = set(), []
+        for it in sorted(items, key=lambda x: x["d"], reverse=True):
+            key = re.sub(r"\W", "", it["t"])[:30]
+            if key not in seen:
+                seen.add(key)
+                merged.append(it)
+        with open(os.path.join(folder, f"{r['code']}.json"), "w", encoding="utf-8") as f:
+            json.dump({"at": dt.datetime.now().strftime("%Y-%m-%d %H:%M"), "items": merged[:15]}, f,
+                      ensure_ascii=False, separators=(",", ":"))
+        time.sleep(0.8)
+    print(f"  新聞完成：鉅亨網 {stats['cnyes']} 檔、Google {stats['google']} 檔、失敗 {stats['fail']} 檔")
 
 
 def write_stock_files(results, folder):
