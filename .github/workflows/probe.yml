@@ -8,6 +8,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: pip install "pandas>=2.2,<3" numpy requests
+      - run: python tools/probe_news.py
       - run: |
           python -c "
           import screener as s
