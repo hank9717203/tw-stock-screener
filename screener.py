@@ -34,8 +34,9 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DATA_DIR = os.path.join(BASE_DIR, "data")
 DAILY_DIR = os.path.join(DATA_DIR, "daily")
 TDCC_DIR = os.path.join(DATA_DIR, "tdcc")
+CHIPS_DIR = os.path.join(DATA_DIR, "chips")
 OUT_DIR = os.path.join(BASE_DIR, "output")
-for d in (DAILY_DIR, TDCC_DIR, OUT_DIR):
+for d in (DAILY_DIR, TDCC_DIR, CHIPS_DIR, OUT_DIR):
     os.makedirs(d, exist_ok=True)
 
 HEADERS = {
@@ -189,7 +190,87 @@ def load_day(market, date, force=False):
     return df
 
 
-def build_history(end_date, n_days):
+# ----------------------------------------------------------------------------
+# 籌碼：三大法人買賣超、融資融券餘額（單位：張）
+# ----------------------------------------------------------------------------
+CHIP_COLS = ["code", "f", "t", "d", "mb", "sb"]  # 外資、投信、自營商買賣超；融資餘額、融券餘額
+
+
+def _lots(x):
+    v = to_num(x)
+    return v / 1000.0 if not np.isnan(v) else np.nan
+
+
+def fetch_chips_twse(date):
+    ds = date.strftime("%Y%m%d")
+    js = http_get("https://www.twse.com.tw/rwd/zh/fund/T86",
+                  {"date": ds, "selectType": "ALLBUT0999", "response": "json"}).json()
+    if js.get("stat") != "OK" or not js.get("data"):
+        return None
+    f = js["fields"]
+    i_f, i_fd = f.index("外陸資買賣超股數(不含外資自營商)"), f.index("外資自營商買賣超股數")
+    i_t, i_d = f.index("投信買賣超股數"), f.index("自營商買賣超股數")
+    inst = {str(r[0]).strip(): [_lots(r[i_f]) + _lots(r[i_fd]), _lots(r[i_t]), _lots(r[i_d])] for r in js["data"]}
+    time.sleep(SLEEP)
+    js = http_get("https://www.twse.com.tw/rwd/zh/marginTrading/MI_MARGN",
+                  {"date": ds, "selectType": "ALL", "response": "json"}).json()
+    marg = {}
+    for t in js.get("tables") or []:
+        fl = t.get("fields") or []
+        if fl[:2] == ["代號", "名稱"] and len(fl) >= 13:
+            # 0 代號 1 名稱 2-7 融資(買進 賣出 現金償還 前日餘額 今日餘額 限額) 8-13 融券(...)
+            marg = {str(r[0]).strip(): [to_num(r[6]), to_num(r[12])] for r in t.get("data") or []}
+    return _chips_df(inst, marg)
+
+
+def fetch_chips_tpex(date):
+    d = date.strftime("%Y/%m/%d")
+    js = http_get("https://www.tpex.org.tw/www/zh-tw/insti/dailyTrade",
+                  {"type": "Daily", "sect": "EW", "date": d, "response": "json"}).json()
+    rows = ((js.get("tables") or [{}])[0].get("data")) or []
+    if not rows:
+        return None
+    # 0 代號 1 名稱 2-4 外資(不含自營) 5-7 外資自營 8-10 外資合計 11-13 投信 14-16 自營(自行) 17-19 自營(避險) 20-22 自營合計 23 三大法人合計
+    inst = {str(r[0]).strip(): [_lots(r[10]), _lots(r[13]), _lots(r[22])] for r in rows if len(r) >= 24}
+    time.sleep(SLEEP)
+    js = http_get("https://www.tpex.org.tw/www/zh-tw/margin/balance",
+                  {"date": d, "response": "json"}).json()
+    t = (js.get("tables") or [{}])[0]
+    fl = t.get("fields") or []
+    marg = {}
+    if "資餘額" in fl and "券餘額" in fl:
+        im, isb = fl.index("資餘額"), fl.index("券餘額")
+        marg = {str(r[0]).strip(): [to_num(r[im]), to_num(r[isb])] for r in t.get("data") or []}
+    return _chips_df(inst, marg)
+
+
+def _chips_df(inst, marg):
+    codes = sorted(set(inst) | set(marg))
+    rows = [[c] + inst.get(c, [np.nan] * 3) + marg.get(c, [np.nan] * 2) for c in codes]
+    return pd.DataFrame(rows, columns=CHIP_COLS)
+
+
+def load_chips(market, date):
+    """讀取（或下載）某日籌碼；失敗時回傳 None，不影響價格資料。"""
+    path = os.path.join(CHIPS_DIR, f"{market}_{date:%Y%m%d}.csv")
+    if os.path.exists(path):
+        return pd.read_csv(path, dtype={"code": str})
+    try:
+        df = fetch_chips_twse(date) if market == "twse" else fetch_chips_tpex(date)
+    except Exception as e:  # noqa
+        print(f"  籌碼資料下載失敗 {market} {date}: {e}")
+        return None
+    time.sleep(SLEEP)
+    if df is None:
+        return None
+    # 融資券資料約晚上 9 點後才公布；當天資料不完整時先用，但不存檔，下次再抓
+    complete = df["mb"].notna().any() and df["f"].notna().any()
+    if complete or date < dt.date.today() - dt.timedelta(days=3):
+        df.to_csv(path, index=False, encoding="utf-8-sig")
+    return df
+
+
+def build_history(end_date, n_days, chips=True):
     """往回抓直到湊滿 n_days 個交易日。回傳長表 (date, market, code, name, OHLCV)。"""
     frames, got, d, misses = [], 0, end_date, 0
     print(f"讀取日K資料（需要 {n_days} 個交易日，已快取者直接讀檔）...")
@@ -200,6 +281,11 @@ def build_history(end_date, n_days):
                 o = load_day("tpex", d)
                 t["market"], o["market"] = "上市", "上櫃"
                 day = pd.concat([t, o], ignore_index=True)
+                if chips:
+                    cs = [c for c in (load_chips("twse", d), load_chips("tpex", d)) if c is not None]
+                    if cs:
+                        cdf = pd.concat(cs, ignore_index=True).drop_duplicates("code")
+                        day = day.merge(cdf, on="code", how="left")
                 day["date"] = pd.Timestamp(d)
                 frames.append(day)
                 got += 1
@@ -211,7 +297,11 @@ def build_history(end_date, n_days):
         d -= dt.timedelta(days=1)
     if not frames:
         raise RuntimeError("抓不到任何日K資料，請檢查網路")
-    return pd.concat(frames, ignore_index=True)
+    out = pd.concat(frames, ignore_index=True)
+    for c in CHIP_COLS[1:]:
+        if c not in out.columns:
+            out[c] = np.nan
+    return out
 
 
 # ----------------------------------------------------------------------------
@@ -576,10 +666,11 @@ def main():
             json.dump(prices, f, ensure_ascii=False, separators=(",", ":"))
         shutil.copy(os.path.join(BASE_DIR, "trade.html"), os.path.join(site_dir, "trade.html"))
         oldest = hist["date"].min()
-        for f in os.listdir(DAILY_DIR):
-            m = re.match(r"(twse|tpex)_(\d{8})\.csv$", f)
-            if m and pd.Timestamp(m.group(2)) < oldest:
-                os.remove(os.path.join(DAILY_DIR, f))
+        for folder in (DAILY_DIR, CHIPS_DIR):
+            for f in os.listdir(folder):
+                m = re.match(r"(twse|tpex)_(\d{8})\.csv$", f)
+                if m and pd.Timestamp(m.group(2)) < oldest:
+                    os.remove(os.path.join(folder, f))
         a.no_open = True
     print(f"\n互動網頁：{html_path}")
     print(f"全部股票指標：{os.path.join(OUT_DIR, f'all_{tag}.csv')}")
