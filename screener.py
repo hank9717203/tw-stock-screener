@@ -379,6 +379,22 @@ def metrics_frame(g):
     m["difup"] = run_count(dif > dif.shift(1))                            # DIF 連續上升天數
     m["brk"] = (c / c.shift(1).rolling(10).max() - 1) * 100              # 收盤 vs 前 10 日最高收盤（>0 = 突破）
     m["ma5up"] = (ma5 > ma5.shift(1)) & (c > ma5) & (c > ma10)
+    # ---- 籌碼（張）----
+    nan = pd.Series(np.nan, index=g.index)
+    fo, it, de = (g[k] if k in g else nan for k in ("f", "t", "d"))
+    mb, sb = (g[k] if k in g else nan for k in ("mb", "sb"))
+    inst = fo.fillna(0) + it.fillna(0) + de.fillna(0)
+    inst = inst.where(fo.notna() | it.notna() | de.notna())
+    vol5 = v.rolling(5).sum()
+    m["f5"] = fo.rolling(5, min_periods=3).sum()                      # 外資近 5 日買賣超
+    m["t5"] = it.rolling(5, min_periods=3).sum()                      # 投信近 5 日買賣超
+    m["i5"] = inst.rolling(5, min_periods=3).sum()                    # 三大法人近 5 日
+    m["i5r"] = m["i5"] / vol5 * 100                                   # 佔近 5 日成交量 %
+    m["i1"] = inst                                                    # 今日三大法人
+    m["tdays"] = run_count(it > 0)                                    # 投信連買天數
+    m["fdays"] = run_count(fo > 0)                                    # 外資連買天數
+    m["mchg5"] = (mb / mb.shift(5) - 1) * 100                         # 融資餘額 5 日變化 %
+    m["sbr"] = (sb / mb * 100).where(mb > 0)                          # 券資比 %
     return m, dict(v=v, ma20=ma20, ma60=ma60, ma120=ma120, dif=dif, dea=dea, hist=hist, k=k, d=d)
 
 
@@ -389,12 +405,16 @@ def evaluate(g):
         return None
     m, x = metrics_frame(g)
     r = m.iloc[-1].to_dict()
-    for key in ("a60", "shrink", "a20", "difup"):
+    for key in ("a60", "shrink", "a20", "difup", "tdays", "fdays"):
         r[key] = int(r[key])
     r["xago"] = None if pd.isna(r["xago"]) else int(r["xago"])
     r["ma5up"] = bool(r["ma5up"])
     r["_series"] = series_json(g, x["v"], x["ma20"], x["ma60"], x["ma120"], x["dif"], x["dea"],
                                x["hist"], x["k"], x["d"])
+    if "f" in g and g["f"].notna().any():
+        t = slice(max(0, len(g) - 120), len(g))
+        for k, out in (("f", "fi"), ("t", "ti"), ("d", "di"), ("mb", "mb")):
+            r["_series"][out] = [None if pd.isna(z) else round(float(z)) for z in g[k].iloc[t]]
     return r
 
 
@@ -410,7 +430,7 @@ def series_json(g, v, ma20, ma60, ma120, dif, dea, hist, k, d, n=120):
 
 # 條件定義（網頁上的勾選項目與這裡一致）
 # 起漲點（打底完成）：長期下跌後量縮整理、底部墊高，今天以長紅站回 MA20
-# 以 2374 佳能 2026-12-08 為範例歸納，回測見 backtest.py。網頁上的「起漲點」預設與這裡一致。
+# 以 2374 佳能 2026-12-08 為範例歸納（當天外資連 2 日買超、融資減少），回測見 backtest.py。網頁上的「起漲點」預設與這裡一致。
 BASE_RULES = {
     "成交量>500張": lambda r: r["vol"] > 500,
     "前段跌深(距60日高≥20%)": lambda r: r["dd60"] <= -20,
@@ -420,6 +440,7 @@ BASE_RULES = {
     "先量縮(前5日≤0.8倍均量)": lambda r: r["dry"] <= 0.8,
     "MACD紅柱或DIF連升3天": lambda r: r["hist"] > 0 or r["difup"] >= 3,
     "長紅收高(漲≥2%,位置≥70%)": lambda r: r["chg"] >= 2 and r["pos"] >= 70,
+    "今日三大法人買超": lambda r: r["i1"] > 0,
 }
 
 
@@ -698,7 +719,9 @@ def build_data_json(tag, results, a, this_date, prev_date):
              int(r["a60"]), r2(r["d120"]), r2(r["hist"], 3), int(r["shrink"]), r2(r["K"], 1),
              r2(r["D"], 1), r["xago"], r2(r.get("big")), r2(r.get("bigprev")),
              r2(r["dd60"]), r2(r["hl"]), int(r["a20"]), r2(r["ma20s_prev"]), r2(r["dry"]), r2(r["sq"]),
-             int(r["difup"]), r2(r["brk"])] for r in results]
+             int(r["difup"]), r2(r["brk"]),
+             r2(r["f5"], 0), r2(r["t5"], 0), r2(r["i5"], 0), r2(r["i5r"]), r2(r["i1"], 0),
+             int(r["tdays"]), int(r["fdays"]), r2(r["mchg5"]), r2(r["sbr"])] for r in results]
     cfg = {"date": f"{tag[:4]}-{tag[4:6]}-{tag[6:]}", "tdcc": this_date, "tdccPrev": prev_date,
            "def": {"minVol": a.min_vol, "ry": a.vol_ratio_y, "r20": a.vol_ratio_20, "pos": a.close_pos,
                    "ma20": a.ma20_flat_tol, "ma60": a.ma60_window, "ma120": a.ma120_dist,

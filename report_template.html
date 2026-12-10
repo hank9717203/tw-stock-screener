@@ -131,7 +131,7 @@ td.n{text-align:right}th.n{text-align:right}
 const DATA=/*__DATA__*/null;
 const cfg=DATA.cfg, R=DATA.rows, D0=cfg.def;
 // 欄位索引
-const C={code:0,name:1,mkt:2,close:3,chg:4,vol:5,ry:6,r20:7,pos:8,ma20s:9,a60:10,d120:11,hist:12,shrink:13,K:14,D:15,xago:16,big:17,bigp:18,dd60:19,hl:20,a20:21,ma20sp:22,dry:23,sq:24,difup:25,brk:26};
+const C={code:0,name:1,mkt:2,close:3,chg:4,vol:5,ry:6,r20:7,pos:8,ma20s:9,a60:10,d120:11,hist:12,shrink:13,K:14,D:15,xago:16,big:17,bigp:18,dd60:19,hl:20,a20:21,ma20sp:22,dry:23,sq:24,difup:25,brk:26,f5:27,t5:28,i5:29,i5r:30,i1:31,tdays:32,fdays:33,mchg5:34,sbr:35};
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const f=(x,n=2)=>x==null?"—":Number(x).toLocaleString("zh-TW",{minimumFractionDigits:n,maximumFractionDigits:n});
 
@@ -159,16 +159,22 @@ const DEFS=[
  {id:"mom",name:"MACD 紅柱或 DIF 連升",params:[{k:"difup",pre:"DIF 連續上升 ≥",suf:"天",step:1}],test:(r,p)=>r[C.hist]>0||r[C.difup]>=p.difup},
  {id:"up",name:"當日漲幅",params:[{k:"up",pre:"≥",suf:"%",step:.5}],test:(r,p)=>r[C.chg]>=p.up},
  {id:"brk",name:"突破 10 日高",params:[{type:"txt",label:"收盤高於前 10 日最高收盤價"}],test:r=>r[C.brk]!=null&&r[C.brk]>0},
+ // ---- 籌碼 ----
+ {id:"inst5",grp:"籌碼",name:"三大法人近 5 日買超",params:[{k:"i5r",pre:"買超佔 5 日成交量 ≥",suf:"%",step:1}],test:(r,p)=>r[C.i5]!=null&&r[C.i5]>0&&(r[C.i5r]??0)>=p.i5r},
+ {id:"inst1",name:"今日三大法人買超",params:[{type:"txt",label:"外資＋投信＋自營商今日合計買超"}],test:r=>r[C.i1]!=null&&r[C.i1]>0},
+ {id:"fgn",name:"外資近 5 日買超",params:[{type:"txt",label:"外資（含外資自營商）5 日合計 > 0"}],test:r=>r[C.f5]!=null&&r[C.f5]>0},
+ {id:"trust",name:"投信連續買超",params:[{k:"tdays",pre:"連買 ≥",suf:"天",step:1}],test:(r,p)=>r[C.tdays]>=p.tdays},
+ {id:"mrg",name:"融資減少（籌碼沉澱）",params:[{k:"mchg5",pre:"融資餘額 5 日變化 ≤",suf:"%",step:1}],test:(r,p)=>r[C.mchg5]!=null&&r[C.mchg5]<=p.mchg5},
 ];
 const ORIG=["big","vol","ry","r20","pos","ma20","ma60","ma120","macd","kd"];
 const PRESETS={
  orig:{name:"原始條件",on:ORIG,p:{}},
- base:{name:"起漲點（打底完成）",on:["vol","dd60","hl","a20","flat","dry","mom","up","pos"],p:{minVol:500,dd60:20,a20:3,dry:.8,difup:3,up:2,pos:70},
-   note:"長期下跌後量縮整理、底部墊高，今天以長紅站回 MA20。以佳能 2374 在 12/8 的走勢歸納（隔天漲停）。回測 9/17～11/25：50 次訊號，10 日報酬平均勝過同日大盤 2.9 個百分點，10 日內曾漲 10% 的機率高出 19 個百分點。樣本少，僅供參考。"},
+ base:{name:"起漲點（打底完成）",on:["vol","dd60","hl","a20","flat","dry","mom","up","pos","inst1"],p:{minVol:500,dd60:20,a20:3,dry:.8,difup:3,up:2,pos:70},
+   note:"長期下跌後量縮整理、底部墊高，今天以長紅站回 MA20，且三大法人當天買超。以佳能 2374 在 12/8 的走勢歸納（當天外資連 2 日買超、融資減少，隔天漲停）。回測 9/17～11/25：40 次訊號，10 日平均 +6.3%、勝率 63%，扣掉同日大盤後多 4.9 個百分點；10 日內曾漲 10% 的機率高出 26 個百分點。樣本少，僅供參考。"},
  brk:{name:"帶量突破",on:["vol","r20","brk","up","pos","dd60","hl"],p:{minVol:500,r20:2,up:4,pos:80,dd60:15},
    note:"跌深後第一根帶量長紅突破 10 日高（例：佳能 12/9）。回測 10 日報酬與大盤差不多，較適合當「打底完成」之後的確認訊號。"},
 };
-const DEF_P={...D0,macdG:true,dd60:20,a20:3,dry:.8,sq:1,difup:3,up:2};
+const DEF_P={...D0,macdG:true,dd60:20,a20:3,dry:.8,sq:1,difup:3,up:2,i5r:0,tdays:1,mchg5:0};
 const DEF_ON=Object.fromEntries(DEFS.map(d=>[d.id,ORIG.includes(d.id)]));
 let P={...DEF_P},ON={...DEF_ON},sortK="r20",sortAsc=false;
 const KEY="twscreen-v2";
@@ -217,6 +223,8 @@ const COLS=[
  ["pos","收盤位置%",r=>f(r[C.pos],1),1],["ma20s","MA20 5日%",r=>f(r[C.ma20s]),1],["a60","站上MA60天",r=>r[C.a60],1],
  ["d120","距MA120%",r=>f(r[C.d120]),1],["hist","MACD",r=>r[C.hist]>0?'<span class="up">紅柱</span>':(r[C.shrink]>0?`<span class="down">綠縮${r[C.shrink]}天</span>`:'<span class="down">綠柱</span>'),1],
  ["K","K / D",r=>`${f(r[C.K],1)} / ${f(r[C.D],1)}`,1],["xago","KD交叉",r=>r[C.xago]==null?"—":(r[C.xago]===0?"今天":r[C.xago]+"天前"),1],
+ ["i5","法人5日(張)",r=>r[C.i5]==null?"—":`<span class="${r[C.i5]>0?"up":r[C.i5]<0?"down":""}">${r[C.i5]>0?"+":""}${f(r[C.i5],0)}</span>`,1],
+ ["mchg5","融資5日%",r=>r[C.mchg5]==null?"—":f(r[C.mchg5]),1],
  ["big","大戶%",r=>f(r[C.big]),1],["bigd","大戶週變化",r=>{const v=r[C.big]!=null&&r[C.bigp]!=null?r[C.big]-r[C.bigp]:null;return v==null?"—":`<span class="${v>0?"up":v<0?"down":""}">${v>0?"+":""}${f(v)}</span>`},1],
 ];
 const sortVal=(r,k)=>k==="bigd"?(r[C.big]!=null&&r[C.bigp]!=null?r[C.big]-r[C.bigp]:null):k==="mkt"?r[C.mkt]:r[C[k]];
@@ -297,7 +305,12 @@ function renderChecks(){
     macd:r[C.hist]>0?"紅柱":(r[C.shrink]?`綠柱縮短 ${r[C.shrink]} 天`:"綠柱擴大"),dd60:`距 60 日高 ${f(r[C.dd60])}%`,hl:r[C.hl]==null?"—":`近 5 日低點比前段低點 ${r[C.hl]>0?"高":"低"} ${f(Math.abs(r[C.hl]))}%`,
     a20:r[C.a20]?`已站上 MA20 ${r[C.a20]} 天`:"在 MA20 之下",flat:`MA20 近 5 日 ${f(r[C.ma20s])}%，前 5 日 ${f(r[C.ma20sp])}%`,
     dry:`前 5 日均量為 20 日均量的 ${f(r[C.dry])} 倍`,sq:`布林帶寬為 10 日前的 ${f(r[C.sq])} 倍`,mom:(r[C.hist]>0?"紅柱，":"綠柱，")+`DIF 連升 ${r[C.difup]} 天`,
-    up:`今日 ${r[C.chg]>0?"+":""}${f(r[C.chg])}%`,brk:`收盤比前 10 日最高收盤 ${r[C.brk]>0?"高":"低"} ${f(Math.abs(r[C.brk]??0))}%`,
+    up:`今日 ${r[C.chg]>0?"+":""}${f(r[C.chg])}%`,
+    inst5:r[C.i5]==null?"無籌碼資料":`5 日合計 ${r[C.i5]>0?"+":""}${f(r[C.i5],0)} 張（佔成交量 ${f(r[C.i5r],1)}%）`,
+    inst1:r[C.i1]==null?"無籌碼資料":`今日 ${r[C.i1]>0?"+":""}${f(r[C.i1],0)} 張`,
+    fgn:r[C.f5]==null?"無籌碼資料":`外資 5 日 ${r[C.f5]>0?"+":""}${f(r[C.f5],0)} 張，連買 ${r[C.fdays]} 天`,
+    trust:r[C.t5]==null?"無籌碼資料":`投信 5 日 ${r[C.t5]>0?"+":""}${f(r[C.t5],0)} 張，連買 ${r[C.tdays]} 天`,
+    mrg:r[C.mchg5]==null?"無融資資料":`融資 5 日 ${r[C.mchg5]>0?"+":""}${f(r[C.mchg5])}%，券資比 ${f(r[C.sbr])}%`,brk:`收盤比前 10 日最高收盤 ${r[C.brk]>0?"高":"低"} ${f(Math.abs(r[C.brk]??0))}%`,
     kd:`K ${f(r[C.K],1)}／D ${f(r[C.D],1)}，`+(r[C.xago]==null?"近 10 日無黃金交叉":r[C.xago]===0?"今天黃金交叉":`${r[C.xago]} 天前黃金交叉`)};
   const act=DEFS.filter(d=>ON[d.id]);const n=act.filter(d=>d.test(r,P)).length;
   sum.textContent=`通過 ${n}／${act.length} 個勾選條件`;
@@ -311,6 +324,7 @@ function buildCharts(){
   ros.forEach(o=>o.disconnect());ros=[];
   const box=document.getElementById("charts");
   const P_=[["price","K 線與均線",300,[["MA20","#e0a100"],["MA60","#2f7bd6"],["MA120","#9b4dca"]]],["vol","成交量（張）",90,[]],["macd","MACD(12,26,9)",120,[["DIF","#2f7bd6"],["DEA","#e0a100"]]],["kd","KD(9,3,3)",110,[["K","#2f7bd6"],["D","#e0a100"]]]];
+  if(ser.fi)P_.push(["chip","三大法人買賣超（張，柱）與融資餘額（線）",120,[["融資餘額","#9b4dca"]]]);
   box.innerHTML=P_.map(([id,t,h,lg])=>`<div class="chart"><div class="lg"><b>${t}</b>${lg.map(([n,c])=>`<span><i style="background:${c}"></i>${n}</span>`).join("")}</div><div class="fig" style="height:${h}px"><svg id="g-${id}"></svg></div></div>`).join("")+`<p class="note">最近 ${ser.t.length} 個交易日，${ser.t[0]} 至 ${ser.t[ser.t.length-1]}。紅 K 為收盤高於開盤。</p>`;
   P_.forEach(([id])=>{const s=document.getElementById("g-"+id);const draw=()=>drawChart(id,s);const ro=new ResizeObserver(draw);ro.observe(s);ros.push(ro)});
 }
@@ -324,11 +338,12 @@ function drawChart(id,s){
   if(id==="price")[lo,hi]=rng([ser.l,ser.h,ser.ma20,ser.ma60,ser.ma120]);
   else if(id==="vol"){lo=0;hi=Math.max(...ser.v.filter(v=>v!=null))}
   else if(id==="macd"){[lo,hi]=rng([ser.dif,ser.dea,ser.osc]);const m=Math.max(Math.abs(lo),Math.abs(hi));lo=-m;hi=m}
+  else if(id==="chip"){ser.inst=ser.fi.map((x,i)=>x==null&&ser.ti[i]==null&&ser.di[i]==null?null:(x||0)+(ser.ti[i]||0)+(ser.di[i]||0));[lo,hi]=rng([ser.inst]);const m=Math.max(Math.abs(lo),Math.abs(hi))||1;lo=-m;hi=m}
   else{lo=0;hi=100}
   if(hi===lo){hi+=1;lo-=1}
   const pad=id==="price"?(hi-lo)*.04:0;lo-=pad;hi+=pad;
   const Y=v=>padT+ih*(1-(v-lo)/(hi-lo));
-  const ticks=id==="kd"?[20,50,80]:id==="vol"?[hi/2,hi]:id==="macd"?[lo/2,0,hi/2]:[0,1,2,3].map(k=>lo+(hi-lo)*(k+.5)/4);
+  const ticks=id==="kd"?[20,50,80]:id==="vol"?[hi/2,hi]:(id==="macd"||id==="chip")?[lo/2,0,hi/2]:[0,1,2,3].map(k=>lo+(hi-lo)*(k+.5)/4);
   ticks.forEach(v=>{out+=`<line x1="${padL}" x2="${padL+iw}" y1="${Y(v)}" y2="${Y(v)}" stroke="${line}" stroke-dasharray="${id==="kd"&&v!==50?"3 3":""}"/><text x="${W-padR+4}" y="${Y(v)+4}" font-size="11" fill="${mute}">${v>=1000?Math.round(v).toLocaleString():(+v.toFixed(Math.abs(v)<10?2:1))}</text>`});
   const path=(arr,c,w=1.4)=>{let d="",pen=false;arr.forEach((v,i)=>{if(v==null){pen=false;return}d+=(pen?"L":"M")+X(i).toFixed(1)+","+Y(v).toFixed(1);pen=true});return `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}"/>`};
   const cw=Math.max(1,bw*.65);
@@ -341,6 +356,10 @@ function drawChart(id,s){
   }else if(id==="macd"){
     for(let i=0;i<n;i++){const v=ser.osc[i];if(v==null)continue;out+=`<rect x="${X(i)-cw/2}" y="${Math.min(Y(v),Y(0))}" width="${cw}" height="${Math.abs(Y(v)-Y(0))}" fill="${v>0?up:dn}" opacity=".8"/>`}
     out+=path(ser.dif,"#2f7bd6")+path(ser.dea,"#e0a100");
+  }else if(id==="chip"){
+    for(let i=0;i<n;i++){const v=ser.inst[i];if(v==null)continue;out+=`<rect x="${X(i)-cw/2}" y="${Math.min(Y(v),Y(0))}" width="${cw}" height="${Math.abs(Y(v)-Y(0))}" fill="${v>0?up:dn}" opacity=".8"/>`}
+    const mbv=ser.mb.filter(x=>x!=null);if(mbv.length){const a=Math.min(...mbv),b=Math.max(...mbv)||1,Y2=x=>padT+ih*(1-(x-a)/((b-a)||1));
+      let d="",pen=false;ser.mb.forEach((x,i)=>{if(x==null){pen=false;return}d+=(pen?"L":"M")+X(i).toFixed(1)+","+Y2(x).toFixed(1);pen=true});out+=`<path d="${d}" fill="none" stroke="#9b4dca" stroke-width="1.4"/>`}
   }else{
     out+=path(ser.k,"#2f7bd6")+path(ser.d,"#e0a100");
     const step=Math.ceil(n/(W<520?3:6));for(let i=0;i<n;i+=step)out+=`<text x="${X(i)}" y="${H-4}" font-size="11" fill="${mute}" text-anchor="${i===0?"start":"middle"}">${ser.t[i].slice(5)}</text>`;
