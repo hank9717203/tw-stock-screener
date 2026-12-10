@@ -60,11 +60,19 @@ textarea{width:100%;min-height:90px;font:13px/1.4 monospace;padding:8px;border:1
 .tools{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
 @media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+#syncBox{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:14px}
+#syncBox button{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.5);border-radius:8px;padding:6px 12px;min-height:36px;cursor:pointer;font:inherit}
+#syncBox .syncst{color:var(--lime)}#syncBox b{color:#fff;font-weight:500}
+.syncdlg{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:50;padding:16px}
+.syncdlg>div{background:var(--bg);color:var(--ink);border-radius:12px;padding:20px;max-width:420px;box-shadow:0 10px 40px rgba(0,0,0,.3)}
+.syncdlg p{margin:0 0 16px;font-size:16px}.syncbtns{display:flex;flex-direction:column;gap:8px}
+.syncdlg button{min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);font:inherit;cursor:pointer}
+.syncdlg button:first-child{background:var(--head);color:#fff;border-color:var(--head)}
 </style>
 </head>
 <body>
 <header>
-  <div class="top"><h1>模擬下單</h1><a href="./">← 回到條件選股</a></div>
+  <div class="top"><h1>模擬下單</h1><div id="syncBox"></div><a href="./">← 回到條件選股</a></div>
   <div class="kpis">
     <div><span>總資產</span><b class="num" id="kEq">—</b></div>
     <div><span>總損益</span><b class="num" id="kPL">—</b></div>
@@ -121,7 +129,9 @@ const cls=x=>x>0?"up":x<0?"down":"";
 const KEY="twscreen-trade-v1";
 let S={cash0:1000000,disc:6,trades:[],seq:1};
 try{const s=JSON.parse(localStorage.getItem(KEY)||"null");if(s&&Array.isArray(s.trades))S=Object.assign(S,s)}catch(e){}
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}window.twSync&&twSync.changed()};
+window.__twOnRemote=()=>{try{const s=JSON.parse(localStorage.getItem(KEY)||"null");if(s&&Array.isArray(s.trades))S=Object.assign({cash0:1000000,disc:6,trades:[],seq:1},s)}catch(e){}
+  $("cash0").value=S.cash0;$("disc").value=S.disc;render()};
 let PX={},DATE="",side="buy";
 
 // 費用
@@ -231,5 +241,8 @@ fetch("prices.json").then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{
 }).catch(()=>{$("quote").textContent="讀不到最新收盤價資料。";render()});
 }
 </script>
+<script src="firebase-config.js"></script>
+<script src="sync.js"></script>
+<script>window.twSync&&window.__twOnRemote&&twSync.onRemote(window.__twOnRemote)</script>
 </body>
 </html>

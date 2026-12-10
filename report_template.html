@@ -98,11 +98,19 @@ td.n{text-align:right}th.n{text-align:right}
 .nlinks a{border:1px solid var(--line);border-radius:18px;padding:6px 12px;font-size:14px;color:var(--acc);text-decoration:none;min-height:36px;display:inline-flex;align-items:center}
 .nlinks a:hover{border-color:var(--acc)}
 @media(max-width:820px){.dbody{grid-template-columns:minmax(0,1fr)}.checks{order:-1}}
+#syncBox{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:14px}
+#syncBox button{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.5);border-radius:8px;padding:6px 12px;min-height:36px;cursor:pointer;font:inherit}
+#syncBox .syncst{color:var(--lime)}#syncBox b{color:#fff;font-weight:500}
+.syncdlg{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:50;padding:16px}
+.syncdlg>div{background:var(--bg);color:var(--ink);border-radius:12px;padding:20px;max-width:420px;box-shadow:0 10px 40px rgba(0,0,0,.3)}
+.syncdlg p{margin:0 0 16px;font-size:16px}.syncbtns{display:flex;flex-direction:column;gap:8px}
+.syncdlg button{min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);font:inherit;cursor:pointer}
+.syncdlg button:first-child{background:var(--head);color:#fff;border-color:var(--head)}
 </style>
 </head>
 <body>
 <header>
-  <div><h1>台股條件選股</h1><p id="sub">上市＋上櫃</p><p><a href="trade.html" style="color:var(--lime)">模擬下單與損益 →</a></p></div>
+  <div><h1>台股條件選股</h1><p id="sub">上市＋上櫃</p><p><a href="trade.html" style="color:var(--lime)">模擬下單與損益 →</a></p><div id="syncBox"></div></div>
   <div class="kpi"><div><b class="big" id="k1">0</b><span id="k1l">檔符合條件</span></div><div><b class="big num" id="k2" style="opacity:.75">0</b><span>檔掃描</span></div></div>
 </header>
 <div class="wrap">
@@ -188,7 +196,7 @@ const DEF_ON=Object.fromEntries(DEFS.map(d=>[d.id,ORIG.includes(d.id)]));
 let P={...DEF_P},ON={...DEF_ON},sortK="r20",sortAsc=false;
 const KEY="twscreen-v2";
 try{const s=JSON.parse(localStorage.getItem(KEY)||"null");if(s){Object.assign(P,s.P||{});Object.assign(ON,s.ON||{})}}catch(e){}
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({P,ON}))}catch(e){}};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({P,ON}))}catch(e){}window.twSync&&twSync.changed()};
 
 document.getElementById("sub").textContent=`上市＋上櫃　·　基準日 ${cfg.date}　·　集保 ${cfg.tdcc||"—"}（比較 ${cfg.tdccPrev||"無"}）`;
 document.getElementById("k2").textContent=R.length.toLocaleString();
@@ -273,7 +281,10 @@ syncInputs();render();
 // ---------------- 個股頁 ----------------
 const BY=Object.fromEntries(R.map(r=>[r[C.code],r]));
 let PINS=[];try{PINS=JSON.parse(localStorage.getItem("twscreen-pins")||"[]")}catch(e){}
-const savePins=()=>{try{localStorage.setItem("twscreen-pins",JSON.stringify(PINS))}catch(e){}};
+const savePins=()=>{try{localStorage.setItem("twscreen-pins",JSON.stringify(PINS))}catch(e){}window.twSync&&twSync.changed()};
+const onRemoteIdx=()=>{try{PINS=JSON.parse(localStorage.getItem("twscreen-pins")||"[]")}catch(e){}
+  try{const s=JSON.parse(localStorage.getItem(KEY)||"null");if(s){P={...DEF_P,...(s.P||{})};ON={...DEF_ON,...(s.ON||{})}}}catch(e){}
+  syncInputs();render();if(cur)pinLabel()};
 function renderPins(){
   const el=document.getElementById("pins");
   const act=DEFS.filter(d=>ON[d.id]);
@@ -392,8 +403,12 @@ function drawChart(id,s){
   s.innerHTML=out;
 }
 window.__ready=true;renderPins();
+window.__twOnRemote=onRemoteIdx;
 {const c=new URLSearchParams(location.search).get("stock");if(c)openStock(c,false)}
 }
 </script>
+<script src="firebase-config.js"></script>
+<script src="sync.js"></script>
+<script>window.twSync&&window.__twOnRemote&&twSync.onRemote(window.__twOnRemote)</script>
 </body>
 </html>
