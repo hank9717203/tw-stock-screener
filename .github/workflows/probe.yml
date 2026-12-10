@@ -1,0 +1,16 @@
+name: probe-news
+on:
+  push:
+    branches: [probe-news]
+jobs:
+  p:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install "pandas>=2.2,<3" numpy requests
+      - run: |
+          python -c "
+          import screener as s
+          for c,n in [('2330','台積電'),('2374','佳能'),('6547','高端疫苗')]:
+              it=s.fetch_news(c,n); print(c,len(it)); [print('  ',x['d'],x['s'],x['t'][:40],x['u'][:60]) for x in it[:3]]
+          "
