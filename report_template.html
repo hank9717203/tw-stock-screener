@@ -35,6 +35,9 @@ button,select,input{font:inherit;color:inherit}
 button{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 12px;min-height:40px;cursor:pointer}
 button:hover{border-color:var(--acc)}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .cond{border-top:1px solid var(--line);padding:11px 0}
+.grp{font-size:14px;margin:18px 0 6px;color:var(--acc)}
+.pl{display:block;font-size:13px;color:var(--mute);margin-bottom:4px}
+.psel{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font-size:16px;min-height:42px;margin-bottom:6px}
 .cond.off{opacity:.55}
 .row1{display:flex;align-items:center;gap:10px}
 .row1 label{flex:1;font-weight:500;cursor:pointer;display:flex;align-items:center;gap:10px}
@@ -95,6 +98,9 @@ td.n{text-align:right}th.n{text-align:right}
 </header>
 <div class="wrap">
   <aside>
+    <label class="pl" for="preset">策略</label>
+    <select id="preset" class="psel"><option value="">自訂</option></select>
+    <p class="note" id="pnote"></p>
     <div class="tools"><button id="bAll">全部勾選</button><button id="bNone">全部取消</button><button id="bDef">恢復預設</button></div>
     <div id="conds"></div>
     <p class="note">每列右側是「只套用這一個條件」時通過的檔數。改數值或勾選，右邊名單即時更新，不用重跑程式。</p>
@@ -125,7 +131,7 @@ td.n{text-align:right}th.n{text-align:right}
 const DATA=/*__DATA__*/null;
 const cfg=DATA.cfg, R=DATA.rows, D0=cfg.def;
 // 欄位索引
-const C={code:0,name:1,mkt:2,close:3,chg:4,vol:5,ry:6,r20:7,pos:8,ma20s:9,a60:10,d120:11,hist:12,shrink:13,K:14,D:15,xago:16,big:17,bigp:18};
+const C={code:0,name:1,mkt:2,close:3,chg:4,vol:5,ry:6,r20:7,pos:8,ma20s:9,a60:10,d120:11,hist:12,shrink:13,K:14,D:15,xago:16,big:17,bigp:18,dd60:19,hl:20,a20:21,ma20sp:22,dry:23,sq:24,difup:25,brk:26};
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const f=(x,n=2)=>x==null?"—":Number(x).toLocaleString("zh-TW",{minimumFractionDigits:n,maximumFractionDigits:n});
 
@@ -143,11 +149,29 @@ const DEFS=[
  {id:"macd",name:"MACD 紅柱",params:[{k:"macdG",type:"cb",label:"綠柱收斂也納入，連續縮短"},{k:"macd",suf:"天",step:1}],
   test:(r,p)=>r[C.hist]>0||(p.macdG&&r[C.shrink]>=p.macd)},
  {id:"kd",name:"KD 黃金交叉、K>D",params:[{k:"kd",pre:"交叉發生在近",suf:"日內",step:1}],test:(r,p)=>r[C.K]>r[C.D]&&r[C.xago]!=null&&r[C.xago]<p.kd},
+ // ---- 起漲點用 ----
+ {id:"dd60",grp:"起漲點",name:"前段跌深",params:[{k:"dd60",pre:"距 60 日最高價跌幅 ≥",suf:"%",step:5}],test:(r,p)=>r[C.dd60]!=null&&r[C.dd60]<=-p.dd60},
+ {id:"hl",name:"底部墊高",params:[{type:"txt",label:"近 5 日最低價高於前 20 日最低價"}],test:r=>r[C.hl]!=null&&r[C.hl]>0},
+ {id:"a20",name:"剛站回 MA20",params:[{k:"a20",pre:"站上 MA20 不超過",suf:"天",step:1}],test:(r,p)=>r[C.a20]>=1&&r[C.a20]<=p.a20},
+ {id:"flat",name:"MA20 下彎趨緩",params:[{type:"txt",label:"近 5 日 MA20 跌幅比前 5 日小（或已轉上）"}],test:r=>r[C.ma20s]!=null&&r[C.ma20sp]!=null&&r[C.ma20s]>r[C.ma20sp]},
+ {id:"dry",name:"先量縮",params:[{k:"dry",pre:"前 5 日均量 ≤ 20 日均量 ×",suf:"倍",step:.1}],test:(r,p)=>r[C.dry]!=null&&r[C.dry]<=p.dry},
+ {id:"sq",name:"波動收斂",params:[{k:"sq",pre:"布林帶寬 ≤ 10 日前 ×",suf:"倍",step:.1}],test:(r,p)=>r[C.sq]!=null&&r[C.sq]<=p.sq},
+ {id:"mom",name:"MACD 紅柱或 DIF 連升",params:[{k:"difup",pre:"DIF 連續上升 ≥",suf:"天",step:1}],test:(r,p)=>r[C.hist]>0||r[C.difup]>=p.difup},
+ {id:"up",name:"當日漲幅",params:[{k:"up",pre:"≥",suf:"%",step:.5}],test:(r,p)=>r[C.chg]>=p.up},
+ {id:"brk",name:"突破 10 日高",params:[{type:"txt",label:"收盤高於前 10 日最高收盤價"}],test:r=>r[C.brk]!=null&&r[C.brk]>0},
 ];
-const DEF_P={...D0,macdG:true};
-const DEF_ON=Object.fromEntries(DEFS.map(d=>[d.id,true]));
+const ORIG=["big","vol","ry","r20","pos","ma20","ma60","ma120","macd","kd"];
+const PRESETS={
+ orig:{name:"原始條件",on:ORIG,p:{}},
+ base:{name:"起漲點（打底完成）",on:["vol","dd60","hl","a20","flat","dry","mom","up","pos"],p:{minVol:500,dd60:20,a20:3,dry:.8,difup:3,up:2,pos:70},
+   note:"長期下跌後量縮整理、底部墊高，今天以長紅站回 MA20。以佳能 2374 在 12/8 的走勢歸納（隔天漲停）。回測 9/17～11/25：50 次訊號，10 日報酬平均勝過同日大盤 2.9 個百分點，10 日內曾漲 10% 的機率高出 19 個百分點。樣本少，僅供參考。"},
+ brk:{name:"帶量突破",on:["vol","r20","brk","up","pos","dd60","hl"],p:{minVol:500,r20:2,up:4,pos:80,dd60:15},
+   note:"跌深後第一根帶量長紅突破 10 日高（例：佳能 12/9）。回測 10 日報酬與大盤差不多，較適合當「打底完成」之後的確認訊號。"},
+};
+const DEF_P={...D0,macdG:true,dd60:20,a20:3,dry:.8,sq:1,difup:3,up:2};
+const DEF_ON=Object.fromEntries(DEFS.map(d=>[d.id,ORIG.includes(d.id)]));
 let P={...DEF_P},ON={...DEF_ON},sortK="r20",sortAsc=false;
-const KEY="twscreen-v1";
+const KEY="twscreen-v2";
 try{const s=JSON.parse(localStorage.getItem(KEY)||"null");if(s){Object.assign(P,s.P||{});Object.assign(ON,s.ON||{})}}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({P,ON}))}catch(e){}};
 
@@ -155,10 +179,10 @@ document.getElementById("sub").textContent=`上市＋上櫃　·　基準日 ${c
 document.getElementById("k2").textContent=R.length.toLocaleString();
 
 const condsEl=document.getElementById("conds");
-condsEl.innerHTML=DEFS.map(d=>`<div class="cond" id="c-${d.id}">
+condsEl.innerHTML=DEFS.map(d=>`${d.grp?`<h3 class="grp">${esc(d.grp)}用的條件</h3>`:""}<div class="cond" id="c-${d.id}">
  <div class="row1"><label><input type="checkbox" data-on="${d.id}">${esc(d.name)}</label><span class="cnt num" id="n-${d.id}"></span></div>
  <div class="meter"><i id="m-${d.id}"></i></div>
- <div class="params">${d.params.map(p=>p.type==="cb"
+ <div class="params">${d.params.map(p=>p.type==="txt"?`<span>${esc(p.label)}</span>`:p.type==="cb"
    ?`<label><input type="checkbox" data-p="${p.k}">${esc(p.label)}</label>`
    :`${p.pre?`<span>${esc(p.pre)}</span>`:""}<input type="number" step="${p.step}" data-p="${p.k}" aria-label="${esc(d.name)} ${esc(p.pre||"")}"><span>${esc(p.suf)}</span>`).join("")}</div>
 </div>`).join("");
@@ -177,6 +201,12 @@ condsEl.addEventListener("input",e=>{
 });
 document.getElementById("bAll").onclick=()=>{DEFS.forEach(d=>ON[d.id]=true);syncInputs();save();render()};
 document.getElementById("bNone").onclick=()=>{DEFS.forEach(d=>ON[d.id]=false);syncInputs();save();render()};
+const pSel=document.getElementById("preset");
+pSel.innerHTML+=Object.entries(PRESETS).map(([k,v])=>`<option value="${k}">${esc(v.name)}</option>`).join("");
+function applyPreset(k){const pr=PRESETS[k];if(!pr)return;P={...DEF_P,...pr.p};DEFS.forEach(d=>ON[d.id]=pr.on.includes(d.id));syncInputs();save();render()}
+function showPreset(){const k=Object.keys(PRESETS).find(k=>{const pr=PRESETS[k];return DEFS.every(d=>!!ON[d.id]===pr.on.includes(d.id))&&Object.entries({...DEF_P,...pr.p}).every(([a,b])=>P[a]===b)})||"";
+  pSel.value=k;document.getElementById("pnote").textContent=k&&PRESETS[k].note?PRESETS[k].note:""}
+pSel.addEventListener("change",()=>applyPreset(pSel.value));
 document.getElementById("bDef").onclick=()=>{P={...DEF_P};ON={...DEF_ON};syncInputs();save();render()};
 ["mode","mkt","q"].forEach(id=>document.getElementById(id).addEventListener("input",render));
 
@@ -218,6 +248,7 @@ function render(){
   tbody.innerHTML=shown.length?shown.map(({r,miss})=>`<tr data-code="${esc(r[C.code])}">`+cols.map(([k,,fn,n])=>k==="miss"?`<td class="miss">${esc(miss.join("、"))}</td>`:`<td class="${n?"n":""}">${fn(r)}</td>`).join("")+"</tr>").join("")
     :`<tr><td class="empty" colspan="${cols.length}">${mode==="all"?"沒有股票同時符合這些條件。試試取消勾選或放寬數值，或切換到「只差一個條件」。":"沒有只差一個條件的股票。"}</td></tr>`;
   document.getElementById("foot").textContent=list.length>LIM?`只顯示前 ${LIM} 檔，請增加條件或用搜尋縮小範圍。`:"點欄位標題可排序。紅色為上漲、綠色為下跌（台股慣例）。";
+  showPreset();
   if(typeof renderPins==="function"&&window.__ready){renderPins();if(cur)renderChecks()}
 }
 syncInputs();render();
@@ -263,7 +294,11 @@ function renderChecks(){
   if(!r){el.innerHTML="";sum.textContent="";return}
   const det={big:`大戶 ${f(r[C.big])}%`+(r[C.bigp]!=null?`，上週 ${f(r[C.bigp])}%`:"（無上週資料）"),vol:`${f(r[C.vol],0)} 張`,ry:`${f(r[C.ry])} 倍`,r20:`${f(r[C.r20])} 倍`,
     pos:`${f(r[C.pos],1)}%`,ma20:`5 日變化 ${f(r[C.ma20s])}%`,ma60:r[C.a60]?`已站上 ${r[C.a60]} 天`:"在 MA60 之下",ma120:`距 MA120 ${f(r[C.d120])}%`,
-    macd:r[C.hist]>0?"紅柱":(r[C.shrink]?`綠柱縮短 ${r[C.shrink]} 天`:"綠柱擴大"),kd:`K ${f(r[C.K],1)}／D ${f(r[C.D],1)}，`+(r[C.xago]==null?"近 10 日無黃金交叉":r[C.xago]===0?"今天黃金交叉":`${r[C.xago]} 天前黃金交叉`)};
+    macd:r[C.hist]>0?"紅柱":(r[C.shrink]?`綠柱縮短 ${r[C.shrink]} 天`:"綠柱擴大"),dd60:`距 60 日高 ${f(r[C.dd60])}%`,hl:r[C.hl]==null?"—":`近 5 日低點比前段低點 ${r[C.hl]>0?"高":"低"} ${f(Math.abs(r[C.hl]))}%`,
+    a20:r[C.a20]?`已站上 MA20 ${r[C.a20]} 天`:"在 MA20 之下",flat:`MA20 近 5 日 ${f(r[C.ma20s])}%，前 5 日 ${f(r[C.ma20sp])}%`,
+    dry:`前 5 日均量為 20 日均量的 ${f(r[C.dry])} 倍`,sq:`布林帶寬為 10 日前的 ${f(r[C.sq])} 倍`,mom:(r[C.hist]>0?"紅柱，":"綠柱，")+`DIF 連升 ${r[C.difup]} 天`,
+    up:`今日 ${r[C.chg]>0?"+":""}${f(r[C.chg])}%`,brk:`收盤比前 10 日最高收盤 ${r[C.brk]>0?"高":"低"} ${f(Math.abs(r[C.brk]??0))}%`,
+    kd:`K ${f(r[C.K],1)}／D ${f(r[C.D],1)}，`+(r[C.xago]==null?"近 10 日無黃金交叉":r[C.xago]===0?"今天黃金交叉":`${r[C.xago]} 天前黃金交叉`)};
   const act=DEFS.filter(d=>ON[d.id]);const n=act.filter(d=>d.test(r,P)).length;
   sum.textContent=`通過 ${n}／${act.length} 個勾選條件`;
   el.innerHTML=DEFS.map(d=>{const ok=d.test(r,P);return `<div class="ck ${ok?"ok":"no"} ${ON[d.id]?"":"off"}"><span class="m">${ok?"✓":"✗"}</span><div>${esc(d.name)}<small>${esc(det[d.id])}</small></div></div>`}).join("");
