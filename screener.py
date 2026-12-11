@@ -411,6 +411,10 @@ def evaluate(g):
     r["ma5up"] = bool(r["ma5up"])
     r["_series"] = series_json(g, x["v"], x["ma20"], x["ma60"], x["ma120"], x["dif"], x["dea"],
                                x["hist"], x["k"], x["d"])
+    try:
+        r["_series"]["sr"] = support_resistance(g, x)
+    except Exception:
+        pass
     if "f" in g and g["f"].notna().any():
         t = slice(max(0, len(g) - 120), len(g))
         for k, out in (("f", "fi"), ("t", "ti"), ("d", "di"), ("mb", "mb")):
@@ -426,6 +430,97 @@ def series_json(g, v, ma20, ma60, ma120, dif, dea, hist, k, d, n=120):
             "o": rnd(g["open"]), "h": rnd(g["high"]), "l": rnd(g["low"]), "c": rnd(g["close"]),
             "v": rnd(v, 0), "ma20": rnd(ma20), "ma60": rnd(ma60), "ma120": rnd(ma120),
             "dif": rnd(dif, 3), "dea": rnd(dea, 3), "osc": rnd(hist, 3), "k": rnd(k, 1), "d": rnd(d, 1)}
+
+
+def tick_round(p):
+    """依台股升降單位取整。"""
+    t = 0.01 if p < 10 else 0.05 if p < 50 else 0.1 if p < 100 else 0.5 if p < 500 else 1 if p < 1000 else 5
+    return round(round(p / t) * t, 2)
+
+
+def support_resistance(g, x, n=120, k=5, vp_days=60, pick=3):
+    """個股頁用：支撐與壓力價位。
+    候選價位來自三種常見依據：
+      1. 前波高低點：近 n 日的轉折高點/低點（左右各 k 天內最高/最低）
+      2. 大量成交區：近 vp_days 日依成交量分布，成交最密集的價格帶（籌碼套牢/換手區）
+      3. 均線：MA20、MA60、MA120 目前的位置
+    價差在 max(1.5%, 0.5×ATR14) 以內的候選合併成一個價位，被越多依據、越多次碰到的價位越強。
+    收盤以上的是壓力、以下的是支撐，各取離收盤最近的 pick 個（限 ±30% 內）。
+    回傳 {"s": [[價位, 強度1~3, 依據], ...], "r": [...]}，由近到遠。"""
+    g = g.tail(n).reset_index(drop=True)
+    h, l, c = g["high"].to_numpy(float), g["low"].to_numpy(float), g["close"].to_numpy(float)
+    v = x["v"].tail(n).to_numpy(float)
+    dates = g["date"]
+    last = c[-1]
+    vm = np.nanmean(v) or 1.0
+    prev_c = np.r_[c[0], c[:-1]]
+    tr = np.maximum(h - l, np.maximum(abs(h - prev_c), abs(l - prev_c)))
+    atr = np.nanmean(tr[-14:])
+    tol = max(last * 0.015, 0.5 * atr)
+    cand = []  # (價位, 權重, 依據)
+    m = len(g)
+    for i in range(k, m - 2):
+        lo_, hi_ = i - k, min(m, i + k + 1)
+        vw = 1 + min(v[i] / vm, 3) * 0.3
+        rec = 1 + 0.5 * i / m  # 越近的轉折點權重略高
+        if h[i] == np.nanmax(h[lo_:hi_]):
+            cand.append((h[i], vw * rec, f"前波高點 {dates.iloc[i]:%m/%d}"))
+        if l[i] == np.nanmin(l[lo_:hi_]):
+            cand.append((l[i], vw * rec, f"前波低點 {dates.iloc[i]:%m/%d}"))
+    # 成交量分布（每天的量平均分到當天高低價之間）
+    t = slice(max(0, m - vp_days), m)
+    ph, pl, pv = h[t], l[t], v[t]
+    lo_p, hi_p = np.nanmin(pl), np.nanmax(ph)
+    if hi_p > lo_p:
+        nb = 24
+        edges = np.linspace(lo_p, hi_p, nb + 1)
+        prof = np.zeros(nb)
+        for a, b, vol in zip(pl, ph, pv):
+            if np.isnan(vol):
+                continue
+            ia = min(nb - 1, int((a - lo_p) / (hi_p - lo_p) * nb))
+            ib = min(nb - 1, int((b - lo_p) / (hi_p - lo_p) * nb))
+            prof[ia:ib + 1] += vol / (ib - ia + 1)
+        share = prof / prof.sum()
+        for i in range(nb):
+            left = share[i - 1] if i > 0 else 0
+            right = share[i + 1] if i < nb - 1 else 0
+            if share[i] >= left and share[i] >= right and share[i] >= 1.5 / nb:
+                cand.append(((edges[i] + edges[i + 1]) / 2, 1 + share[i] * nb * 0.5, "大量成交區"))
+    for key, name in (("ma20", "月線 MA20"), ("ma60", "季線 MA60"), ("ma120", "半年線 MA120")):
+        val = x[key].iloc[-1]
+        if not np.isnan(val):
+            cand.append((float(val), 1.2, name))
+    # 合併相近價位
+    cand.sort(key=lambda z: z[0])
+    groups = []
+    for p, w, why in cand:
+        if groups and p - groups[-1]["p"] <= tol:
+            gr = groups[-1]
+            gr["p"] = (gr["p"] * gr["w"] + p * w) / (gr["w"] + w)
+            gr["w"] += w
+            gr["why"].append(why)
+        else:
+            groups.append({"p": p, "w": w, "why": [why]})
+
+    def fmt(gr):
+        whys, seen = [], set()
+        for y in gr["why"]:
+            key = y.split(" ")[0] if y.startswith("前波") else y
+            if key in seen and y.startswith("前波"):
+                continue  # 同類轉折點只列一次日期，次數另外標示
+            seen.add(key)
+            whys.append(y)
+        hits = {kk: sum(1 for y in gr["why"] if y.startswith(kk)) for kk in ("前波高點", "前波低點")}
+        whys = [y + (f" 等 {hits[y[:4]]} 次" if y[:4] in hits and hits[y[:4]] > 1 else "") for y in whys]
+        star = 3 if gr["w"] >= 4 else 2 if gr["w"] >= 2.2 else 1
+        return [tick_round(gr["p"]), star, "、".join(whys)]
+
+    sup = sorted([gr for gr in groups if gr["p"] < last and gr["p"] >= last * 0.7], key=lambda z: -z["p"])
+    res = sorted([gr for gr in groups if gr["p"] > last and gr["p"] <= last * 1.3], key=lambda z: z["p"])
+    out = {"s": [fmt(z) for z in sup[:pick]], "r": [fmt(z) for z in res[:pick]],
+           "hi": tick_round(float(np.nanmax(h))), "lo": tick_round(float(np.nanmin(l))), "n": m}
+    return out
 
 
 # 條件定義（網頁上的勾選項目與這裡一致）
