@@ -778,10 +778,12 @@ def main():
         if a.news_limit > 0:
             write_news(results, a, os.path.join(site_dir, "news"))
         # 模擬下單頁用：全市場最新收盤價（含停牌/資料不足的股票）
-        last = hist[hist["date"] == last_date].drop_duplicates("code")
+        # 當天沒成交（收盤價空白）的股票改用最近一個有成交日的收盤價，看盤頁才知道它的市場別
+        last = (hist[hist["date"] > last_date - pd.Timedelta(days=60)].dropna(subset=["close"])
+                .sort_values("date").drop_duplicates("code", keep="last"))
         prices = {"date": f"{last_date:%Y-%m-%d}",
                   "rows": [[r.code, r.name, 0 if r.market == "上市" else 1, r2(r.close)]
-                           for r in last.itertuples() if not pd.isna(r.close)]}
+                           for r in last.itertuples()]}
         with open(os.path.join(site_dir, "prices.json"), "w", encoding="utf-8") as f:
             json.dump(prices, f, ensure_ascii=False, separators=(",", ":"))
         for f in ("trade.html", "live.html", "sync.js", "firebase-config.js"):
