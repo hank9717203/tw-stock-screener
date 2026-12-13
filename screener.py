@@ -336,6 +336,32 @@ def run_count(cond):
     return cond.groupby(grp).cumsum().astype(int)
 
 
+def _tick(p):
+    return 0.01 if p < 10 else 0.05 if p < 50 else 0.1 if p < 100 else 0.5 if p < 500 else 1 if p < 1000 else 5
+
+
+def limit_prices(prev):
+    """依前日收盤算漲停價、跌停價（±10%，漲停無條件捨去、跌停無條件進位到升降單位）。"""
+    up, dn = prev * 1.1, prev * 0.9
+    tu, td = _tick(up), _tick(dn)
+    return round(np.floor(up / tu + 1e-6) * tu, 2), round(np.ceil(dn / td - 1e-6) * td, 2)
+
+
+def limit_flag(c, h, l, prevC):
+    """1 = 收漲停、-1 = 收跌停、0 = 都不是。除權息日參考價不是前日收盤，所以另外用「漲跌幅 ≥ 9.5% 且收在最高/最低」當備援。"""
+    out = np.zeros(len(c), dtype=int)
+    for i, (cc, hh, ll, pc) in enumerate(zip(c, h, l, prevC)):
+        if np.isnan(cc) or np.isnan(pc) or pc <= 0:
+            continue
+        lu, ld = limit_prices(pc)
+        chg = cc / pc - 1
+        if cc >= lu - 1e-6 or (chg >= 0.095 and cc >= hh - 1e-6):
+            out[i] = 1
+        elif cc <= ld + 1e-6 or (chg <= -0.095 and cc <= ll + 1e-6):
+            out[i] = -1
+    return pd.Series(out, index=c.index)
+
+
 def metrics_frame(g):
     """g: 單一股票依日期排序的日K。回傳每一天的全部指標（選股與回測共用同一套計算）。"""
     c, h, l, o = g["close"], g["high"], g["low"], g["open"].fillna(g["close"])
@@ -395,6 +421,8 @@ def metrics_frame(g):
     m["fdays"] = run_count(fo > 0)                                    # 外資連買天數
     m["mchg5"] = (mb / mb.shift(5) - 1) * 100                         # 融資餘額 5 日變化 %
     m["sbr"] = (sb / mb * 100).where(mb > 0)                          # 券資比 %
+    m["f1"] = fo                                                      # 今日外資買賣超
+    m["lim"] = limit_flag(c, h, l, prevC)                             # 1 漲停、-1 跌停
     return m, dict(v=v, ma20=ma20, ma60=ma60, ma120=ma120, dif=dif, dea=dea, hist=hist, k=k, d=d)
 
 
@@ -405,7 +433,7 @@ def evaluate(g):
         return None
     m, x = metrics_frame(g)
     r = m.iloc[-1].to_dict()
-    for key in ("a60", "shrink", "a20", "difup", "tdays", "fdays"):
+    for key in ("a60", "shrink", "a20", "difup", "tdays", "fdays", "lim"):
         r[key] = int(r[key])
     r["xago"] = None if pd.isna(r["xago"]) else int(r["xago"])
     r["ma5up"] = bool(r["ma5up"])
@@ -536,6 +564,13 @@ BASE_RULES = {
     "MACD紅柱或DIF連升3天": lambda r: r["hist"] > 0 or r["difup"] >= 3,
     "長紅收高(漲≥2%,位置≥70%)": lambda r: r["chg"] >= 2 and r["pos"] >= 70,
     "今日三大法人買超": lambda r: r["i1"] > 0,
+}
+
+
+# 外資逆勢：今天收跌停但外資買超／收漲停但外資賣超（網頁「策略」選單裡也有）
+CONTRA_RULES = {
+    "外資買跌停": lambda r: r["lim"] == -1 and not pd.isna(r["f1"]) and r["f1"] > 0,
+    "外資賣漲停": lambda r: r["lim"] == 1 and not pd.isna(r["f1"]) and r["f1"] < 0,
 }
 
 
@@ -768,6 +803,9 @@ def main():
     base = [r for r in results if all(check_base(r).values())]
     print(f"\n【起漲點（打底完成）】{len(base)} 檔：" +
           ("、".join(f"{r['code']} {r['name']}" for r in base) if base else "無"))
+    for label, fn in CONTRA_RULES.items():
+        hit = [r for r in results if fn(r)]
+        print(f"【{label}】{len(hit)} 檔：" + ("、".join(f"{r['code']} {r['name']}" for r in hit) if hit else "無"))
     html_path = write_html(tag, results, a, this_date, prev_date)
     if a.site:
         site_dir = os.path.join(BASE_DIR, "docs")
@@ -859,6 +897,7 @@ def write_news(results, a, folder):
     """鉅亨網：策略命中股＋成交量前幾名（共 news_limit 檔）；Google 新聞：策略命中股（會限流，所以放慢）。"""
     os.makedirs(folder, exist_ok=True)
     hits = [r for r in results if all(check_base(r).values())
+            or any(fn(r) for fn in CONTRA_RULES.values())
             or sum(not v for v in check(r, a).values()) <= 1]
     hit_ids = {r["code"] for r in hits}
     rest = sorted((r for r in results if r["code"] not in hit_ids), key=lambda r: -r["vol"])
@@ -921,7 +960,8 @@ def build_data_json(tag, results, a, this_date, prev_date):
              r2(r["dd60"]), r2(r["hl"]), int(r["a20"]), r2(r["ma20s_prev"]), r2(r["dry"]), r2(r["sq"]),
              int(r["difup"]), r2(r["brk"]),
              r2(r["f5"], 0), r2(r["t5"], 0), r2(r["i5"], 0), r2(r["i5r"]), r2(r["i1"], 0),
-             int(r["tdays"]), int(r["fdays"]), r2(r["mchg5"]), r2(r["sbr"])] for r in results]
+             int(r["tdays"]), int(r["fdays"]), r2(r["mchg5"]), r2(r["sbr"]),
+             r2(r["f1"], 0), int(r["lim"])] for r in results]
     cfg = {"date": f"{tag[:4]}-{tag[4:6]}-{tag[6:]}", "tdcc": this_date, "tdccPrev": prev_date,
            "def": {"minVol": a.min_vol, "ry": a.vol_ratio_y, "r20": a.vol_ratio_20, "pos": a.close_pos,
                    "ma20": a.ma20_flat_tol, "ma60": a.ma60_window, "ma120": a.ma120_dist,
