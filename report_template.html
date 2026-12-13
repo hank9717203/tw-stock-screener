@@ -157,7 +157,7 @@ td.n{text-align:right}th.n{text-align:right}
 const DATA=/*__DATA__*/null;
 const cfg=DATA.cfg, R=DATA.rows, D0=cfg.def;
 // 欄位索引
-const C={code:0,name:1,mkt:2,close:3,chg:4,vol:5,ry:6,r20:7,pos:8,ma20s:9,a60:10,d120:11,hist:12,shrink:13,K:14,D:15,xago:16,big:17,bigp:18,dd60:19,hl:20,a20:21,ma20sp:22,dry:23,sq:24,difup:25,brk:26,f5:27,t5:28,i5:29,i5r:30,i1:31,tdays:32,fdays:33,mchg5:34,sbr:35};
+const C={code:0,name:1,mkt:2,close:3,chg:4,vol:5,ry:6,r20:7,pos:8,ma20s:9,a60:10,d120:11,hist:12,shrink:13,K:14,D:15,xago:16,big:17,bigp:18,dd60:19,hl:20,a20:21,ma20sp:22,dry:23,sq:24,difup:25,brk:26,f5:27,t5:28,i5:29,i5r:30,i1:31,tdays:32,fdays:33,mchg5:34,sbr:35,f1:36,lim:37};
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const f=(x,n=2)=>x==null?"—":Number(x).toLocaleString("zh-TW",{minimumFractionDigits:n,maximumFractionDigits:n});
 
@@ -190,6 +190,10 @@ const DEFS=[
  {id:"inst1",name:"今日三大法人買超",params:[{type:"txt",label:"外資＋投信＋自營商今日合計買超"}],test:r=>r[C.i1]!=null&&r[C.i1]>0},
  {id:"fgn",name:"外資近 5 日買超",params:[{type:"txt",label:"外資（含外資自營商）5 日合計 > 0"}],test:r=>r[C.f5]!=null&&r[C.f5]>0},
  {id:"trust",name:"投信連續買超",params:[{k:"tdays",pre:"連買 ≥",suf:"天",step:1}],test:(r,p)=>r[C.tdays]>=p.tdays},
+ {id:"f1buy",name:"今日外資買超",params:[{k:"f1b",pre:"外資（含外資自營商）今日買超 >",suf:"張",step:50}],test:(r,p)=>r[C.f1]!=null&&r[C.f1]>p.f1b},
+ {id:"f1sell",name:"今日外資賣超",params:[{k:"f1s",pre:"外資（含外資自營商）今日賣超 >",suf:"張",step:50}],test:(r,p)=>r[C.f1]!=null&&r[C.f1]<-p.f1s},
+ {id:"limdn",name:"收盤跌停",params:[{type:"txt",label:"今天收在跌停價"}],test:r=>r[C.lim]===-1},
+ {id:"limup",name:"收盤漲停",params:[{type:"txt",label:"今天收在漲停價"}],test:r=>r[C.lim]===1},
  {id:"mrg",name:"融資減少（籌碼沉澱）",params:[{k:"mchg5",pre:"融資餘額 5 日變化 ≤",suf:"%",step:1}],test:(r,p)=>r[C.mchg5]!=null&&r[C.mchg5]<=p.mchg5},
 ];
 const ORIG=["big","vol","ry","r20","pos","ma20","ma60","ma120","macd","kd"];
@@ -199,8 +203,12 @@ const PRESETS={
    note:"長期下跌後量縮整理、底部墊高，今天以長紅站回 MA20，且三大法人當天買超。以佳能 2374 在 12/8 的走勢歸納（當天外資連 2 日買超、融資減少，隔天漲停）。回測 9/17～11/25：40 次訊號，10 日平均 +6.3%、勝率 63%，扣掉同日大盤後多 4.9 個百分點；10 日內曾漲 10% 的機率高出 26 個百分點。樣本少，僅供參考。"},
  brk:{name:"帶量突破",on:["vol","r20","brk","up","pos","dd60","hl"],p:{minVol:500,r20:2,up:4,pos:80,dd60:15},
    note:"跌深後第一根帶量長紅突破 10 日高（例：佳能 12/9）。回測 10 日報酬與大盤差不多，較適合當「打底完成」之後的確認訊號。"},
+ fbuyld:{name:"外資買跌停",on:["limdn","f1buy"],p:{},
+   note:"今天收跌停，但外資（含外資自營商）當天反而買超。散戶恐慌殺出時外資逆勢承接，可留意是否止跌。外資買超張數可在條件「今日外資買超」裡調高門檻，避免只買幾張的雜訊。"},
+ fsellu:{name:"外資賣漲停",on:["limup","f1sell"],p:{},
+   note:"今天收漲停，但外資（含外資自營商）當天反而賣超。外資趁漲停出貨，追價要小心。外資賣超張數可在條件「今日外資賣超」裡調高門檻。"},
 };
-const DEF_P={...D0,macdG:true,dd60:20,a20:3,dry:.8,sq:1,difup:3,up:2,i5r:0,tdays:1,mchg5:0};
+const DEF_P={...D0,macdG:true,dd60:20,a20:3,dry:.8,sq:1,difup:3,up:2,i5r:0,tdays:1,mchg5:0,f1b:0,f1s:0};
 const DEF_ON=Object.fromEntries(DEFS.map(d=>[d.id,ORIG.includes(d.id)]));
 let P={...DEF_P},ON={...DEF_ON},sortK="r20",sortAsc=false;
 const KEY="twscreen-v2";
@@ -250,6 +258,7 @@ const COLS=[
  ["d120","距MA120%",r=>f(r[C.d120]),1],["hist","MACD",r=>r[C.hist]>0?'<span class="up">紅柱</span>':(r[C.shrink]>0?`<span class="down">綠縮${r[C.shrink]}天</span>`:'<span class="down">綠柱</span>'),1],
  ["K","K / D",r=>`${f(r[C.K],1)} / ${f(r[C.D],1)}`,1],["xago","KD交叉",r=>r[C.xago]==null?"—":(r[C.xago]===0?"今天":r[C.xago]+"天前"),1],
  ["i5","法人5日(張)",r=>r[C.i5]==null?"—":`<span class="${r[C.i5]>0?"up":r[C.i5]<0?"down":""}">${r[C.i5]>0?"+":""}${f(r[C.i5],0)}</span>`,1],
+ ["f1","外資今日(張)",r=>r[C.f1]==null?"—":`<span class="${r[C.f1]>0?"up":r[C.f1]<0?"down":""}">${r[C.f1]>0?"+":""}${f(r[C.f1],0)}</span>`,1],
  ["mchg5","融資5日%",r=>r[C.mchg5]==null?"—":f(r[C.mchg5]),1],
  ["big","大戶%",r=>f(r[C.big]),1],["bigd","大戶週變化",r=>{const v=r[C.big]!=null&&r[C.bigp]!=null?r[C.big]-r[C.bigp]:null;return v==null?"—":`<span class="${v>0?"up":v<0?"down":""}">${v>0?"+":""}${f(v)}</span>`},1],
 ];
@@ -358,6 +367,10 @@ function renderChecks(){
     inst1:r[C.i1]==null?"無籌碼資料":`今日 ${r[C.i1]>0?"+":""}${f(r[C.i1],0)} 張`,
     fgn:r[C.f5]==null?"無籌碼資料":`外資 5 日 ${r[C.f5]>0?"+":""}${f(r[C.f5],0)} 張，連買 ${r[C.fdays]} 天`,
     trust:r[C.t5]==null?"無籌碼資料":`投信 5 日 ${r[C.t5]>0?"+":""}${f(r[C.t5],0)} 張，連買 ${r[C.tdays]} 天`,
+    f1buy:r[C.f1]==null?"無籌碼資料":`外資今日 ${r[C.f1]>0?"+":""}${f(r[C.f1],0)} 張`,
+    f1sell:r[C.f1]==null?"無籌碼資料":`外資今日 ${r[C.f1]>0?"+":""}${f(r[C.f1],0)} 張`,
+    limdn:r[C.lim]===-1?"今天收跌停":`今日 ${r[C.chg]>0?"+":""}${f(r[C.chg])}%`,
+    limup:r[C.lim]===1?"今天收漲停":`今日 ${r[C.chg]>0?"+":""}${f(r[C.chg])}%`,
     mrg:r[C.mchg5]==null?"無融資資料":`融資 5 日 ${r[C.mchg5]>0?"+":""}${f(r[C.mchg5])}%，券資比 ${f(r[C.sbr])}%`,brk:`收盤比前 10 日最高收盤 ${r[C.brk]>0?"高":"低"} ${f(Math.abs(r[C.brk]??0))}%`,
     kd:`K ${f(r[C.K],1)}／D ${f(r[C.D],1)}，`+(r[C.xago]==null?"近 10 日無黃金交叉":r[C.xago]===0?"今天黃金交叉":`${r[C.xago]} 天前黃金交叉`)};
   const act=DEFS.filter(d=>ON[d.id]);const n=act.filter(d=>d.test(r,P)).length;
