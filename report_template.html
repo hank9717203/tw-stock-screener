@@ -110,7 +110,7 @@ td.n{text-align:right}th.n{text-align:right}
 </head>
 <body>
 <header>
-  <div><h1>台股條件選股</h1><p id="sub">上市＋上櫃</p><p><a href="trade.html" style="color:var(--lime)">模擬下單與損益 →</a></p><div id="syncBox"></div></div>
+  <div><h1>台股條件選股</h1><p id="sub">上市＋上櫃</p><p><a href="live.html" style="color:var(--lime)">即時看盤 →</a>　<a href="trade.html" style="color:var(--lime)">模擬下單與損益 →</a></p><div id="syncBox"></div></div>
   <div class="kpi"><div><b class="big" id="k1">0</b><span id="k1l">檔符合條件</span></div><div><b class="big num" id="k2" style="opacity:.75">0</b><span>檔掃描</span></div></div>
 </header>
 <div class="wrap">
@@ -274,6 +274,8 @@ function render(){
     :`<tr><td class="empty" colspan="${cols.length}">${mode==="all"?"沒有股票同時符合這些條件。試試取消勾選或放寬數值，或切換到「只差一個條件」。":"沒有只差一個條件的股票。"}</td></tr>`;
   document.getElementById("foot").textContent=list.length>LIM?`只顯示前 ${LIM} 檔，請增加條件或用搜尋縮小範圍。`:"點欄位標題可排序。紅色為上漲、綠色為下跌（台股慣例）。";
   showPreset();
+  // 給即時看盤頁的「今日選股」：全部符合目前勾選條件的股票（不受市場、搜尋篩選影響）
+  if(mode==="all"&&!q&&mkt===""){const ps=document.getElementById("preset");try{localStorage.setItem("twscreen-hits",JSON.stringify({date:cfg.date,label:ps.value?ps.options[ps.selectedIndex].text:"自訂條件",codes:list.map(x=>x.r[C.code]).slice(0,100)}))}catch(e){}}
   if(typeof renderPins==="function"&&window.__ready){renderPins();if(cur)renderChecks()}
 }
 syncInputs();render();

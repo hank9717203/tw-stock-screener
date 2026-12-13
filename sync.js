@@ -3,7 +3,7 @@
  * 登入後，自選股、選股條件、模擬下單會存到 users/{uid} 這份文件，任何裝置登入同一個 Google 帳號就會同步。
  */
 (function () {
-  const KEYS = ["twscreen-pins", "twscreen-v2", "twscreen-trade-v1"];
+  const KEYS = ["twscreen-pins", "twscreen-v2", "twscreen-trade-v1", "twscreen-live-v1"];
   const SDK = "https://www.gstatic.com/firebasejs/10.12.2/";
   const listeners = [];
   let db = null, user = null, ready = false, applying = false, timer = null, lastSent = "";

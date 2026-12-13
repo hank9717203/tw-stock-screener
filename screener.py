@@ -689,7 +689,7 @@ def main():
                            for r in last.itertuples() if not pd.isna(r.close)]}
         with open(os.path.join(site_dir, "prices.json"), "w", encoding="utf-8") as f:
             json.dump(prices, f, ensure_ascii=False, separators=(",", ":"))
-        for f in ("trade.html", "sync.js", "firebase-config.js"):
+        for f in ("trade.html", "live.html", "sync.js", "firebase-config.js"):
             shutil.copy(os.path.join(BASE_DIR, f), os.path.join(site_dir, f))
         oldest = hist["date"].min()
         for folder in (DAILY_DIR, CHIPS_DIR):
