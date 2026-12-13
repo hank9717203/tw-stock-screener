@@ -206,7 +206,8 @@ function parseMis(m){
 async function fetchMis(codes){
   const out=[];
   for(let i=0;i<codes.length;i+=50){
-    const ex=codes.slice(i,i+50).map(c=>(PX[c]?.mkt?"otc_":"tse_")+c+".tw").join("|");
+    // 不知道市場別的代號同時查上市和上櫃，證交所只會回傳存在的那一個
+    const ex=codes.slice(i,i+50).map(c=>PX[c]?(PX[c].mkt?"otc_":"tse_")+c+".tw":`tse_${c}.tw|otc_${c}.tw`).join("|");
     const base=CFG.proxy.replace(/\/+$/,"");
     const r=await fetch(base+(base.includes("?")?"&":"/?")+"ex_ch="+encodeURIComponent(ex),{cache:"no-store"});
     const j=await r.json().catch(()=>({}));
