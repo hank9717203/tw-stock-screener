@@ -269,8 +269,10 @@ function checkAlerts(q,info){
   if(q.w&&px<=q.w)fire(day,c+":ld",c,`${nm} 跌停 ${fp(px)}`,"down");
   const S=SER[c];
   if(S){
-    for(const [lv,st,why] of S.r.slice(0,2))if(prev!=null&&prev<=lv&&px>lv)fire(day,c+":r"+lv,c,`${nm} 突破壓力 ${fp(lv)}（${why}）`,"up");
-    for(const [lv,st,why] of S.s.slice(0,2))if(prev!=null&&prev>=lv&&px<lv)fire(day,c+":s"+lv,c,`${nm} 跌破支撐 ${fp(lv)}（${why}）`,"down");
+    // 頁面打開後的第一筆報價是拿昨收比，所以開頁前就已突破（跌破）的，會在開頁時才跳出；文字註明，避免誤會成剛剛才突破
+    const late=lv=>PREV[c]!=null?"":q.o&&(lv<q.y?q.o<lv:q.o>lv)?"。開盤就已跳空"+(lv<q.y?"跌破":"突破")+"，開頁時才偵測到":"。開頁前就已"+(px>lv?"突破":"跌破")+"，開頁時才偵測到";
+    for(const [lv,st,why] of S.r.slice(0,2))if(prev!=null&&prev<=lv&&px>lv)fire(day,c+":r"+lv,c,`${nm} 突破壓力 ${fp(lv)}（${why}）${late(lv)}`,"up");
+    for(const [lv,st,why] of S.s.slice(0,2))if(prev!=null&&prev>=lv&&px<lv)fire(day,c+":s"+lv,c,`${nm} 跌破支撐 ${fp(lv)}（${why}）${late(lv)}`,"down");
     const s=session();
     if(S.avg20&&s.open&&s.frac>=0.1&&q.v/s.frac>=2*S.avg20)fire(day,c+":vol",c,`${nm} 爆量：預估量為 20 日均量的 ${(q.v/s.frac/S.avg20).toFixed(1)} 倍`,"up");
   }
