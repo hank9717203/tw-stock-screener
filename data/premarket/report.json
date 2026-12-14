@@ -1,274 +1,273 @@
 {
  "date": "2026-12-14",
  "for_trading_day": "2026-12-14",
- "session_date": "2026-12-11",
- "generated_at": "2026-12-14 13:08",
- "data_generated_at": "2026-12-14 13:07",
+ "session_date": "2026-12-14",
+ "generated_at": "2026-12-14 18:02",
+ "data_generated_at": "2026-12-14 18:00",
  "by": "rule",
- "bias": "區間震盪",
- "score": 1,
- "headline": "加權 36,814（-5.31%），外資賣超 501.88 億，今日看法：區間震盪",
+ "bias": "偏多",
+ "score": 4,
+ "headline": "加權 37,028（+0.58%），外資買超 249.07 億，今日看法：偏多",
  "sections": [
   {
    "h": "一、大盤與成交量",
    "p": [
-    "加權指數收 36,814.39 點，下跌 2,065.73 點（-5.31%），成交金額 6,197 億元，較前 5 日均量萎縮 8%。",
-    "技術面：5 日均線 38,438（跌破）、20 日均線 39,424（跌破）；近 20 日區間 36,033～42,043。",
-    "櫃買指數收 290.70 點（-6.31%），成交 849 億元；中小型股相對弱於大盤，資金集中在權值股。"
+    "加權指數收 37,028.17 點，上漲 213.78 點（+0.58%），成交金額 6,391 億元，較前 5 日均量放大 3%。",
+    "技術面：5 日均線 38,067（跌破）、20 日均線 39,224（跌破）；近 20 日區間 36,033～42,043。",
+    "櫃買指數收 286.98 點（-1.28%），成交 1,317 億元；中小型股相對弱於大盤，資金集中在權值股。"
    ]
   },
   {
    "h": "二、三大法人買賣超（上市）",
    "p": [
-    "2026-12-11 三大法人合計賣超 707.54 億：外資賣超 501.88 億、投信賣超 97.16 億、自營商賣超 108.50 億。",
-    "外資單日大賣超過百億，是左右指數方向的主力，提款壓力不容忽視。",
+    "2026-12-14 三大法人合計買超 219.97 億：外資買超 249.07 億、投信賣超 30.66 億、自營商買超 1.54 億。",
+    "外資單日大買超過百億，是左右指數方向的主力，回補力道可望延續。",
     "投信調節，留意投信重押的中小型股短線壓力。"
    ]
   },
   {
    "h": "三、台指期三大法人未平倉",
    "p": [
-    "外資台指期未平倉淨空單 96,653 口，較前一日增加多單/減少空單 3,348 口（未平倉契約金額淨額 -7,065.2 億元）。",
+    "外資台指期未平倉淨空單 91,932 口，較前一日增加多單/減少空單 4,721 口（未平倉契約金額淨額 -6,841.7 億元）。",
     "外資期貨空單部位偏重，現貨部位的避險需求高，指數上檔容易遇到壓力。",
-    "投信未平倉淨額 +94,735 口（-4,446）。",
-    "自營商未平倉淨額 +396 口（+2,683）。"
+    "投信未平倉淨額 +97,075 口（+2,340）。",
+    "自營商未平倉淨額 -2,235 口（-2,631）。"
    ]
   },
   {
    "h": "四、期交所選擇權買賣權分計（三大法人）",
    "p": [
-    "2026-12-11 臺指選擇權（契約金額單位：億元；三大法人完整數字見下方表格）：",
-    "外資買權：交易 買 115,423 口／12.10 億、賣 108,001 口／6.52 億，淨額 +7,422 口／+5.58 億；未平倉 買 38,538 口／7.34 億、賣 23,335 口／1.15 億，淨額 +15,203 口／+6.19 億（較前日 +0.13 億）。",
-    "外資賣權：交易 買 116,577 口／12.32 億、賣 116,265 口／12.61 億，淨額 +312 口／-0.30 億；未平倉 買 19,306 口／40.78 億、賣 17,427 口／40.48 億，淨額 +1,879 口／+0.31 億（較前日 +0.03 億）。",
-    "解讀：外資買權、賣權都是淨買方，押注波動放大（方向未定）；與前日相比，買權淨額 +0.13 億、賣權淨額 +0.03 億，部位變化不大。",
-    "Put/Call 未平倉比 55.75%、成交量比 83.91%。買權未平倉偏多，上方壓力相對沉重，籌碼結構偏保守。"
+    "2026-12-14 臺指選擇權（契約金額單位：億元；三大法人完整數字見下方表格）：",
+    "外資買權：交易 買 32,561 口／5.33 億、賣 28,981 口／4.01 億，淨額 +3,580 口／+1.32 億；未平倉 買 44,683 口／8.98 億、賣 25,900 口／1.26 億，淨額 +18,783 口／+7.72 億（較前日 +1.53 億）。",
+    "外資賣權：交易 買 43,211 口／6.47 億、賣 44,874 口／6.94 億，淨額 -1,663 口／-0.46 億；未平倉 買 22,624 口／36.80 億、賣 22,408 口／37.41 億，淨額 +216 口／-0.60 億（較前日 -0.91 億）。",
+    "解讀：外資買權淨買方、賣權淨賣方，選擇權部位呈現「偏多」結構；與前日相比，買權淨額 +1.53 億、賣權淨額 -0.91 億，部位往多方調整。",
+    "Put/Call 未平倉比 60.67%、成交量比 112.54%。買權未平倉偏多，上方壓力相對沉重，籌碼結構偏保守。"
    ]
   },
   {
    "h": "五、夜盤與隔夜美股",
    "p": [
-    "台指期夜盤收 37,301，較日盤收盤 36,554 +747 點（+2.04%），預告今天開高。",
-    "隔夜國際市場：道瓊工業 48,993.88（-0.31%）、標普500 7,066.17（+0.28%）、那斯達克 23,587.96（+1.09%）、費城半導體 9,167.84（+4.24%）、台積電ADR 330.97（+2.07%）、VIX恐慌指數 23.25（-11.36%）、美元兌台幣 33.08（+0.12%）、美10年期公債殖利率 4.88（-0.93%）。"
+    "隔夜國際市場：道瓊工業 48,993.88（-0.31%）、標普500 7,066.17（+0.28%）、那斯達克 23,587.96（+1.09%）、費城半導體 9,167.84（+4.24%）、台積電ADR 330.97（+2.07%）、VIX恐慌指數 22.82（-1.85%）、美元兌台幣 33.07（+0.10%）、美10年期公債殖利率 4.88（-0.93%）。"
    ]
   },
   {
    "h": "六、今日展望與操作策略",
    "p": [
-    "綜合評分 +1，今日盤勢看法：區間震盪。有利因素：外資期貨偏多加碼、夜盤上漲、費城半導體走強、台積電ADR走強。不利因素：指數跌破月線、外資現貨賣超。",
-    "加權指數觀察：下檔支撐 36,033；上檔壓力 38,438。",
-    "多空訊號分歧，宜區間操作：靠近支撐分批布局、接近壓力適度獲利了結，避免重押單一方向。"
+    "綜合評分 +4，今日盤勢看法：偏多。有利因素：外資現貨買超、外資期貨偏多加碼、外資選擇權部位偏多、費城半導體走強、台積電ADR走強。不利因素：指數跌破月線。",
+    "加權指數觀察：下檔支撐 36,033；上檔壓力 38,067。",
+    "策略上逢回偏多操作，優先關注法人同步買超、量價配合的強勢股；跌破支撐則降低持股。"
    ]
   }
  ],
  "levels": {
   "support": 36033,
-  "resistance": 38438
+  "resistance": 38067
  },
  "missing": [],
  "tables": {
-  "opt_date": "2026-12-11",
+  "opt_date": "2026-12-14",
   "opt": {
    "call": {
     "dealer": {
-     "buy_lots": 71401.0,
-     "buy_amt_yi": 8.14,
-     "sell_lots": 93260.0,
-     "sell_amt_yi": 6.22,
-     "net_lots": -21859.0,
-     "net_amt_yi": 1.92,
-     "oi_buy_lots": 37559.0,
-     "oi_buy_amt_yi": 5.98,
-     "oi_sell_lots": 27441.0,
-     "oi_sell_amt_yi": 2.49,
-     "oi_net_lots": 10118.0,
-     "oi_net_amt_yi": 3.49,
-     "oi_net_lots_chg": -6607.0,
-     "oi_net_amt_yi_chg": -2.26,
-     "oi_buy_lots_chg": -10184.0,
-     "oi_sell_lots_chg": -3577.0
+     "buy_lots": 26778.0,
+     "buy_amt_yi": 3.37,
+     "sell_lots": 24773.0,
+     "sell_amt_yi": 2.5,
+     "net_lots": 2005.0,
+     "net_amt_yi": 0.87,
+     "oi_buy_lots": 44637.0,
+     "oi_buy_amt_yi": 7.37,
+     "oi_sell_lots": 32514.0,
+     "oi_sell_amt_yi": 2.6,
+     "oi_net_lots": 12123.0,
+     "oi_net_amt_yi": 4.77,
+     "oi_net_lots_chg": 2005.0,
+     "oi_net_amt_yi_chg": 1.28,
+     "oi_buy_lots_chg": 7078.0,
+     "oi_sell_lots_chg": 5073.0
     },
     "trust": {
-     "buy_lots": 4750.0,
-     "buy_amt_yi": 0.66,
-     "sell_lots": 22006.0,
-     "sell_amt_yi": 9.57,
-     "net_lots": -17256.0,
-     "net_amt_yi": -8.91,
+     "buy_lots": 0.0,
+     "buy_amt_yi": 0.0,
+     "sell_lots": 5094.0,
+     "sell_amt_yi": 2.14,
+     "net_lots": -5094.0,
+     "net_amt_yi": -2.14,
      "oi_buy_lots": 63.0,
      "oi_buy_amt_yi": 0.05,
-     "oi_sell_lots": 26552.0,
-     "oi_sell_amt_yi": 10.05,
-     "oi_net_lots": -26489.0,
-     "oi_net_amt_yi": -10.0,
-     "oi_net_lots_chg": 4554.0,
-     "oi_net_amt_yi_chg": 2.35,
-     "oi_buy_lots_chg": 50.0,
-     "oi_sell_lots_chg": -4504.0
+     "oi_sell_lots": 31646.0,
+     "oi_sell_amt_yi": 12.8,
+     "oi_net_lots": -31583.0,
+     "oi_net_amt_yi": -12.75,
+     "oi_net_lots_chg": -5094.0,
+     "oi_net_amt_yi_chg": -2.75,
+     "oi_buy_lots_chg": 0.0,
+     "oi_sell_lots_chg": 5094.0
     },
     "foreign": {
-     "buy_lots": 115423.0,
-     "buy_amt_yi": 12.1,
-     "sell_lots": 108001.0,
-     "sell_amt_yi": 6.52,
-     "net_lots": 7422.0,
-     "net_amt_yi": 5.58,
-     "oi_buy_lots": 38538.0,
-     "oi_buy_amt_yi": 7.34,
-     "oi_sell_lots": 23335.0,
-     "oi_sell_amt_yi": 1.15,
-     "oi_net_lots": 15203.0,
-     "oi_net_amt_yi": 6.19,
-     "oi_net_lots_chg": 1337.0,
-     "oi_net_amt_yi_chg": 0.13,
-     "oi_buy_lots_chg": -1940.0,
-     "oi_sell_lots_chg": -3277.0
+     "buy_lots": 32561.0,
+     "buy_amt_yi": 5.33,
+     "sell_lots": 28981.0,
+     "sell_amt_yi": 4.01,
+     "net_lots": 3580.0,
+     "net_amt_yi": 1.32,
+     "oi_buy_lots": 44683.0,
+     "oi_buy_amt_yi": 8.98,
+     "oi_sell_lots": 25900.0,
+     "oi_sell_amt_yi": 1.26,
+     "oi_net_lots": 18783.0,
+     "oi_net_amt_yi": 7.72,
+     "oi_net_lots_chg": 3580.0,
+     "oi_net_amt_yi_chg": 1.53,
+     "oi_buy_lots_chg": 6145.0,
+     "oi_sell_lots_chg": 2565.0
     }
    },
    "put": {
     "dealer": {
-     "buy_lots": 60855.0,
-     "buy_amt_yi": 9.6,
-     "sell_lots": 72336.0,
-     "sell_amt_yi": 8.38,
-     "net_lots": -11481.0,
-     "net_amt_yi": 1.22,
-     "oi_buy_lots": 18750.0,
-     "oi_buy_amt_yi": 17.72,
-     "oi_sell_lots": 21772.0,
-     "oi_sell_amt_yi": 16.09,
-     "oi_net_lots": -3022.0,
-     "oi_net_amt_yi": 1.63,
-     "oi_net_lots_chg": 775.0,
-     "oi_net_amt_yi_chg": 0.15,
-     "oi_buy_lots_chg": -2145.0,
-     "oi_sell_lots_chg": -2920.0
+     "buy_lots": 25936.0,
+     "buy_amt_yi": 3.77,
+     "sell_lots": 31194.0,
+     "sell_amt_yi": 4.62,
+     "net_lots": -5258.0,
+     "net_amt_yi": -0.85,
+     "oi_buy_lots": 20305.0,
+     "oi_buy_amt_yi": 15.24,
+     "oi_sell_lots": 28585.0,
+     "oi_sell_amt_yi": 13.22,
+     "oi_net_lots": -8280.0,
+     "oi_net_amt_yi": 2.02,
+     "oi_net_lots_chg": -5258.0,
+     "oi_net_amt_yi_chg": 0.39,
+     "oi_buy_lots_chg": 1555.0,
+     "oi_sell_lots_chg": 6813.0
     },
     "trust": {
-     "buy_lots": 327.0,
-     "buy_amt_yi": 0.03,
-     "sell_lots": 80.0,
-     "sell_amt_yi": 0.04,
-     "net_lots": 247.0,
-     "net_amt_yi": -0.01,
+     "buy_lots": 0.0,
+     "buy_amt_yi": 0.0,
+     "sell_lots": 0.0,
+     "sell_amt_yi": 0.0,
+     "net_lots": 0.0,
+     "net_amt_yi": 0.0,
      "oi_buy_lots": 169.0,
-     "oi_buy_amt_yi": 0.06,
+     "oi_buy_amt_yi": 0.03,
      "oi_sell_lots": 0.0,
      "oi_sell_amt_yi": 0.0,
      "oi_net_lots": 169.0,
-     "oi_net_amt_yi": 0.06,
-     "oi_net_lots_chg": 7.0,
-     "oi_net_amt_yi_chg": 0.04,
-     "oi_buy_lots_chg": 7.0,
+     "oi_net_amt_yi": 0.03,
+     "oi_net_lots_chg": 0.0,
+     "oi_net_amt_yi_chg": -0.03,
+     "oi_buy_lots_chg": 0.0,
      "oi_sell_lots_chg": 0.0
     },
     "foreign": {
-     "buy_lots": 116577.0,
-     "buy_amt_yi": 12.32,
-     "sell_lots": 116265.0,
-     "sell_amt_yi": 12.61,
-     "net_lots": 312.0,
-     "net_amt_yi": -0.3,
-     "oi_buy_lots": 19306.0,
-     "oi_buy_amt_yi": 40.78,
-     "oi_sell_lots": 17427.0,
-     "oi_sell_amt_yi": 40.48,
-     "oi_net_lots": 1879.0,
-     "oi_net_amt_yi": 0.31,
-     "oi_net_lots_chg": 552.0,
-     "oi_net_amt_yi_chg": 0.03,
-     "oi_buy_lots_chg": -3109.0,
-     "oi_sell_lots_chg": -3661.0
+     "buy_lots": 43211.0,
+     "buy_amt_yi": 6.47,
+     "sell_lots": 44874.0,
+     "sell_amt_yi": 6.94,
+     "net_lots": -1663.0,
+     "net_amt_yi": -0.46,
+     "oi_buy_lots": 22624.0,
+     "oi_buy_amt_yi": 36.8,
+     "oi_sell_lots": 22408.0,
+     "oi_sell_amt_yi": 37.41,
+     "oi_net_lots": 216.0,
+     "oi_net_amt_yi": -0.6,
+     "oi_net_lots_chg": -1663.0,
+     "oi_net_amt_yi_chg": -0.91,
+     "oi_buy_lots_chg": 3318.0,
+     "oi_sell_lots_chg": 4981.0
     }
    }
   },
   "fut": {
    "TXF": {
     "name": "臺股期貨",
-    "date": "2026-12-11",
+    "date": "2026-12-14",
     "latest": {
      "dealer": {
-      "long_lots": 10379.0,
-      "short_lots": 7766.0,
-      "net_lots": 2613.0,
-      "net_amt_yi": 195.78,
-      "oi_long_lots": 4045.0,
-      "oi_short_lots": 3649.0,
-      "oi_net_lots": 396.0,
-      "oi_net_amt_yi": 29.14,
-      "oi_net_lots_chg": 2683.0
+      "long_lots": 5932.0,
+      "short_lots": 8540.0,
+      "net_lots": -2608.0,
+      "net_amt_yi": -194.77,
+      "oi_long_lots": 2269.0,
+      "oi_short_lots": 4504.0,
+      "oi_net_lots": -2235.0,
+      "oi_net_amt_yi": -166.15,
+      "oi_net_lots_chg": -2631.0
      },
      "trust": {
-      "long_lots": 9581.0,
-      "short_lots": 14027.0,
-      "net_lots": -4446.0,
-      "net_amt_yi": -322.19,
-      "oi_long_lots": 98674.0,
-      "oi_short_lots": 3939.0,
-      "oi_net_lots": 94735.0,
-      "oi_net_amt_yi": 6923.92,
-      "oi_net_lots_chg": -4446.0
+      "long_lots": 48264.0,
+      "short_lots": 45924.0,
+      "net_lots": 2340.0,
+      "net_amt_yi": 188.2,
+      "oi_long_lots": 100965.0,
+      "oi_short_lots": 3890.0,
+      "oi_net_lots": 97075.0,
+      "oi_net_amt_yi": 7223.39,
+      "oi_net_lots_chg": 2340.0
      },
      "foreign": {
-      "long_lots": 100156.0,
-      "short_lots": 96770.0,
-      "net_lots": 3386.0,
-      "net_amt_yi": 248.89,
-      "oi_long_lots": 11818.0,
-      "oi_short_lots": 108471.0,
-      "oi_net_lots": -96653.0,
-      "oi_net_amt_yi": -7065.17,
-      "oi_net_lots_chg": 3348.0
+      "long_lots": 130666.0,
+      "short_lots": 127215.0,
+      "net_lots": 3451.0,
+      "net_amt_yi": 242.53,
+      "oi_long_lots": 13603.0,
+      "oi_short_lots": 105535.0,
+      "oi_net_lots": -91932.0,
+      "oi_net_amt_yi": -6841.71,
+      "oi_net_lots_chg": 4721.0
      }
     }
    },
    "MXF": {
     "name": "小型臺指期貨",
-    "date": "2026-12-11",
+    "date": "2026-12-14",
     "latest": {
      "dealer": {
-      "long_lots": 12760.0,
-      "short_lots": 11020.0,
-      "net_lots": 1740.0,
-      "net_amt_yi": 32.26,
-      "oi_long_lots": 4902.0,
-      "oi_short_lots": 3011.0,
-      "oi_net_lots": 1891.0,
-      "oi_net_amt_yi": 34.56,
-      "oi_net_lots_chg": 1878.0
+      "long_lots": 6848.0,
+      "short_lots": 7872.0,
+      "net_lots": -1024.0,
+      "net_amt_yi": -19.24,
+      "oi_long_lots": 3907.0,
+      "oi_short_lots": 3052.0,
+      "oi_net_lots": 855.0,
+      "oi_net_amt_yi": 15.87,
+      "oi_net_lots_chg": -1036.0
      },
      "trust": {
-      "long_lots": 0.0,
-      "short_lots": 19.0,
-      "net_lots": -19.0,
-      "net_amt_yi": -0.35,
+      "long_lots": 164.0,
+      "short_lots": 159.0,
+      "net_lots": 5.0,
+      "net_amt_yi": 0.08,
       "oi_long_lots": 95.0,
-      "oi_short_lots": 156.0,
-      "oi_net_lots": -61.0,
-      "oi_net_amt_yi": -1.11,
-      "oi_net_lots_chg": -19.0
+      "oi_short_lots": 151.0,
+      "oi_net_lots": -56.0,
+      "oi_net_amt_yi": -1.05,
+      "oi_net_lots_chg": 5.0
      },
      "foreign": {
-      "long_lots": 173909.0,
-      "short_lots": 175865.0,
-      "net_lots": -1956.0,
-      "net_amt_yi": -35.66,
-      "oi_long_lots": 6235.0,
-      "oi_short_lots": 4658.0,
-      "oi_net_lots": 1577.0,
-      "oi_net_amt_yi": 28.72,
-      "oi_net_lots_chg": -2152.0
+      "long_lots": 151356.0,
+      "short_lots": 146092.0,
+      "net_lots": 5264.0,
+      "net_amt_yi": 97.91,
+      "oi_long_lots": 5938.0,
+      "oi_short_lots": 2917.0,
+      "oi_net_lots": 3021.0,
+      "oi_net_amt_yi": 56.02,
+      "oi_net_lots_chg": 1444.0
      }
     }
    }
   },
   "pcr": {
-   "date": "2026-12-11",
-   "put_vol": 324847.0,
-   "call_vol": 387129.0,
-   "vol_ratio_pct": 83.91,
-   "put_oi": 62493.0,
-   "call_oi": 112104.0,
-   "oi_ratio_pct": 55.75
+   "date": "2026-12-14",
+   "put_vol": 125073.0,
+   "call_vol": 111136.0,
+   "vol_ratio_pct": 112.54,
+   "put_oi": 84977.0,
+   "call_oi": 140068.0,
+   "oi_ratio_pct": 60.67
   }
  },
  "disclaimer": "以上為公開資料整理與個人觀點，僅供參考，不構成投資建議；進出場請自行判斷並控制風險。"
