@@ -157,7 +157,7 @@ IDENT_NAME = {"dealer": "自營商", "trust": "投信", "foreign": "外資及陸
 # ----------------------------------------------------------------------------
 def fetch_holidays(year):
     js = http_get("https://www.twse.com.tw/rwd/zh/holidaySchedule/holidaySchedule",
-                  {"response": "json", "queryYear": str(year - 1911)}).json()
+                  {"response": "json", "date": f"{year}0101"}).json()
     tables = [(t.get("fields") or [], t.get("data") or []) for t in (js.get("tables") or [])]
     if js.get("data"):
         tables.append((js.get("fields") or [], js["data"]))
@@ -301,25 +301,33 @@ def _visible(raw):
     return re.sub(r"\s+", " ", t).strip()
 
 
+OPEN_DATA = {"callsAndPutsDateDown": "MarketDataOfMajorInstitutionalTradersDetailsOfCallsAndPutsBytheDate",
+             "futContractsDateDown": "MarketDataOfMajorInstitutionalTradersDetailsOfFuturesContractsBytheDate"}
+
+
 def taifex_csv(path, extra, start, end):
-    """期交所下載 CSV；參數名稱不同版本不一樣，依序嘗試"""
-    s, e = start.strftime("%Y/%m/%d"), end.strftime("%Y/%m/%d")
-    tries = [{"queryStartDate": s, "queryEndDate": e, **extra},
-             {"firstDate": s, "lastDate": e, "queryStartDate": s, "queryEndDate": e, **extra}]
-    if "commodityId" in extra:
-        c = extra["commodityId"]
-        tries += [{"queryStartDate": s, "queryEndDate": e, "commodity_id": c},
-                  {"queryStartDate": s, "queryEndDate": e, "commodityId": c, "commodity_id": c, "down_type": "1"},
-                  {"queryStartDate": s, "queryEndDate": e}]
+    """期交所下載 CSV。結束日超過最新資料日時期交所會回錯誤頁，所以往前退幾天重試；
+    都不行再試 multipart 表單，最後改用政府開放資料（只有最近一日）"""
     last = None
-    for data in tries:
-        r = http_post("https://www.taifex.com.tw/cht/3/" + path, data)
-        time.sleep(1.5)
-        try:
-            return read_csv(r.content)
-        except RuntimeError:
-            last = f"參數 {list(data)} 回傳：" + _visible(r.content)[:400]
-            log("  " + last)
+    url = "https://www.taifex.com.tw/cht/3/" + path
+    for back in range(0, 5):
+        e = end - dt.timedelta(days=back)
+        if back and e.weekday() >= 5:
+            continue
+        data = {"queryStartDate": start.strftime("%Y/%m/%d"), "queryEndDate": e.strftime("%Y/%m/%d"), **extra}
+        for multipart in (False, True):
+            try:
+                r = (S.post(url, files={k: (None, v) for k, v in data.items()}, timeout=60) if multipart
+                     else http_post(url, data))
+                time.sleep(1.5)
+                return read_csv(r.content)
+            except Exception as ex:  # noqa
+                last = f"{e} {'multipart' if multipart else 'form'}：{str(ex)[:80]} {_visible(r.content)[:200] if 'r' in dir() else ''}"
+                log("  " + last)
+    if path in OPEN_DATA:
+        r = http_get("https://www.taifex.com.tw/data_gov/taifex_open_data.asp", {"data_name": OPEN_DATA[path]})
+        log("  改用開放資料")
+        return read_csv(r.content)
     raise RuntimeError("期交所沒有回傳 CSV；" + (last or ""))
 
 
