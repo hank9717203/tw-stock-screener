@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-14 18:00",
+ "generated_at": "2026-12-14 20:00",
  "timezone": "Asia/Taipei",
  "calendar": {
   "today": "2026-12-14",
@@ -188,14 +188,14 @@
    },
    {
     "name": "投信",
-    "buy_yi": 193.73,
-    "sell_yi": 224.39,
-    "net_yi": -30.66
+    "buy_yi": 233.23,
+    "sell_yi": 254.06,
+    "net_yi": -20.83
    },
    {
     "name": "外資及陸資(不含外資自營商)",
-    "buy_yi": 2809.4,
-    "sell_yi": 2560.33,
+    "buy_yi": 2883.37,
+    "sell_yi": 2634.29,
     "net_yi": 249.07
    },
    {
@@ -206,9 +206,9 @@
    },
    {
     "name": "合計",
-    "buy_yi": 3082.32,
-    "sell_yi": 2862.36,
-    "net_yi": 219.97
+    "buy_yi": 3195.78,
+    "sell_yi": 2965.99,
+    "net_yi": 229.79
    }
   ],
   "title": "115年12月14日 三大法人買賣金額統計表"
@@ -1215,17 +1215,17 @@
    "symbol": "^VIX",
    "name": "VIX恐慌指數",
    "date": "2026-12-14",
-   "close": 22.82,
-   "change": -0.43,
-   "change_pct": -1.85
+   "close": 23.26,
+   "change": 0.01,
+   "change_pct": 0.04
   },
   {
    "symbol": "TWD=X",
    "name": "美元兌台幣",
    "date": "2026-12-14",
-   "close": 33.07,
-   "change": 0.03,
-   "change_pct": 0.1
+   "close": 33.06,
+   "change": 0.02,
+   "change_pct": 0.06
   },
   {
    "symbol": "^TNX",
