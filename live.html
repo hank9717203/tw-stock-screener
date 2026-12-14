@@ -152,7 +152,7 @@ td.mtf{white-space:normal;min-width:15em;max-width:22em}
 
   <div class="scroll"><table class="stack" id="tbl"></table></div>
   <p class="note" id="foot"></p>
-  <p class="note">盤中（週一至週五 9:00～13:30）每 5 秒更新，上方為加權、櫃買指數今日走勢（開著頁面時每 5 秒記一點，之前的時段用 Yahoo 5 分 K 補，約晚 20 分鐘），資料來自臺灣證券交易所基本市況報導，可能比券商軟體慢數秒。「預估量比」＝ 目前成交量依已開盤時間推估全天量，再除以前 20 日均量。支撐壓力為前一交易日收盤後計算。「順勢」欄依三步驟判斷：4H 高低點同步墊高且站上 200 EMA＝偏多（同步走低且在下方＝偏空，其餘＝盤整）；1H 前高前低畫成支撐壓力帶；15 分 K 收完時，順著 4H 方向回踩支撐出現反轉 K 或突破壓力，且量 ≥ 前 20 根平均 1.5 倍，就跳出進場提醒。點該欄可看細節。僅供研究參考，不構成投資建議。</p>
+  <p class="note">盤中（週一至週五 9:00～13:30）每 5 秒更新，上方為加權、櫃買指數今日走勢（開著頁面時每 5 秒記一點，之前的時段加權指數用 Yahoo 5 分 K 補，約晚 20 分鐘；櫃買指數 Yahoo 沒有盤中資料，開頁前那段先用開盤價虛線連起來），資料來自臺灣證券交易所基本市況報導，可能比券商軟體慢數秒。「預估量比」＝ 目前成交量依台股常見的盤中量能分布（開盤、收盤量大，中午量小）推估全天量，再除以前 20 日均量；9:30 後推估全天量 ≥ 3 倍、且已成交量達 20 日均量一半才跳「爆量」提醒。支撐壓力為前一交易日收盤後計算。「順勢」欄依三步驟判斷：4H 高低點同步墊高且站上 200 EMA＝偏多（同步走低且在下方＝偏空，其餘＝盤整）；1H 前高前低畫成支撐壓力帶；15 分 K 收完時，順著 4H 方向回踩支撐出現反轉 K 或突破壓力，且量 ≥ 前 20 根平均 1.5 倍，就跳出進場提醒。點該欄可看細節。僅供研究參考，不構成投資建議。</p>
 </main>
 <div class="mtfdlg" id="mtfDlg" hidden role="dialog" aria-modal="true" aria-label="多週期順勢詳情"><div><button class="x" id="mtfClose" aria-label="關閉">×</button><div id="mtfBody"></div></div></div>
 <script src="mtf.js"></script>
@@ -197,7 +197,12 @@ function session(){const t=tpe();if(DEMO)return {open:true,frac:0.5,t};
   const wk=!["Sat","Sun"].includes(t.wd);
   const open=wk&&t.min>=9*60&&t.min<=13*60+30;
   const pre=wk&&t.min>=8*60+30&&t.min<9*60;
-  return {open,pre,frac:Math.min(1,Math.max(0.05,(t.min-9*60)/270)),t}}
+  return {open,pre,frac:volFrac(t.min),t}}
+// 台股一天的成交量不是平均分布：開盤前 30 分鐘最大量、中午最清淡、尾盤再放大（U 型）。
+// 這張表是「到這個時間點，通常已經成交全天量的幾成」，用來推估全天量，比用時間直接等比例推算準。
+const VOL_CURVE=[[540,0],[545,.07],[555,.15],[570,.24],[600,.36],[630,.45],[660,.53],[720,.67],[750,.73],[780,.81],[805,.89],[810,1]];
+function volFrac(mi){if(mi<=540)return .05;if(mi>=810)return 1;
+  for(let i=1;i<VOL_CURVE.length;i++){const [m1,f1]=VOL_CURVE[i];if(mi<=m1){const [m0,f0]=VOL_CURVE[i-1];return Math.max(.05,f0+(f1-f0)*(mi-m0)/(m1-m0))}}return 1}
 
 // ---------------- 收盤資料、支撐壓力 ----------------
 let PX={},DATE="";const SER={};
@@ -274,7 +279,10 @@ function checkAlerts(q,info){
     for(const [lv,st,why] of S.r.slice(0,2))if(prev!=null&&prev<=lv&&px>lv)fire(day,c+":r"+lv,c,`${nm} 突破壓力 ${fp(lv)}（${why}）${late(lv)}`,"up");
     for(const [lv,st,why] of S.s.slice(0,2))if(prev!=null&&prev>=lv&&px<lv)fire(day,c+":s"+lv,c,`${nm} 跌破支撐 ${fp(lv)}（${why}）${late(lv)}`,"down");
     const s=session();
-    if(S.avg20&&s.open&&s.frac>=0.1&&q.v/s.frac>=2*S.avg20)fire(day,c+":vol",c,`${nm} 爆量：預估量為 20 日均量的 ${(q.v/s.frac/S.avg20).toFixed(1)} 倍`,"up");
+    // 爆量：9:30 之後、依 U 型量能曲線推估全天量 ≥ 20 日均量 3 倍，而且已成交量至少是 20 日均量的一半（避免冷門股小量就跳）；每檔每天一次
+    if(S.avg20&&s.open&&s.t.min>=570){const r=q.v/s.frac/S.avg20;
+      if(r>=3&&q.v>=0.5*S.avg20){const ch=q.y?(px/q.y-1)*100:0;
+        fire(day,c+":vol",c,`${nm} 爆量${ch>=0?"上漲":"下跌"} ${pc(ch)}：已成交 ${q.v.toLocaleString()} 張，推估全天約 20 日均量的 ${r.toFixed(1)} 倍`,ch>=0?"up":"down")}}
   }
   const h=info.hold[c];
   if(h&&TRADE&&TRADE.auto!==false){const avg=h.cost/h.shares,tp=avg*(1+(TRADE.tp??20)/100),sl=avg*(1-(TRADE.sl??10)/100);
@@ -446,7 +454,10 @@ function idxPts(k){ // Yahoo 的 5 分 K 收盤（同一天、比第一個即時
   if(Y&&Y.t){for(let i=0;i<Y.t.length;i++){const t=Y.t[i]+300,c=Y.c[i];
     if(c==null||Y.t[i]%300)continue;const p=MTF.tpeParts(t);
     if(IDX.d&&p.day.replace(/-/g,"")!==IDX.d)continue;if(live.length&&t>=live[0][0])break;if(p.min>T1)continue;out.push([t,c])}}
-  return out.concat(live)}
+  const all=out.concat(live),q=IDXQ[k];
+  // 沒有補到開頁前的走勢時（例如 Yahoo 沒有櫃買指數盤中資料），至少從 9:00 開盤價連起來
+  if(q?.o&&all.length&&MTF.tpeParts(all[0][0]).min>T0+5){const d0=all[0][0]-MTF.tpeParts(all[0][0]).min*60-(all[0][0]%60);all.unshift([d0+T0*60,q.o,1])}
+  return all}
 const IDXP={};
 function idxSvg(k,prev){
   const P=idxPts(k);IDXP[k]={P,prev};
@@ -459,7 +470,9 @@ function idxSvg(k,prev){
   let g="";
   for(const m of [9,10,11,12,13]){const xx=x(day0+m*3600);g+=`<line x1="${xx}" x2="${xx}" y1="${Tm}" y2="${H-B}" stroke="var(--line)"/><text x="${xx}" y="${H-6}" font-size="11" text-anchor="${m===9?"start":"middle"}" fill="var(--mute)">${m}:00</text>`}
   if(prev)g+=`<line x1="${L}" x2="${W-R}" y1="${y(prev)}" y2="${y(prev)}" stroke="var(--mute)" stroke-dasharray="4 3"/><text x="${W-R+4}" y="${y(prev)+4}" font-size="11" fill="var(--mute)">平盤</text>`;
-  g+=`<path d="${P.map((p,i)=>(i?"L":"M")+x(p[0]).toFixed(1)+" "+y(p[1]).toFixed(1)).join("")}" fill="none" stroke="${col}" stroke-width="2" stroke-linejoin="round"/>`;
+  const s0=P[0][2]&&P.length>1?1:0; // 開盤價補的那段用虛線
+  if(s0)g+=`<line x1="${x(P[0][0])}" y1="${y(P[0][1])}" x2="${x(P[1][0])}" y2="${y(P[1][1])}" stroke="${col}" stroke-width="1.5" stroke-dasharray="3 4" opacity=".6"/>`;
+  g+=`<path d="${P.slice(s0).map((p,i)=>(i?"L":"M")+x(p[0]).toFixed(1)+" "+y(p[1]).toFixed(1)).join("")}" fill="none" stroke="${col}" stroke-width="2" stroke-linejoin="round"/>`;
   g+=`<circle cx="${x(last[0])}" cy="${y(last[1])}" r="4" fill="${col}" stroke="var(--bg)" stroke-width="2"/><text x="${W-R+4}" y="${Math.min(H-B,Math.max(Tm+8,y(last[1])+4))+(prev&&Math.abs(y(last[1])-y(prev))<12?(last[1]>=prev?-10:10):0)}" font-size="11" font-weight="700" fill="currentColor">${fi(last[1])}</text>`;
   g+=`<g class="hov" hidden><line y1="${Tm}" y2="${H-B}" stroke="var(--mute)"/><circle r="4" fill="${col}"/></g><rect class="hit" data-ix="${k}" x="${L}" y="0" width="${W-L-R}" height="${H}" fill="transparent"/>`;
   IDXP[k].geo={W,x,y,day0,L,R};
@@ -471,7 +484,8 @@ function renderIdx(){
   $("idxNote").hidden=!IDX_OLD;
   for(const d of IDX_DEF){const q=IDXQ[d.k],P=IDX[d.k]?.pts||[],px=q?.px??(P.length?P[P.length-1][1]:null),prev=q?.y??IDXY[d.k]?.prev??null;
     const chg=px!=null&&prev?px-prev:null,c=cls(chg);
-    $("ix_"+d.k).innerHTML=`<div class="ixh"><b>${d.name}</b><span class="num ixv ${c}">${fi(px)}</span><span class="num ${c}">${chg!=null?(chg>0?"▲":chg<0?"▼":"")+Math.abs(chg).toFixed(2)+"　"+pc(chg/prev*100):""}</span>${q?`<span class="note num">高 ${fi(q.h)}　低 ${fi(q.l)}</span>`:""}</div>${idxSvg(d.k,prev)}`}}
+    const Pk=idxPts(d.k),gap=Pk.length>1&&Pk[0][2]&&MTF.tpeParts(Pk[1][0]).min-T0>10;
+    $("ix_"+d.k).innerHTML=`<div class="ixh"><b>${d.name}</b><span class="num ixv ${c}">${fi(px)}</span><span class="num ${c}">${chg!=null?(chg>0?"▲":chg<0?"▼":"")+Math.abs(chg).toFixed(2)+"　"+pc(chg/prev*100):""}</span>${q?`<span class="note num">高 ${fi(q.h)}　低 ${fi(q.l)}</span>`:""}</div>${idxSvg(d.k,prev)}${gap?`<p class="note" style="margin:2px 0 0">開盤到 ${hhmm(Pk[1][0])} 這段沒有盤中資料，先用開盤價直線連起來；頁面開著時會每 5 秒記一點，重新整理也會保留。</p>`:""}`}}
 document.addEventListener("pointermove",e=>{
   const h=e.target.closest?.(".hit");
   document.querySelectorAll(".ix .hov").forEach(g=>{if(!h||!g.closest(".ix").contains(h))g.setAttribute("hidden","")});
