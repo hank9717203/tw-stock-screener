@@ -27,6 +27,13 @@ header p{margin:6px 0 0;color:var(--lime);font-size:14px}
 .kpi{display:flex;gap:28px;align-items:flex-end}
 .kpi div{display:flex;flex-direction:column}.kpi span{font-size:13px;color:var(--lime)}
 .big{font-size:clamp(34px,5vw,48px);font-weight:700;line-height:1}
+/* 標題列下方的大盤指數小卡（資料：market.json） */
+.mstrip{flex-basis:100%;display:flex;flex-wrap:wrap;gap:10px;border-top:1px solid rgba(255,255,255,.18);padding-top:14px}
+.mstrip .mi{display:flex;flex-direction:column;gap:1px;padding:8px 14px;border-radius:10px;background:rgba(255,255,255,.07);min-width:150px}
+.mstrip .mn{font-size:13px;color:var(--lime)}.mstrip .mc{font-size:22px;font-weight:700;line-height:1.2}
+.mstrip .md{font-size:14px}.mstrip .md.up{color:#ffb4a8}.mstrip .md.down{color:#9ff0c0}
+.mstrip .mv{font-size:13px;color:rgba(255,255,255,.75)}.mstrip .mt{align-self:flex-end;font-size:12px;color:rgba(255,255,255,.6)}
+@media(max-width:600px){.mstrip{gap:6px}.mstrip .mi{min-width:0;flex:1 1 0;padding:6px 8px}.mstrip .mc{font-size:17px}.mstrip .md,.mstrip .mv,.mstrip .mn{font-size:12px}.mstrip .mt{flex-basis:100%}}
 .wrap{display:grid;grid-template-columns:minmax(300px,380px) minmax(0,1fr);gap:0;align-items:start}
 aside{background:var(--panel);border-right:1px solid var(--line);padding:16px 18px 24px;position:sticky;top:0;max-height:100vh;overflow-y:auto}
 main{padding:16px max(2vw,14px) 40px}
@@ -120,6 +127,7 @@ td.n{text-align:right}th.n{text-align:right}
 <header>
   <div><h1>台股條件選股</h1><p id="sub">上市＋上櫃</p><p><a href="live.html" style="color:var(--lime)">即時看盤 →</a>　<a href="trade.html" style="color:var(--lime)">模擬下單與損益 →</a></p><div id="syncBox"></div></div>
   <div class="kpi"><div><b class="big" id="k1">0</b><span id="k1l">檔符合條件</span></div><div><b class="big num" id="k2" style="opacity:.75">0</b><span>檔掃描</span></div></div>
+  <div class="mstrip" id="mktStrip" hidden></div>
 </header>
 <div class="wrap">
   <aside>
@@ -450,5 +458,20 @@ window.__twOnRemote=onRemoteIdx;
 <script src="firebase-config.js"></script>
 <script src="sync.js"></script>
 <script>window.twSync&&window.__twOnRemote&&twSync.onRemote(window.__twOnRemote)</script>
+<script>
+// 大盤指數：加權、櫃買、台指期近月的最新收盤、漲跌與量
+fetch("market.json",{cache:"no-cache"}).then(r=>r.ok?r.json():null).then(mk=>{
+  if(!mk)return;const el=document.getElementById("mktStrip"),fx=(v,n)=>v==null?"—":v.toLocaleString("zh-TW",{minimumFractionDigits:n,maximumFractionDigits:n});
+  const cards=["twse","tpex","tx"].map(k=>{const s=mk[k];if(!s||!s.c||!s.c.length)return"";const i=s.c.length-1,c=s.c[i];
+    let d=s.d&&s.d[i]!=null?s.d[i]:null;
+    if(d==null&&i>0&&s.c[i-1]!=null&&(!s.m||s.m[i]===s.m[i-1]))d=c-s.c[i-1];
+    const pc=d!=null&&c!=null&&c-d?d/(c-d)*100:null,cls=d>0?"up":d<0?"down":"",sg=d>0?"+":"";
+    const vol=k==="tx"?`成交量 ${fx(s.v[i],0)} 口`:`成交金額 ${fx(s.v[i],0)} 億`;
+    const extra=k==="tx"&&s.m?`（${String(s.m[i]).slice(0,4)}/${String(s.m[i]).slice(4)}）`:"";
+    return `<div class="mi"><span class="mn">${s.name}${extra}</span><b class="mc num">${fx(c,2)}</b>`+
+      `<span class="md num ${cls}">${d==null?"—":`${sg}${fx(d,2)}（${sg}${fx(pc,2)}%）`}</span><span class="mv num">${vol}</span></div>`}).join("");
+  if(!cards)return;el.innerHTML=cards+`<span class="mt">${mk.date} 收盤</span>`;el.hidden=false;
+}).catch(()=>{});
+</script>
 </body>
 </html>

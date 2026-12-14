@@ -5,6 +5,7 @@
 資料來源（皆為免費公開資料，不需帳號）：
   * 上市日K：台灣證券交易所 TWSE  MI_INDEX（每日全市場收盤行情）
   * 上櫃日K：證券櫃檯買賣中心 TPEx 上櫃股票每日收盤行情
+  * 大盤指數：加權指數、櫃買指數、台指期近月的每日開高低收與成交量（見 market_index.py）
   * 大戶持股：臺灣集中保管結算所 TDCC 集保戶股權分散表（每週五資料，opendata 1-5）
                上週資料則從 TDCC「股權分散表查詢」網頁逐檔查詢（只查通過技術面的候選股）
 
@@ -824,6 +825,9 @@ def main():
                            for r in last.itertuples()]}
         with open(os.path.join(site_dir, "prices.json"), "w", encoding="utf-8") as f:
             json.dump(prices, f, ensure_ascii=False, separators=(",", ":"))
+        # 大盤指數（加權、櫃買、台指期近月）每日收盤與量 → docs/market.json
+        from market_index import write_market_json
+        write_market_json(site_dir, DATA_DIR, http_get, SESSION, last_date.date())
         for f in ("trade.html", "live.html", "sync.js", "firebase-config.js"):
             shutil.copy(os.path.join(BASE_DIR, f), os.path.join(site_dir, f))
         oldest = hist["date"].min()
