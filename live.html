@@ -85,6 +85,21 @@ label.chk{display:inline-flex;gap:6px;align-items:center;font-size:14px;cursor:p
 .syncdlg p{margin:0 0 16px;font-size:16px}.syncbtns{display:flex;flex-direction:column;gap:8px}
 .syncdlg button{min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);font:inherit;cursor:pointer}
 .syncdlg button:first-child{background:var(--head);color:#fff;border-color:var(--head)}
+/* 多週期順勢 */
+td.mtf{white-space:normal;min-width:15em;max-width:22em}
+.mtfb{display:block;text-align:start;border:0;background:none;padding:0;cursor:pointer;font:inherit;color:inherit;min-height:0;line-height:1.45}
+.mtfb:hover .mt{text-decoration:underline}
+.mtfb .mt{display:block;font-size:13px;color:var(--mute)}
+.d4{display:inline-block;font-size:12px;padding:0 6px;border-radius:4px;border:1px solid var(--line);color:var(--mute);margin-right:4px}
+.d4.up{border-color:var(--up);color:var(--up)}.d4.down{border-color:var(--down);color:var(--down)}
+.sig{display:inline-block;font-size:12px;padding:0 6px;border-radius:4px;color:#fff;font-weight:700}
+.sig.up{background:var(--up)}.sig.down{background:var(--down)}
+.mtfdlg{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-start;justify-content:center;z-index:40;padding:24px 12px;overflow:auto}
+.mtfdlg[hidden]{display:none}
+.mtfdlg>div{background:var(--bg);color:var(--ink);border-radius:12px;padding:18px 20px;width:min(720px,100%);box-shadow:0 10px 40px rgba(0,0,0,.3);position:relative}
+.mtfdlg h2{font-size:18px;margin:0 36px 10px 0}
+.mtfsteps{padding-left:20px;margin:0 0 12px}.mtfsteps li{margin:0 0 10px}
+#mtfClose{position:absolute;top:10px;right:10px;font-size:22px}
 </style>
 </head>
 <body>
@@ -117,20 +132,24 @@ label.chk{display:inline-flex;gap:6px;align-items:center;font-size:14px;cursor:p
     </div>
     <form class="addbox" id="addF"><input id="addIn" list="codes" placeholder="加入自選：代號或名稱" aria-label="加入自選股" autocomplete="off"><button class="sm">加入</button></form>
     <datalist id="codes"></datalist>
-    <select id="sort" aria-label="排序"><option value="">依清單順序</option><option value="chg">漲幅大到小</option><option value="-chg">跌幅大到小</option><option value="vr">預估量比大到小</option><option value="sr">最接近支撐壓力</option></select>
+    <select id="sort" aria-label="排序"><option value="">依清單順序</option><option value="chg">漲幅大到小</option><option value="-chg">跌幅大到小</option><option value="vr">預估量比大到小</option><option value="sr">最接近支撐壓力</option><option value="mtf">順勢訊號優先</option></select>
+    <label class="chk" title="4H 定方向、1H 找位置、15M 卡進場"><input type="checkbox" id="optMtf"> 多週期順勢</label>
     <label class="chk"><input type="checkbox" id="optSound"> 提醒音效</label>
     <label class="chk"><input type="checkbox" id="optNotify"> 桌面通知</label>
     <button class="sm" id="refresh">立即更新</button>
     <button class="sm" id="cfgBtn">轉接設定</button>
   </div>
   <p class="note err" id="err" role="alert"></p>
+  <p class="note err" id="mtfErr" hidden>多週期順勢需要更新報價轉接程式：到 Cloudflare 的 Worker 按 <b>Edit code</b>，換成最新的 <a href="https://github.com/hank9717203/tw-stock-screener/blob/main/worker/mis-proxy.js" target="_blank" rel="noopener">worker/mis-proxy.js</a> 再按 <b>Deploy</b>，網址不用改。</p>
 
   <div class="card" id="alCard" hidden><h2>盤中提醒 <button class="sm" id="alClear" style="min-height:30px;padding:2px 10px;margin-left:8px;font-size:13px">清除</button></h2><div class="alerts" id="alerts"></div></div>
 
   <div class="scroll"><table class="stack" id="tbl"></table></div>
   <p class="note" id="foot"></p>
-  <p class="note">盤中（週一至週五 9:00～13:30）每 5 秒更新，資料來自臺灣證券交易所基本市況報導，可能比券商軟體慢數秒。「預估量比」＝ 目前成交量依已開盤時間推估全天量，再除以前 20 日均量。支撐壓力為前一交易日收盤後計算。僅供研究參考，不構成投資建議。</p>
+  <p class="note">盤中（週一至週五 9:00～13:30）每 5 秒更新，資料來自臺灣證券交易所基本市況報導，可能比券商軟體慢數秒。「預估量比」＝ 目前成交量依已開盤時間推估全天量，再除以前 20 日均量。支撐壓力為前一交易日收盤後計算。「順勢」欄依三步驟判斷：4H 高低點同步墊高且站上 200 EMA＝偏多（同步走低且在下方＝偏空，其餘＝盤整）；1H 前高前低畫成支撐壓力帶；15 分 K 收完時，順著 4H 方向回踩支撐出現反轉 K 或突破壓力，且量 ≥ 前 20 根平均 1.5 倍，就跳出進場提醒。點該欄可看細節。僅供研究參考，不構成投資建議。</p>
 </main>
+<div class="mtfdlg" id="mtfDlg" hidden role="dialog" aria-modal="true" aria-label="多週期順勢詳情"><div><button class="x" id="mtfClose" aria-label="關閉">×</button><div id="mtfBody"></div></div></div>
+<script src="mtf.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -143,7 +162,7 @@ const DEMO=new URLSearchParams(location.search).has("demo");
 
 // ---------------- 設定與本機資料 ----------------
 const CFG_KEY="twscreen-live-v1";
-let CFG={proxy:"",sound:true,notify:false,tab:"all",sort:""};
+let CFG={proxy:"",sound:true,notify:false,tab:"all",sort:"",mtf:true};
 const loadCfg=()=>{try{Object.assign(CFG,JSON.parse(localStorage.getItem(CFG_KEY)||"{}"))}catch(e){}};
 const saveCfg=()=>{try{localStorage.setItem(CFG_KEY,JSON.stringify(CFG))}catch(e){}window.twSync&&twSync.changed()};
 loadCfg();
@@ -274,6 +293,109 @@ function lists(){
   const all=[...new Set([...Object.keys(hold),...pins,...hitCodes])];
   return {pin:pins,hold:Object.keys(hold),hit:hitCodes,all,holdMap:hold,hits}}
 
+// ---------------- 多週期順勢（4H 定方向、1H 找位置、15M 卡進場；計算在 mtf.js） ----------------
+const KL={};            // 每檔的 1H、15M K 線（Yahoo，約晚 20 分鐘）與分析結果
+let MTF_ERR="",mtfBusy=false;
+const LIVE_KEY="twscreen-live-m15";
+let LIVE={d:"",s:{}};   // 看盤頁自己用即時報價拼的 15 分 K：{d:日期, s:{代號:{lv:上次累計量, b:[K棒]}}}
+try{LIVE=JSON.parse(localStorage.getItem(LIVE_KEY)||"null")||LIVE}catch(e){}
+const nowSec=()=>Math.floor(Date.now()/1000);
+const misSec=q=>{const d=q.date,m=String(q.time||"").match(/^(\d\d):(\d\d):(\d\d)/);
+  return d&&m?Date.UTC(+d.slice(0,4),+d.slice(4,6)-1,+d.slice(6,8),+m[1]-8,+m[2],+m[3])/1000:null};
+function liveAdd(q){ // 每次報價更新就把成交價與增加的量放進當下這根 15 分 K
+  if(q.px==null||!q.date)return;const t=misSec(q);if(t==null)return;
+  const mi=MTF.tpeParts(t).min;if(mi<9*60||mi>=13*60+30)return;
+  if(LIVE.d!==q.date)LIVE={d:q.date,s:{}};
+  const S=LIVE.s[q.code]||(LIVE.s[q.code]={lv:null,b:[]});
+  const add=S.lv==null?0:Math.max(0,q.v-S.lv)*1000;S.lv=q.v; // 證交所量是張，Yahoo 是股
+  if(q.est){const b=S.b[S.b.length-1];if(b)b.v+=add;return}
+  const slot=Math.floor(t/900)*900,b=S.b[S.b.length-1];
+  if(b&&b.t===slot){b.h=Math.max(b.h,q.px);b.l=Math.min(b.l,q.px);b.c=q.px;b.v+=add}
+  else S.b.push({t:slot,o:q.px,h:q.px,l:q.px,c:q.px,v:add,part:!b||b.t!==slot-900}); // 沒從頭看到的那根不完整
+}
+const liveBars=c=>(LIVE.s[c]?.b||[]).filter(b=>!b.part);
+const saveLive=()=>{try{localStorage.setItem(LIVE_KEY,JSON.stringify(LIVE))}catch(e){}};
+async function getKl(c,interval,range){
+  const syms=PX[c]?[c+(PX[c].mkt?".TWO":".TW")]:[c+".TW",c+".TWO"];
+  let last;for(const s of syms){
+    const base=CFG.proxy.replace(/\/+$/,"");
+    const r=await fetch(base+(base.includes("?")?"&":"/?")+`kline=${encodeURIComponent(s)}&interval=${interval}&range=${range}`,{cache:"no-store"});
+    const j=await r.json().catch(()=>({}));
+    if(r.ok&&j.t&&j.t.length)return j;
+    last=j.error||("轉接站回應 "+r.status)}
+  throw new Error(last)}
+function fakeKl(c,sec,n){ // 示範模式：以收盤價為中心的假 K 線
+  const y=PX[c]?.close||100;let seed=[...c].reduce((s,x)=>s*31+x.charCodeAt(0),7)%9973;
+  const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+  const now=nowSec(),out={t:[],o:[],h:[],l:[],c:[],v:[],asof:now};
+  const slots=[];for(let d=0;slots.length<n&&d<400;d++){const day=Math.floor(now/86400)*86400-d*86400+3600;const wd=new Date(day*1000).getUTCDay();if(wd===0||wd===6)continue;
+    for(let k=Math.ceil(16200/sec)-1;k>=0;k--){const t=day+k*sec;if(MTF.endOf(t,sec)<=now)slots.push(t)}}
+  slots.reverse().splice(0,Math.max(0,slots.length-n));
+  // 示範用：一路墊高（或走低）的波浪，加一點雜訊
+  const dir=seed%3===0?-1:1,per=sec===900?24:8;let o=null,p=0;
+  slots.forEach((t,i)=>{const f=i/slots.length;p=1+dir*0.25*f*(sec===900?0.15:1)+0.03*Math.sin(i/per*Math.PI)+(rnd()-0.5)*0.006;if(o==null)o=p;
+    out.t.push(t);out.o.push(o);out.c.push(p);out.h.push(Math.max(o,p)*(1+rnd()*0.003));out.l.push(Math.min(o,p)*(1-rnd()*0.003));out.v.push(Math.round((0.5+rnd()*1.5)*(SER[c]?.avg20||1000)*1000/18));o=p});
+  const k=y/p;for(const a of ["o","h","l","c"])out[a]=out[a].map(x=>Math.round(x*k*100)/100);return out}
+async function mtfUpdate(codes){
+  if(!CFG.mtf||mtfBusy||(!DEMO&&!CFG.proxy)||!window.MTF)return;mtfBusy=true;
+  const s=session(),now=nowSec(),todo=codes.slice(0,40);
+  try{
+    for(let i=0;i<todo.length;i+=4)await Promise.all(todo.slice(i,i+4).map(async c=>{
+      const K=KL[c]||(KL[c]={});
+      // 1H 每小時抓一次、15M 每 15 分鐘抓一次（盤中）；收盤後只抓一次
+      const hs=Math.floor(now/3600),ms=Math.floor((now-60)/900),live=s.open||DEMO;
+      try{
+        if(!K.h1||(live&&K.hs!==hs)){K.h1=DEMO?fakeKl(c,3600,1250):await getKl(c,"60m","1y");K.hs=hs}
+        if(!K.m15||(live&&K.ms!==ms)){K.m15=DEMO?fakeKl(c,900,90):await getKl(c,"15m","5d");K.ms=ms}
+        K.err="";
+      }catch(e){K.err=e.message;if(/ex_ch/.test(e.message))MTF_ERR="old"}
+    }));
+  }finally{mtfBusy=false;mtfCalc();render()}}
+function mtfCalc(){
+  if(!window.MTF)return;const now=nowSec(),s=session();
+  for(const [c,K] of Object.entries(KL)){if(!K.h1||!K.m15)continue;
+    try{K.res=MTF.analyze(K.h1,K.m15,now,liveBars(c))}catch(e){K.res=null;K.err=e.message;continue}
+    const e=K.res.entry,b=e.bar;
+    if(e.sig&&b&&(s.open||DEMO)&&now-MTF.endOf(b.t,900)<1800){
+      const day=tpe().date.replace(/-/g,""),hm=hhmm(b.t),nm=`${c} ${PX[c]?.name||""}`;
+      fire(day,`${c}:mtf:${b.t}`,c,`${nm} 順勢${e.sig>0?"做多":"偏空"}訊號（15 分 K ${hm}）：${e.text}`,e.sig>0?"up":"down")}}}
+const hhmm=t=>{const m=MTF.tpeParts(t).min;return String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0")};
+const dirTag=d=>d>0?'<span class="d4 up">4H 偏多</span>':d<0?'<span class="d4 down">4H 偏空</span>':'<span class="d4">4H 盤整</span>';
+function mtfCell(c){
+  if(!CFG.mtf)return"";const K=KL[c];
+  if(!K||(!K.res&&!K.err))return'<span class="note">計算中…</span>';
+  if(!K.res)return`<span class="note" title="${esc(K.err)}">抓不到 K 線</span>`;
+  const r=K.res,e=r.entry;
+  return`<button class="mtfb" data-mtf="${esc(c)}" aria-label="${esc(c)} 順勢分析詳情">${dirTag(r.trend.dir)}${e.sig?`<span class="sig ${e.sig>0?"up":"down"}">${e.sig>0?"做多":"偏空"}訊號</span>`:""}<span class="mt">${esc(e.text)}</span></button>`}
+const mtfRank=c=>{const r=KL[c]?.res;if(!r)return 9;if(r.entry.sig)return 0;if(/支撐帶|壓力帶/.test(r.entry.text)&&r.trend.dir)return 1;return r.trend.dir?2:3};
+function mtfChart(r){ // 最近 48 根 15 分 K＋1H 支撐壓力帶
+  const bs=r.m15.slice(-48);if(bs.length<2)return"";
+  const zs=[r.entry.S,r.entry.R].filter(Boolean);
+  let lo=Math.min(...bs.map(b=>b.l),...zs.map(z=>z.bot)),hi=Math.max(...bs.map(b=>b.h),...zs.map(z=>z.top));
+  const pad=(hi-lo)*0.06||1;lo-=pad;hi+=pad;
+  const W=640,H=220,L=4,Rm=52,cw=(W-L-Rm)/bs.length,y=v=>H-8-(v-lo)/(hi-lo)*(H-16);
+  const band=(z,col,lab)=>`<rect x="${L}" y="${y(z.top)}" width="${W-L-Rm}" height="${Math.max(2,y(z.bot)-y(z.top))}" fill="${col}" opacity=".18"/><text x="${L+4}" y="${lab==="支撐"?y(z.bot)+12:y(z.top)-3}" font-size="11" fill="currentColor" opacity=".75">${lab} ${fp(z.bot)}～${fp(z.top)}</text>`;
+  let g=(r.entry.S?band(r.entry.S,"#1f9e8f","支撐"):"")+(r.entry.R?band(r.entry.R,"#d9822b","壓力"):"");
+  let dayPrev="";
+  bs.forEach((b,i)=>{const x=L+i*cw+cw/2,up=b.c>=b.o,col=up?"var(--up)":"var(--down)",d=MTF.tpeParts(b.t).day;
+    if(dayPrev&&d!==dayPrev)g+=`<line x1="${x-cw/2}" x2="${x-cw/2}" y1="4" y2="${H-4}" stroke="var(--line)" stroke-dasharray="3 3"/>`;dayPrev=d;
+    const tip=`${d.slice(5)} ${hhmm(b.t)}　開 ${fp(b.o)} 高 ${fp(b.h)} 低 ${fp(b.l)} 收 ${fp(b.c)}　量 ${Math.round(b.v/1000).toLocaleString()} 張${b.live?"（即時拼出）":""}`;
+    g+=`<g><title>${tip}</title><rect x="${x-cw/2}" y="4" width="${cw}" height="${H-8}" fill="transparent"/><line x1="${x}" x2="${x}" y1="${y(b.h)}" y2="${y(b.l)}" stroke="${col}"/><rect x="${x-Math.max(1,cw*0.32)}" y="${y(Math.max(b.o,b.c))}" width="${Math.max(2,cw*0.64)}" height="${Math.max(1,Math.abs(y(b.o)-y(b.c)))}" rx="1" fill="${col}"/></g>`});
+  const lb=bs[bs.length-1];g+=`<text x="${W-Rm+4}" y="${y(lb.c)+4}" font-size="11" font-weight="700" fill="currentColor">${fp(lb.c)}</text>`;
+  return`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="最近 ${bs.length} 根 15 分 K 與支撐壓力帶" style="width:100%;height:auto;display:block">${g}</svg><p class="note" style="margin:2px 0 0">最近 ${bs.length} 根 15 分 K（虛線為換日），滑過 K 棒可看開高低收與量。</p>`}
+function mtfOpen(c){
+  const K=KL[c],r=K?.res;if(!r)return;const t=r.trend,e=r.entry,z=r.zones;
+  const zl=x=>x?`<b class="num">${fp(x.bot)}～${fp(x.top)}</b>（${esc(x.k)}${x.n>1?`，碰過 ${x.n} 次`:""}）`:"—";
+  const sw=a=>a.length===2?`<span class="num">${fp(a[0].p)} → ${fp(a[1].p)}</span>`:"—";
+  $("mtfBody").innerHTML=`<h2>${esc(c)} ${esc(PX[c]?.name||"")}　多週期順勢</h2>
+  <ol class="mtfsteps">
+   <li><b>4H 定方向</b>　${dirTag(t.dir)}<br>${esc(t.text)}<br><span class="note">最近兩個高點 ${sw(t.hi)}，低點 ${sw(t.lo)}；200 EMA <span class="num">${fp(t.ema200)}</span>，4H 收盤 <span class="num">${fp(t.close)}</span></span></li>
+   <li><b>1H 找位置</b><br>下方支撐帶 ${zl(e.S)}<br>上方壓力帶 ${zl(e.R)}</li>
+   <li><b>15M 卡進場</b>${e.sig?`　<span class="sig ${e.sig>0?"up":"down"}">${e.sig>0?"做多":"偏空"}訊號</span>`:""}<br>${esc(e.text)}<br><span class="note">最後收完的 15 分 K：${e.bar?hhmm(e.bar.t)+"，量是前 20 根平均的 "+(e.volR!=null?e.volR.toFixed(1):"—")+" 倍（≥ 1.5 倍算放大）":"—"}</span>${e.sig?`<br>停損參考 <b class="num">${fp(e.stop)}</b>${e.target!=null?`，下一個${e.sig>0?"壓力":"支撐"} <b class="num">${fp(e.target)}</b>`:""}`:""}</li>
+  </ol>${mtfChart(r)}
+  <p class="note">4H、1H 來自 Yahoo 財經，台股約晚 20 分鐘；15 分 K 在盤中由這個頁面用每 5 秒的即時報價拼出，頁面沒開著的時段用 Yahoo 補上。4H K 線比照 TradingView：每天 9:00～13:00 一根、13:00～13:30 一根。只是規則篩出的訊號，不構成投資建議。</p>`;
+  $("mtfDlg").hidden=false;$("mtfClose").focus()}
+
 // ---------------- 畫面 ----------------
 function nearest(S,px){
   if(!S||px==null)return {s:null,r:null};
@@ -293,6 +415,7 @@ function render(){
   else if(k==="-chg")rows.sort((a,b)=>(a.chg??99)-(b.chg??99));
   else if(k==="vr")rows.sort((a,b)=>(b.vr??-1)-(a.vr??-1));
   else if(k==="sr")rows.sort((a,b)=>a.dist-b.dist);
+  else if(k==="mtf")rows.sort((a,b)=>mtfRank(a.c)-mtfRank(b.c));
   const pins=new Set(L.pin),hitSet=new Set(L.hit);
   let up=0,down=0,unr=0,hasU=false;
   const body=rows.map(({c,q,px,y,chg,vr,nr})=>{
@@ -313,16 +436,18 @@ function render(){
       <td class="n num" data-l="買進／賣出">${fp(q?.bid)} / ${fp(q?.ask)}</td>
       <td class="n lv down" data-l="下方支撐">${lvCell(nr.s,px)}</td>
       <td class="n lv up" data-l="上方壓力">${lvCell(nr.r,px)}</td>
+      ${CFG.mtf?`<td class="mtf" data-l="順勢">${mtfCell(c)}</td>`:""}
       <td class="n" data-l="持股損益">${hc}</td>
       <td data-l="">${pins.has(c)?`<button class="x" data-rm="${esc(c)}" aria-label="從自選股移除 ${esc(c)}" title="從自選股移除">×</button>`:""}</td></tr>`}).join("");
   const empty={pin:"還沒有自選股。用上方「加入自選」或在選股頁按「☆ 釘選」。",hold:"模擬下單裡還沒有持股。",hit:"還沒有選股結果。先開一次條件選股頁，符合條件的股票會自動帶到這裡。",all:"清單是空的。用上方「加入自選」加幾檔股票。"}[tab];
-  $("tbl").innerHTML=`<thead><tr><th>股票</th><th class="n">成交</th><th class="n">漲跌</th><th class="n">漲跌幅</th><th class="n">成交量(張)</th><th class="n">預估量比</th><th class="n">最高／最低</th><th class="n">買進／賣出</th><th class="n">下方支撐</th><th class="n">上方壓力</th><th class="n">持股損益</th><th></th></tr></thead><tbody>`+
-    (body||`<tr><td class="empty" colspan="12">${empty}</td></tr>`)+"</tbody>";
+  $("tbl").innerHTML=`<thead><tr><th>股票</th><th class="n">成交</th><th class="n">漲跌</th><th class="n">漲跌幅</th><th class="n">成交量(張)</th><th class="n">預估量比</th><th class="n">最高／最低</th><th class="n">買進／賣出</th><th class="n">下方支撐</th><th class="n">上方壓力</th>${CFG.mtf?'<th>順勢 4H→1H→15M</th>':""}<th class="n">持股損益</th><th></th></tr></thead><tbody>`+
+    (body||`<tr><td class="empty" colspan="13">${empty}</td></tr>`)+"</tbody>";
   $("kUD").innerHTML=`<span class="up">${up}</span> ／ <span class="down">${down}</span>`;
   $("kU").textContent=hasU?money(unr,true):"—";$("kU").className="num "+(hasU?cls(unr):"");
   const any=Object.values(Q)[0];
   const hitNote=tab==="hit"&&L.hits?`今日選股：${esc(L.hits.label||"")} ${L.hits.date||""} 符合的 ${L.hit.length} 檔（依你在選股頁最後一次的條件）。`:"";
   $("foot").innerHTML=(hitNote?hitNote+"<br>":"")+(any?`報價資料時間：${esc(any.date.replace(/(\d{4})(\d\d)(\d\d)/,"$1-$2-$3"))} ${esc(any.time)}。`:DATE?`尚未取得即時報價，先顯示 ${DATE} 收盤價。`:"")+" 點任一列開個股頁。";
+  $("mtfErr").hidden=!(CFG.mtf&&MTF_ERR==="old");
   renderAlerts()}
 const PREV_RENDER={};
 
@@ -340,11 +465,12 @@ async function tick(){
     if(!DEMO&&!CFG.proxy){$("setup").hidden=false;render();return}
     const qs=DEMO?fakeMis(codes):await fetchMis(codes);
     const info={hold:L.holdMap};
-    for(const q of qs){if(Q[q.code]?.px!=null)PREV[q.code]=Q[q.code].px;Q[q.code]=q;checkAlerts(q,info)}
+    for(const q of qs){if(Q[q.code]?.px!=null)PREV[q.code]=Q[q.code].px;Q[q.code]=q;checkAlerts(q,info);if(window.MTF)liveAdd(q)}
+    saveLive();mtfCalc();
     announce();lastOk=Date.now();$("err").textContent="";
     $("kT").textContent=new Date().toLocaleTimeString("zh-TW",{hour12:false,timeZone:"Asia/Taipei"});
   }catch(e){$("err").textContent="取得報價失敗："+e.message+"。會自動重試；若持續失敗，請檢查「轉接設定」。"}
-  finally{busy=false;render();schedule()}}
+  finally{busy=false;render();schedule();mtfUpdate(codes).then(announce)}}
 function schedule(){clearTimeout(timer);const s=session();
   const ms=document.hidden?60000:(s.open||DEMO)?5000:s.pre?15000:300000;
   timer=setTimeout(tick,ms)}
@@ -357,6 +483,10 @@ $("optSound").checked=!!CFG.sound;$("optSound").onchange=()=>{CFG.sound=$("optSo
 $("optNotify").checked=!!CFG.notify&&window.Notification&&Notification.permission==="granted";
 $("optNotify").onchange=async()=>{if($("optNotify").checked&&window.Notification){const p=await Notification.requestPermission();CFG.notify=p==="granted";$("optNotify").checked=CFG.notify;if(!CFG.notify)$("err").textContent="瀏覽器沒有允許通知，請在網址列左側的網站設定開啟。"}else CFG.notify=false;saveCfg()};
 $("refresh").onclick=()=>tick();
+$("optMtf").checked=!!CFG.mtf;$("optMtf").onchange=()=>{CFG.mtf=$("optMtf").checked;saveCfg();render();tick()};
+$("mtfClose").onclick=()=>{$("mtfDlg").hidden=true};
+$("mtfDlg").onclick=e=>{if(e.target.id==="mtfDlg")$("mtfDlg").hidden=true};
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("mtfDlg").hidden)$("mtfDlg").hidden=true});
 $("cfgBtn").onclick=()=>{$("setup").hidden=!$("setup").hidden;$("proxyIn").value=CFG.proxy||""};
 $("alClear").onclick=()=>{ALERTS=[];try{localStorage.setItem("twscreen-live-alerts","[]")}catch(e){}renderAlerts()};
 function findCode(v){v=(v||"").trim().toUpperCase();if(PX[v])return v;const m=v.match(/^([0-9A-Z]{4,6})/);if(m&&PX[m[1]])return m[1];
@@ -365,7 +495,8 @@ $("addF").onsubmit=e=>{e.preventDefault();const c=findCode($("addIn").value);
   if(!c){$("err").textContent="找不到這檔股票，請輸入代號，例如 2330。";return}
   const p=getPins();if(!p.includes(c)){p.push(c);setPins(p)}$("addIn").value="";$("err").textContent="";
   if(CFG.tab!=="all"&&CFG.tab!=="pin"){CFG.tab="pin";saveCfg()}tick()};
-$("tbl").onclick=e=>{const rm=e.target.closest("[data-rm]");
+$("tbl").onclick=e=>{const mb=e.target.closest("[data-mtf]");if(mb){e.stopPropagation();mtfOpen(mb.dataset.mtf);return}
+  const rm=e.target.closest("[data-rm]");
   if(rm){e.stopPropagation();setPins(getPins().filter(x=>x!==rm.dataset.rm));render();return}
   const tr=e.target.closest("tr[data-code]");if(tr)location.href="./?stock="+encodeURIComponent(tr.dataset.code)};
 $("proxySave").onclick=async()=>{let u=$("proxyIn").value.trim();
