@@ -114,6 +114,23 @@ td.n{text-align:right}th.n{text-align:right}
 .syncdlg p{margin:0 0 16px;font-size:16px}.syncbtns{display:flex;flex-direction:column;gap:8px}
 .syncdlg button{min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);font:inherit;cursor:pointer}
 .syncdlg button:first-child{background:var(--head);color:#fff;border-color:var(--head)}
+.mkwrap{padding:14px max(2vw,14px) 0;border-bottom:1px solid var(--line)}.mkwrap:has(.mk[hidden]){display:none}
+.mk{border:1px solid var(--line);border-radius:10px;padding:10px 12px 6px;margin-bottom:14px;max-width:1600px}
+.mk[hidden]{display:none}
+.mkh{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+.mkh h2{margin:0;font-size:17px}
+.mtabs{display:flex;gap:6px;flex-wrap:wrap}
+.mtabs button{min-height:36px;padding:5px 12px;border-radius:18px;font-size:14px}
+.mtabs button[aria-pressed=true]{background:var(--head);color:#fff;border-color:var(--head)}
+.mkq{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;font-size:14px;color:var(--mute);margin:6px 0 2px}
+.mkq .px{font-size:24px;font-weight:700;color:var(--ink)}.mkq .chg{font-size:16px;font-weight:600}
+.mkh .sp{flex:1}.mkh .tg{min-height:34px;padding:4px 10px;font-size:13px}
+.mk.min .mkbody{display:none}
+.mk .lg{font-size:12px;color:var(--mute);display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:2px}
+.mk .lg i{display:inline-block;width:12px;height:3px;vertical-align:middle;margin-right:4px}
+.mk .fig{position:relative}.mk .fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.mk .ranges{display:flex;gap:4px}.mk .ranges button{min-height:32px;padding:3px 9px;font-size:13px}
+.mk .ranges button[aria-pressed=true]{border-color:var(--acc);color:var(--acc);font-weight:600}
 </style>
 </head>
 <body>
@@ -121,6 +138,20 @@ td.n{text-align:right}th.n{text-align:right}
   <div><h1>台股條件選股</h1><p id="sub">上市＋上櫃</p><p><a href="live.html" style="color:var(--lime)">即時看盤 →</a>　<a href="trade.html" style="color:var(--lime)">模擬下單與損益 →</a></p><div id="syncBox"></div></div>
   <div class="kpi"><div><b class="big" id="k1">0</b><span id="k1l">檔符合條件</span></div><div><b class="big num" id="k2" style="opacity:.75">0</b><span>檔掃描</span></div></div>
 </header>
+<div class="mkwrap">
+    <section class="mk" id="mk" hidden aria-label="大盤 K 線">
+      <div class="mkh"><h2>大盤 K 線</h2><div class="mtabs" id="mkTabs"></div><span class="sp"></span>
+        <div class="ranges" id="mkRng"><button data-n="60">3個月</button><button data-n="120">6個月</button><button data-n="240">1年</button></div>
+        <button class="tg" id="mkTg" aria-expanded="true">收起</button></div>
+      <div class="mkbody">
+        <div class="mkq" id="mkQ"></div>
+        <div class="lg"><span><i style="background:#e0a100"></i>MA5</span><span><i style="background:#2f7bd6"></i>MA20</span><span><i style="background:#9b4dca"></i>MA60</span></div>
+        <div class="fig" id="mkF1" style="height:240px"><svg id="mkG1"></svg></div>
+        <div class="fig" id="mkF2" style="height:70px;margin-top:4px"><svg id="mkG2"></svg></div>
+        <p class="note" id="mkNote" style="margin-top:6px"></p>
+      </div>
+    </section>
+</div>
 <div class="wrap">
   <aside>
     <label class="pl" for="preset">策略</label>
@@ -442,6 +473,76 @@ function drawChart(id,s){
   }
   s.innerHTML=out;
 }
+// ---------------- 大盤 K 線（market.json：每日產生，含加權、櫃買、台指期） ----------------
+{
+const mk=document.getElementById("mk");if(mk){
+const KEYS=[["twse","加權指數"],["tpex","櫃買指數"],["tx","台指期近月"]];
+const MKS="twscreen-mk";let st={k:"twse",n:120,min:false};try{Object.assign(st,JSON.parse(localStorage.getItem(MKS)||"{}"))}catch(e){}
+const saveSt=()=>{try{localStorage.setItem(MKS,JSON.stringify(st))}catch(e){}};
+let M=null,hov=null;
+const demo=()=>{const mkS=(b,vol,seed)=>{let x=b,r=seed;const rnd=()=>(r=(r*9301+49297)%233280)/233280;const o={t:[],o:[],h:[],l:[],c:[],v:[]};const d=new Date("2026-06-01");
+  while(o.t.length<120){d.setDate(d.getDate()+1);if(d.getDay()%6===0)continue;const op=x*(1+(rnd()-.5)*.01),cl=op*(1+(rnd()-.48)*.025);o.t.push(d.toISOString().slice(0,10));o.o.push(+op.toFixed(2));o.c.push(+cl.toFixed(2));
+  o.h.push(+(Math.max(op,cl)*(1+rnd()*.008)).toFixed(2));o.l.push(+(Math.min(op,cl)*(1-rnd()*.008)).toFixed(2));o.v.push(Math.round(vol*(.7+rnd()*.6)));x=cl}return o};
+  return{date:"示範",twse:{name:"加權指數",...mkS(22000,3800,7)},tpex:{name:"櫃買指數",...mkS(250,900,3)},tx:{name:"台指期近月",...mkS(22050,95000,11)}}};
+const unit=k=>k==="tx"?"口":"億元";
+const fmt=(v,n=2)=>v==null?"—":Number(v).toLocaleString("zh-TW",{minimumFractionDigits:n,maximumFractionDigits:n});
+const ma=(c,p)=>c.map((_,i)=>{if(i<p-1)return null;let s=0;for(let j=i-p+1;j<=i;j++){if(c[j]==null)return null;s+=c[j]}return s/p});
+function tabs(){
+  const ks=KEYS.filter(([k])=>M[k]&&M[k].c&&M[k].c.length);if(!ks.length){mk.hidden=true;return false}
+  if(!ks.some(([k])=>k===st.k))st.k=ks[0][0];
+  document.getElementById("mkTabs").innerHTML=ks.map(([k,n])=>`<button data-k="${k}" aria-pressed="${k===st.k}">${esc(M[k].name||n)}</button>`).join("");
+  const len=M[st.k].c.length;
+  document.getElementById("mkRng").innerHTML=[[20,"1個月"],[60,"3個月"],[120,"6個月"],[240,"1年"]].filter(([n])=>n<=len).map(([n,l])=>`<button data-n="${n}" aria-pressed="${Math.min(st.n,len)===n}">${l}</button>`).join("");
+  return true;
+}
+function quote(){
+  const s=M[st.k],n=s.c.length,i=hov==null?n-1:hov,c=s.c[i],p=i>0?s.c[i-1]:null,d=c!=null&&p!=null?c-p:null,cls=d>0?"up":d<0?"down":"";
+  document.getElementById("mkQ").innerHTML=`<span>${esc(s.t[i])}${hov==null?"　收盤":""}</span><span class="px num">${fmt(c)}</span>`+
+   (d==null?"":`<span class="chg num ${cls}">${d>0?"▲":d<0?"▼":""}${fmt(Math.abs(d))}（${d>0?"+":""}${fmt(d/p*100)}%）</span>`)+
+   (s.o[i]!=null?`<span class="num">開 ${fmt(s.o[i])}　高 ${fmt(s.h[i])}　低 ${fmt(s.l[i])}</span>`:"")+
+   `<span class="num">${st.k==="tx"?"成交量":"成交金額"} ${fmt(s.v[i],0)} ${unit(st.k)}</span>`;
+}
+function draw(){
+  const s=M[st.k],N=s.c.length,n=Math.min(st.n,N),a=N-n,sl=x=>x.slice(a);
+  const T=sl(s.t),O=sl(s.o),H=sl(s.h),L=sl(s.l),Cc=sl(s.c),V=sl(s.v),m5=sl(ma(s.c,5)),m20=sl(ma(s.c,20)),m60=sl(ma(s.c,60));
+  const g1=document.getElementById("mkG1"),g2=document.getElementById("mkG2"),W=g1.clientWidth;if(!W)return;
+  const up=col("--up"),dn=col("--down"),mute=col("--mute"),line=col("--line");
+  const padL=4,padR=W<520?48:60,iw=W-padL-padR,bw=iw/n,X=i=>padL+bw*(i+.5),cw=Math.max(1,bw*.65);
+  // 價格
+  let H1=g1.clientHeight,padT=6,padB=18,ih=H1-padT-padB,lo=Infinity,hi=-Infinity;
+  [H,L,Cc,m5,m20,m60].forEach(r=>r.forEach(v=>{if(v!=null){lo=Math.min(lo,v);hi=Math.max(hi,v)}}));
+  if(hi===lo){hi+=1;lo-=1}const pd=(hi-lo)*.04;lo-=pd;hi+=pd;
+  const Y=v=>padT+ih*(1-(v-lo)/(hi-lo));let o="";
+  [0,1,2,3].forEach(k=>{const v=lo+(hi-lo)*(k+.5)/4;o+=`<line x1="${padL}" x2="${padL+iw}" y1="${Y(v)}" y2="${Y(v)}" stroke="${line}"/><text x="${W-padR+4}" y="${Y(v)+4}" font-size="11" fill="${mute}">${v>=1000?Math.round(v).toLocaleString():v.toFixed(1)}</text>`});
+  const ohlc=O.some(v=>v!=null);
+  if(ohlc){for(let i=0;i<n;i++){const c=Cc[i];if(c==null)continue;const oo=O[i]??c,h=H[i]??Math.max(oo,c),l=L[i]??Math.min(oo,c),cl=c>=oo?up:dn;
+    o+=`<line x1="${X(i)}" x2="${X(i)}" y1="${Y(h)}" y2="${Y(l)}" stroke="${cl}"/><rect x="${X(i)-cw/2}" y="${Math.min(Y(oo),Y(c))}" width="${cw}" height="${Math.max(1,Math.abs(Y(oo)-Y(c)))}" fill="${cl}"/>`}}
+  const path=(arr,c,w=1.3)=>{let d="",pen=false;arr.forEach((v,i)=>{if(v==null){pen=false;return}d+=(pen?"L":"M")+X(i).toFixed(1)+","+Y(v).toFixed(1);pen=true});return d?`<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}"/>`:""};
+  if(!ohlc)o+=path(Cc,col("--ink"),1.8);
+  o+=path(m5,"#e0a100")+path(m20,"#2f7bd6")+path(m60,"#9b4dca");
+  const step=Math.ceil(n/(W<520?3:6));for(let i=0;i<n;i+=step)o+=`<text x="${X(i)}" y="${H1-4}" font-size="11" fill="${mute}" text-anchor="${i===0?"start":"middle"}">${T[i].slice(5)}</text>`;
+  const hi_=hov==null?null:hov-a;
+  if(hi_!=null&&hi_>=0)o+=`<line x1="${X(hi_)}" x2="${X(hi_)}" y1="${padT}" y2="${padT+ih}" stroke="${mute}" stroke-dasharray="3 3"/>`;
+  g1.innerHTML=o;
+  // 量
+  const H2=g2.clientHeight,vmax=Math.max(...V.filter(v=>v!=null),1),Y2=v=>2+(H2-4)*(1-v/vmax);let o2=`<text x="${W-padR+4}" y="12" font-size="11" fill="${mute}">${vmax>=1e4?(vmax/1e4).toFixed(1)+"萬":Math.round(vmax).toLocaleString()}</text>`;
+  for(let i=0;i<n;i++){const v=V[i];if(v==null)continue;const cl=Cc[i]>=(O[i]??(i?Cc[i-1]:Cc[i]))?up:dn;o2+=`<rect x="${X(i)-cw/2}" y="${Y2(v)}" width="${cw}" height="${H2-2-Y2(v)}" fill="${cl}" opacity="${hi_===i?1:.7}"/>`}
+  g2.innerHTML=o2;
+  quote();
+  document.getElementById("mkNote").textContent=`最近 ${n} 個交易日，${T[0]} 至 ${T[n-1]}。${ohlc?"紅 K 為收盤高於開盤；":""}下方柱狀為${st.k==="tx"?"成交口數":"成交金額（億元）"}。滑過或點圖可看單日數字。`;
+  mk._geo={a,n,padL,bw};
+}
+function pick(e){const g=mk._geo;if(!g)return;const r=e.currentTarget.getBoundingClientRect(),i=Math.floor((e.clientX-r.left-g.padL)/g.bw);hov=i>=0&&i<g.n?g.a+i:null;draw()}
+["mkG1","mkG2"].forEach(id=>{const s=document.getElementById(id);s.addEventListener("pointermove",pick);s.addEventListener("pointerdown",pick);s.addEventListener("pointerleave",()=>{hov=null;draw()})});
+document.getElementById("mkTabs").addEventListener("click",e=>{const b=e.target.closest("[data-k]");if(!b)return;st.k=b.dataset.k;hov=null;saveSt();tabs();draw()});
+document.getElementById("mkRng").addEventListener("click",e=>{const b=e.target.closest("[data-n]");if(!b)return;st.n=+b.dataset.n;hov=null;saveSt();tabs();draw()});
+const tg=document.getElementById("mkTg");
+const setMin=()=>{mk.classList.toggle("min",st.min);tg.textContent=st.min?"展開":"收起";tg.setAttribute("aria-expanded",String(!st.min))};
+tg.onclick=()=>{st.min=!st.min;saveSt();setMin();if(!st.min)draw()};
+const start=j=>{M=j;if(!tabs())return;mk.hidden=false;setMin();new ResizeObserver(()=>{if(!st.min)draw()}).observe(document.getElementById("mkG1"));draw()};
+if(new URLSearchParams(location.search).has("demo"))start(demo());
+else fetch("market.json",{cache:"no-cache"}).then(x=>{if(!x.ok)throw 0;return x.json()}).then(start).catch(()=>{});
+}}
 window.__ready=true;renderPins();
 window.__twOnRemote=onRemoteIdx;
 {const c=new URLSearchParams(location.search).get("stock");if(c)openStock(c,false)}
