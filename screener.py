@@ -828,7 +828,7 @@ def main():
         # 大盤指數（加權、櫃買、台指期近月）每日收盤與量 → docs/market.json
         from market_index import write_market_json
         write_market_json(site_dir, DATA_DIR, http_get, SESSION, last_date.date())
-        for f in ("trade.html", "live.html", "sync.js", "firebase-config.js"):
+        for f in ("trade.html", "live.html", "mtf.js", "sync.js", "firebase-config.js"):
             shutil.copy(os.path.join(BASE_DIR, f), os.path.join(site_dir, f))
         oldest = hist["date"].min()
         for folder in (DAILY_DIR, CHIPS_DIR):
