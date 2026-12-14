@@ -6,10 +6,13 @@
  * 只轉接報價這一個網址、只接受股票代號格式的參數，不會被拿去當成任意網址的轉接站。
  *
  * 用法：GET https://<你的 worker>.workers.dev/?ex_ch=tse_2330.tw|otc_6488.tw
+ *   大盤指數：tse_t00.tw（加權指數）、otc_o00.tw（櫃買指數）
  * 盤中 K 線（多週期順勢訊號用）：GET https://<你的 worker>.workers.dev/?kline=2330.TW&interval=15m&range=5d
+ *   大盤盤中走勢：kline=^TWII（加權）或 ^TWOII（櫃買），interval=5m&range=1d
  *   代為向 Yahoo 財經讀取 15 分、60 分 K 線（同樣只接受股票代號格式與固定的週期、範圍）。
  * 部署步驟見 README「即時看盤」一節。
  */
+const INDEXES = ["tse_t00.tw", "otc_o00.tw"]; // 加權指數、櫃買指數
 const ALLOW_ORIGIN = "*"; // 想只讓自己的網站使用，可改成 "https://<你的帳號>.github.io"
 
 export default {
@@ -30,7 +33,7 @@ export default {
     if (params.has("kline")) return kline(params, cors, json);
     const ex = params.get("ex_ch") || "";
     const parts = ex.split("|").filter(Boolean);
-    if (!parts.length || parts.length > 100 || !parts.every(p => /^(tse|otc)_[0-9A-Z]{4,6}\.tw$/.test(p))) {
+    if (!parts.length || parts.length > 100 || !parts.every(p => /^(tse|otc)_[0-9A-Z]{4,6}\.tw$/.test(p) || INDEXES.includes(p))) {
       return json({ error: "ex_ch 格式不正確，例如 tse_2330.tw|otc_6488.tw" }, 400);
     }
     const api = "https://mis.twse.com.tw/stock/api/getStockInfo.jsp?json=1&delay=0&_=" + Date.now() +
@@ -58,11 +61,11 @@ export default {
 // 盤中 K 線：轉接 Yahoo 財經的 chart API，只回傳時間與開高低收量
 async function kline(params, cors, json) {
   const sym = params.get("kline") || "", interval = params.get("interval") || "", range = params.get("range") || "";
-  if (!/^[0-9A-Z]{4,6}\.(TW|TWO)$/.test(sym) || !["15m", "60m"].includes(interval) ||
+  if (!(/^[0-9A-Z]{4,6}\.(TW|TWO)$/.test(sym) || ["^TWII", "^TWOII"].includes(sym)) || !["5m", "15m", "60m"].includes(interval) ||
       !["1d", "5d", "1mo", "3mo", "6mo", "1y"].includes(range)) {
     return json({ error: "kline 參數不正確，例如 kline=2330.TW&interval=15m&range=5d" }, 400);
   }
-  const api = `https://query1.finance.yahoo.com/v8/finance/chart/${sym}?interval=${interval}&range=${range}&includePrePost=false`;
+  const api = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(sym)}?interval=${interval}&range=${range}&includePrePost=false`;
   try {
     const r = await fetch(api, {
       headers: { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Safari/537.36" },
@@ -73,7 +76,7 @@ async function kline(params, cors, json) {
     if (!r.ok || !res) return json({ error: "Yahoo 回應 " + r.status }, 502);
     const q = (res.indicators && res.indicators.quote && res.indicators.quote[0]) || {};
     return new Response(JSON.stringify({
-      symbol: sym, interval, asof: (res.meta && res.meta.regularMarketTime) || null, t: res.timestamp || [],
+      symbol: sym, interval, prev: (res.meta && (res.meta.previousClose ?? res.meta.chartPreviousClose)) || null, asof: (res.meta && res.meta.regularMarketTime) || null, t: res.timestamp || [],
       o: q.open || [], h: q.high || [], l: q.low || [], c: q.close || [], v: q.volume || [],
     }), { headers: { ...cors, "Content-Type": "application/json; charset=utf-8", "Cache-Control": "max-age=30" } });
   } catch (e) {

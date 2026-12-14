@@ -94,6 +94,10 @@ td.mtf{white-space:normal;min-width:15em;max-width:22em}
 .d4.up{border-color:var(--up);color:var(--up)}.d4.down{border-color:var(--down);color:var(--down)}
 .sig{display:inline-block;font-size:12px;padding:0 6px;border-radius:4px;color:#fff;font-weight:700}
 .sig.up{background:var(--up)}.sig.down{background:var(--down)}
+.idx{padding:12px 16px}.idxgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px 28px}
+.ix{position:relative}.ixh{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;margin-bottom:4px}.ixh b{font-size:15px}
+.ixv{font-size:22px;font-weight:700}.ix .hov[hidden]{display:none}
+.ix .tip{position:absolute;top:34px;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:2px 8px;font-size:13px;pointer-events:none;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.12)}
 .mtfdlg{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-start;justify-content:center;z-index:40;padding:24px 12px;overflow:auto}
 .mtfdlg[hidden]{display:none}
 .mtfdlg>div{background:var(--bg);color:var(--ink);border-radius:12px;padding:18px 20px;width:min(720px,100%);box-shadow:0 10px 40px rgba(0,0,0,.3);position:relative}
@@ -126,6 +130,8 @@ td.mtf{white-space:normal;min-width:15em;max-width:22em}
     <p class="note" id="proxyMsg" role="status"></p>
   </div>
 
+  <section class="card idx" id="idxCard" hidden aria-label="大盤盤中走勢"><div class="idxgrid"><div class="ix" id="ix_t00"></div><div class="ix" id="ix_o00"></div></div><p class="note err" id="idxNote" hidden></p></section>
+
   <div class="bar">
     <div class="seg" role="group" aria-label="清單" id="tabs">
       <button data-t="all" class="on">全部</button><button data-t="pin">自選股</button><button data-t="hold">持股</button><button data-t="hit">今日選股</button>
@@ -146,7 +152,7 @@ td.mtf{white-space:normal;min-width:15em;max-width:22em}
 
   <div class="scroll"><table class="stack" id="tbl"></table></div>
   <p class="note" id="foot"></p>
-  <p class="note">盤中（週一至週五 9:00～13:30）每 5 秒更新，資料來自臺灣證券交易所基本市況報導，可能比券商軟體慢數秒。「預估量比」＝ 目前成交量依已開盤時間推估全天量，再除以前 20 日均量。支撐壓力為前一交易日收盤後計算。「順勢」欄依三步驟判斷：4H 高低點同步墊高且站上 200 EMA＝偏多（同步走低且在下方＝偏空，其餘＝盤整）；1H 前高前低畫成支撐壓力帶；15 分 K 收完時，順著 4H 方向回踩支撐出現反轉 K 或突破壓力，且量 ≥ 前 20 根平均 1.5 倍，就跳出進場提醒。點該欄可看細節。僅供研究參考，不構成投資建議。</p>
+  <p class="note">盤中（週一至週五 9:00～13:30）每 5 秒更新，上方為加權、櫃買指數今日走勢（開著頁面時每 5 秒記一點，之前的時段用 Yahoo 5 分 K 補，約晚 20 分鐘），資料來自臺灣證券交易所基本市況報導，可能比券商軟體慢數秒。「預估量比」＝ 目前成交量依已開盤時間推估全天量，再除以前 20 日均量。支撐壓力為前一交易日收盤後計算。「順勢」欄依三步驟判斷：4H 高低點同步墊高且站上 200 EMA＝偏多（同步走低且在下方＝偏空，其餘＝盤整）；1H 前高前低畫成支撐壓力帶；15 分 K 收完時，順著 4H 方向回踩支撐出現反轉 K 或突破壓力，且量 ≥ 前 20 根平均 1.5 倍，就跳出進場提醒。點該欄可看細節。僅供研究參考，不構成投資建議。</p>
 </main>
 <div class="mtfdlg" id="mtfDlg" hidden role="dialog" aria-modal="true" aria-label="多週期順勢詳情"><div><button class="x" id="mtfClose" aria-label="關閉">×</button><div id="mtfBody"></div></div></div>
 <script src="mtf.js"></script>
@@ -263,8 +269,10 @@ function checkAlerts(q,info){
   if(q.w&&px<=q.w)fire(day,c+":ld",c,`${nm} 跌停 ${fp(px)}`,"down");
   const S=SER[c];
   if(S){
-    for(const [lv,st,why] of S.r.slice(0,2))if(prev!=null&&prev<=lv&&px>lv)fire(day,c+":r"+lv,c,`${nm} 突破壓力 ${fp(lv)}（${why}）`,"up");
-    for(const [lv,st,why] of S.s.slice(0,2))if(prev!=null&&prev>=lv&&px<lv)fire(day,c+":s"+lv,c,`${nm} 跌破支撐 ${fp(lv)}（${why}）`,"down");
+    // 頁面打開後的第一筆報價是拿昨收比，所以開頁前就已突破（跌破）的，會在開頁時才跳出；文字註明，避免誤會成剛剛才突破
+    const late=lv=>PREV[c]!=null?"":q.o&&(lv<q.y?q.o<lv:q.o>lv)?"。開盤就已跳空"+(lv<q.y?"跌破":"突破")+"，開頁時才偵測到":"。開頁前就已"+(px>lv?"突破":"跌破")+"，開頁時才偵測到";
+    for(const [lv,st,why] of S.r.slice(0,2))if(prev!=null&&prev<=lv&&px>lv)fire(day,c+":r"+lv,c,`${nm} 突破壓力 ${fp(lv)}（${why}）${late(lv)}`,"up");
+    for(const [lv,st,why] of S.s.slice(0,2))if(prev!=null&&prev>=lv&&px<lv)fire(day,c+":s"+lv,c,`${nm} 跌破支撐 ${fp(lv)}（${why}）${late(lv)}`,"down");
     const s=session();
     if(S.avg20&&s.open&&s.frac>=0.1&&q.v/s.frac>=2*S.avg20)fire(day,c+":vol",c,`${nm} 爆量：預估量為 20 日均量的 ${(q.v/s.frac/S.avg20).toFixed(1)} 倍`,"up");
   }
@@ -396,6 +404,87 @@ function mtfOpen(c){
   <p class="note">4H、1H 來自 Yahoo 財經，台股約晚 20 分鐘；15 分 K 在盤中由這個頁面用每 5 秒的即時報價拼出，頁面沒開著的時段用 Yahoo 補上。4H K 線比照 TradingView：每天 9:00～13:00 一根、13:00～13:30 一根。只是規則篩出的訊號，不構成投資建議。</p>`;
   $("mtfDlg").hidden=false;$("mtfClose").focus()}
 
+// ---------------- 大盤盤中走勢（加權、櫃買；即時值來自證交所，盤中每 5 秒記一點，沒開頁面的時段用 Yahoo 5 分 K 補） ----------------
+const IDX_DEF=[{k:"t00",ex:"tse_t00.tw",y:"^TWII",name:"加權指數"},{k:"o00",ex:"otc_o00.tw",y:"^TWOII",name:"櫃買指數"}];
+const IDX_KEY="twscreen-live-idx";
+let IDX={d:"",t00:{pts:[]},o00:{pts:[]}},IDXQ={},IDXY={},IDX_OLD=false,idxYAt=0;
+try{IDX=JSON.parse(localStorage.getItem(IDX_KEY)||"null")||IDX}catch(e){}
+const T0=9*60,T1=13*60+30; // 9:00～13:30（台北時間，分鐘）
+const fi=x=>x==null?"—":x.toLocaleString("zh-TW",{minimumFractionDigits:2,maximumFractionDigits:2});
+async function fetchIdx(){
+  let qs;
+  if(DEMO)qs=fakeIdx();
+  else{
+    const base=CFG.proxy.replace(/\/+$/,"");
+    const r=await fetch(base+(base.includes("?")?"&":"/?")+"ex_ch="+encodeURIComponent(IDX_DEF.map(d=>d.ex).join("|")),{cache:"no-store"});
+    const j=await r.json().catch(()=>({}));
+    if(!r.ok||j.error){if(/ex_ch/.test(j.error||""))IDX_OLD=true;return}
+    IDX_OLD=false;qs=(j.msgArray||[]).map(parseMis)}
+  for(const q of qs){const k=q.code;if(!IDX_DEF.some(d=>d.k===k))continue;IDXQ[k]=q;
+    const t=misSec(q);if(t==null||q.px==null)continue;
+    if(IDX.d!==q.date)IDX={d:q.date,t00:{pts:[]},o00:{pts:[]}};
+    const mi=MTF.tpeParts(t).min,P=IDX[k].pts;
+    if(mi>=T0&&mi<=T1&&(!P.length||t>P[P.length-1][0]))P.push([t,q.px])}
+  try{localStorage.setItem(IDX_KEY,JSON.stringify(IDX))}catch(e){}
+  // Yahoo 補點：開頁就抓一次，之後每 5 分鐘一次
+  if(!DEMO&&Date.now()-idxYAt>300000){idxYAt=Date.now();
+    await Promise.all(IDX_DEF.map(async d=>{try{const j=await getKl0(d.y,"5m","1d");IDXY[d.k]=j}catch(e){}}))}}
+async function getKl0(sym,interval,range){const base=CFG.proxy.replace(/\/+$/,"");
+  const r=await fetch(base+(base.includes("?")?"&":"/?")+`kline=${encodeURIComponent(sym)}&interval=${interval}&range=${range}`,{cache:"no-store"});
+  const j=await r.json().catch(()=>({}));if(!r.ok||!j.t)throw new Error(j.error||r.status);return j}
+function fakeIdx(){const s=session(),now=nowSec(),day=s.t.date.replace(/-/g,"");
+  return IDX_DEF.map((d,i)=>{const y=i?290:37000,P=IDX[d.k]?.pts||[];
+    let px=P.length&&IDX.d===day?P[P.length-1][1]:y;
+    if(!P.length||IDX.d!==day){ // 示範：從 9:00 補一段走勢
+      if(IDX.d!==day)IDX={d:day,t00:{pts:[]},o00:{pts:[]}};
+      const start=now-(s.t.min-T0)*60;let v=y;for(let t=start;t<now;t+=60){v*=1+(Math.random()-0.47)*0.0012;IDX[d.k].pts.push([t,Math.round(v*100)/100])}px=v}
+    px=Math.round(px*(1+(Math.random()-0.48)*0.0006)*100)/100;
+    return {code:d.k,name:d.name,px,est:false,y,o:y,h:Math.max(px,y),l:Math.min(px,y),v:0,
+      time:new Date().toLocaleTimeString("zh-TW",{hour12:false,timeZone:"Asia/Taipei"}),date:day}})}
+function idxPts(k){ // Yahoo 的 5 分 K 收盤（同一天、比第一個即時點早的）＋即時點
+  const live=IDX[k]?.pts||[],Y=IDXY[k],out=[];
+  if(Y&&Y.t){for(let i=0;i<Y.t.length;i++){const t=Y.t[i]+300,c=Y.c[i];
+    if(c==null||Y.t[i]%300)continue;const p=MTF.tpeParts(t);
+    if(IDX.d&&p.day.replace(/-/g,"")!==IDX.d)continue;if(live.length&&t>=live[0][0])break;if(p.min>T1)continue;out.push([t,c])}}
+  return out.concat(live)}
+const IDXP={};
+function idxSvg(k,prev){
+  const P=idxPts(k);IDXP[k]={P,prev};
+  const W=600,H=150,L=16,R=62,Tm=10,B=22;
+  if(!P.length)return`<div class="empty" style="padding:30px 0">開盤後會畫出走勢</div>`;
+  const vals=P.map(p=>p[1]).concat(prev?[prev]:[]);let lo=Math.min(...vals),hi=Math.max(...vals);const pad=(hi-lo)*0.08||hi*0.002;lo-=pad;hi+=pad;
+  const day0=P[0][0]-MTF.tpeParts(P[0][0]).min*60;
+  const x=t=>L+((t-day0)/60-T0)/(T1-T0)*(W-L-R),y=v=>Tm+(hi-v)/(hi-lo)*(H-Tm-B);
+  const last=P[P.length-1],col=prev&&last[1]<prev?"var(--down)":"var(--up)";
+  let g="";
+  for(const m of [9,10,11,12,13]){const xx=x(day0+m*3600);g+=`<line x1="${xx}" x2="${xx}" y1="${Tm}" y2="${H-B}" stroke="var(--line)"/><text x="${xx}" y="${H-6}" font-size="11" text-anchor="${m===9?"start":"middle"}" fill="var(--mute)">${m}:00</text>`}
+  if(prev)g+=`<line x1="${L}" x2="${W-R}" y1="${y(prev)}" y2="${y(prev)}" stroke="var(--mute)" stroke-dasharray="4 3"/><text x="${W-R+4}" y="${y(prev)+4}" font-size="11" fill="var(--mute)">平盤</text>`;
+  g+=`<path d="${P.map((p,i)=>(i?"L":"M")+x(p[0]).toFixed(1)+" "+y(p[1]).toFixed(1)).join("")}" fill="none" stroke="${col}" stroke-width="2" stroke-linejoin="round"/>`;
+  g+=`<circle cx="${x(last[0])}" cy="${y(last[1])}" r="4" fill="${col}" stroke="var(--bg)" stroke-width="2"/><text x="${W-R+4}" y="${Math.min(H-B,Math.max(Tm+8,y(last[1])+4))+(prev&&Math.abs(y(last[1])-y(prev))<12?(last[1]>=prev?-10:10):0)}" font-size="11" font-weight="700" fill="currentColor">${fi(last[1])}</text>`;
+  g+=`<g class="hov" hidden><line y1="${Tm}" y2="${H-B}" stroke="var(--mute)"/><circle r="4" fill="${col}"/></g><rect class="hit" data-ix="${k}" x="${L}" y="0" width="${W-L-R}" height="${H}" fill="transparent"/>`;
+  IDXP[k].geo={W,x,y,day0,L,R};
+  return`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${k==="t00"?"加權指數":"櫃買指數"}今日盤中走勢" style="width:100%;height:auto;display:block">${g}</svg><div class="tip" hidden></div>`}
+function renderIdx(){
+  const has=IDX_DEF.some(d=>IDXQ[d.k]||(IDX[d.k]?.pts||[]).length);
+  $("idxCard").hidden=!has&&!IDX_OLD;
+  $("idxNote").innerHTML=IDX_OLD?'大盤走勢需要更新報價轉接程式：到 Cloudflare 的 Worker 按 <b>Edit code</b>，換成最新的 <a href="https://github.com/hank9717203/tw-stock-screener/blob/main/worker/mis-proxy.js" target="_blank" rel="noopener">worker/mis-proxy.js</a> 再按 <b>Deploy</b>。':"";
+  $("idxNote").hidden=!IDX_OLD;
+  for(const d of IDX_DEF){const q=IDXQ[d.k],P=IDX[d.k]?.pts||[],px=q?.px??(P.length?P[P.length-1][1]:null),prev=q?.y??IDXY[d.k]?.prev??null;
+    const chg=px!=null&&prev?px-prev:null,c=cls(chg);
+    $("ix_"+d.k).innerHTML=`<div class="ixh"><b>${d.name}</b><span class="num ixv ${c}">${fi(px)}</span><span class="num ${c}">${chg!=null?(chg>0?"▲":chg<0?"▼":"")+Math.abs(chg).toFixed(2)+"　"+pc(chg/prev*100):""}</span>${q?`<span class="note num">高 ${fi(q.h)}　低 ${fi(q.l)}</span>`:""}</div>${idxSvg(d.k,prev)}`}}
+document.addEventListener("pointermove",e=>{
+  const h=e.target.closest?.(".hit");
+  document.querySelectorAll(".ix .hov").forEach(g=>{if(!h||!g.closest(".ix").contains(h))g.setAttribute("hidden","")});
+  document.querySelectorAll(".ix .tip").forEach(t=>{if(!h||!t.closest(".ix").contains(t))t.hidden=true});
+  if(!h)return;const k=h.dataset.ix,D=IDXP[k];if(!D||!D.geo)return;
+  const svg=h.ownerSVGElement,b=svg.getBoundingClientRect(),G=D.geo,sx=(e.clientX-b.left)/b.width*G.W;
+  let best=D.P[0];for(const p of D.P)if(Math.abs(G.x(p[0])-sx)<Math.abs(G.x(best[0])-sx))best=p;
+  const g=svg.querySelector(".hov"),X=G.x(best[0]),Y=G.y(best[1]);g.removeAttribute("hidden");
+  g.querySelector("line").setAttribute("x1",X);g.querySelector("line").setAttribute("x2",X);g.querySelector("circle").setAttribute("cx",X);g.querySelector("circle").setAttribute("cy",Y);
+  const tip=svg.parentNode.querySelector(".tip"),chg=D.prev?best[1]-D.prev:null;
+  tip.innerHTML=`<span class="num">${hhmm(best[0])}</span>　<b class="num">${fi(best[1])}</b>${chg!=null?`　<span class="num ${cls(chg)}">${chg>0?"+":""}${chg.toFixed(2)}</span>`:""}`;
+  tip.hidden=false;const px=X/G.W*b.width;tip.style.left=Math.min(Math.max(0,px-60),b.width-140)+"px"});
+
 // ---------------- 畫面 ----------------
 function nearest(S,px){
   if(!S||px==null)return {s:null,r:null};
@@ -448,7 +537,7 @@ function render(){
   const hitNote=tab==="hit"&&L.hits?`今日選股：${esc(L.hits.label||"")} ${L.hits.date||""} 符合的 ${L.hit.length} 檔（依你在選股頁最後一次的條件）。`:"";
   $("foot").innerHTML=(hitNote?hitNote+"<br>":"")+(any?`報價資料時間：${esc(any.date.replace(/(\d{4})(\d\d)(\d\d)/,"$1-$2-$3"))} ${esc(any.time)}。`:DATE?`尚未取得即時報價，先顯示 ${DATE} 收盤價。`:"")+" 點任一列開個股頁。";
   $("mtfErr").hidden=!(CFG.mtf&&MTF_ERR==="old");
-  renderAlerts()}
+  renderIdx();renderAlerts()}
 const PREV_RENDER={};
 
 // ---------------- 更新循環 ----------------
@@ -461,9 +550,10 @@ async function tick(){
   const L=lists(),codes=L.all.filter(c=>/^[0-9A-Z]{4,6}$/.test(c));
   await Promise.all(codes.map(series));
   try{
-    if(!codes.length){render();return}
+    if(!codes.length&&!DEMO&&CFG.proxy){await fetchIdx().catch(()=>{});render();return}
+    if(!codes.length&&!DEMO){render();return}
     if(!DEMO&&!CFG.proxy){$("setup").hidden=false;render();return}
-    const qs=DEMO?fakeMis(codes):await fetchMis(codes);
+    const [qs]=await Promise.all([DEMO?fakeMis(codes):fetchMis(codes),fetchIdx().catch(()=>{})]);
     const info={hold:L.holdMap};
     for(const q of qs){if(Q[q.code]?.px!=null)PREV[q.code]=Q[q.code].px;Q[q.code]=q;checkAlerts(q,info);if(window.MTF)liveAdd(q)}
     saveLive();mtfCalc();
