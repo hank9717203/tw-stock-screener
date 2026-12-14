@@ -1,0 +1,53 @@
+name: 盤前資料
+
+on:
+  schedule:
+    # 台灣時間（GitHub 排程可能延遲，所以多排幾次）
+    - cron: "40 7 * * 1-5"    # 15:40 收盤後：大盤、法人、期交所選擇權／期貨
+    - cron: "10 10 * * 1-5"   # 18:10 備援
+    - cron: "35 22 * * 0-4"   # 隔天 06:35：加上夜盤、美股
+    - cron: "15 23 * * 0-4"   # 隔天 07:15 備援
+  workflow_dispatch:
+  pull_request:
+    paths: ["premarket*.py", ".github/workflows/premarket.yml"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: premarket
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install "pandas>=2.2,<3" requests
+      - name: 抓盤前資料
+        env:
+          TZ: Asia/Taipei
+        run: python premarket.py
+      - name: 產生規則版分析
+        env:
+          TZ: Asia/Taipei
+        run: python premarket_report.py --rule --print
+      - name: 顯示結果（測試用）
+        if: github.event_name == 'pull_request'
+        run: cat data/premarket/latest.json
+      - name: 存回 main
+        if: github.event_name != 'pull_request'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/premarket
+          git commit -m "盤前資料 $(TZ=Asia/Taipei date '+%Y-%m-%d %H:%M')" || exit 0
+          for i in 1 2 3 4; do
+            git pull --rebase -X theirs origin main && git push && exit 0
+            sleep $((i * 10))
+          done
+          exit 1

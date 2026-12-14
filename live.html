@@ -104,6 +104,20 @@ td.mtf{white-space:normal;min-width:15em;max-width:22em}
 .mtfdlg h2{font-size:18px;margin:0 36px 10px 0}
 .mtfsteps{padding-left:20px;margin:0 0 12px}.mtfsteps li{margin:0 0 10px}
 #mtfClose{position:absolute;top:10px;right:10px;font-size:22px}
+/* 盤前分析 */
+.pm{padding:0;overflow:hidden}
+.pm>summary{list-style:none;cursor:pointer;padding:12px 16px;display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline}
+.pm>summary::-webkit-details-marker{display:none}
+.pm>summary::before{content:"▸";color:var(--mute);transition:transform .15s}.pm[open]>summary::before{transform:rotate(90deg)}
+.pm>summary b{font-size:17px}.pm .hl{font-weight:500}.pm .meta{color:var(--mute);font-size:13px;margin-left:auto}
+.bias{display:inline-block;padding:1px 8px;border-radius:5px;font-size:13px;font-weight:700;color:#fff;background:var(--mute)}
+.bias.up{background:var(--up)}.bias.down{background:var(--down)}
+.pmbody{padding:0 16px 14px;border-top:1px solid var(--line)}
+.pmbody h3{font-size:15px;margin:14px 0 4px;color:var(--acc)}
+.pmbody p{margin:4px 0;max-width:78em}
+.pmlv{display:flex;flex-wrap:wrap;gap:6px 22px;margin:10px 0 0;font-size:14px}.pmlv b{font-size:17px}
+.pmt{margin-top:14px}.pmt table{font-size:13px}@media(min-width:701px){.pmt th,.pmt td{padding:5px 8px}}
+.pmt caption{text-align:left;font-weight:700;padding:4px 0;font-size:14px}
 </style>
 </head>
 <body>
@@ -129,6 +143,8 @@ td.mtf{white-space:normal;min-width:15em;max-width:22em}
     <div class="row"><input id="proxyIn" placeholder="https://tw-quote.xxxx.workers.dev" aria-label="轉接網址" autocomplete="off"><button class="sm pri" id="proxySave">儲存並測試</button><a class="sm" href="?demo=1" style="align-self:center">先看示範（假資料）</a></div>
     <p class="note" id="proxyMsg" role="status"></p>
   </div>
+
+  <details class="card pm" id="pmCard" hidden open><summary><b>盤前分析</b><span class="bias" id="pmBias"></span><span class="hl" id="pmHead"></span><span class="meta" id="pmMeta"></span></summary><div class="pmbody" id="pmBody"></div></details>
 
   <section class="card idx" id="idxCard" hidden aria-label="大盤盤中走勢"><div class="idxgrid"><div class="ix" id="ix_t00"></div><div class="ix" id="ix_o00"></div></div><p class="note err" id="idxNote" hidden></p></section>
 
@@ -611,6 +627,46 @@ $("proxySave").onclick=async()=>{let u=$("proxyIn").value.trim();
   catch(e){$("proxyMsg").textContent="測試失敗："+e.message+"。請確認網址、以及 Worker 的程式已貼上並 Deploy。"}};
 window.__twOnRemote=()=>{loadCfg();render()};
 window.addEventListener("storage",e=>{if(["twscreen-pins","twscreen-trade-v1","twscreen-hits"].includes(e.key))tick()});
+
+// ---------------- 盤前分析（每個交易日清晨產生，存在 GitHub：data/premarket/report.json；Claude 撰寫的版本在 premarket-ai 分支） ----------------
+const PM_KEY="twscreen-live-pm";
+function pmRepo(){const m=location.hostname.match(/^([\w-]+)\.github\.io$/),seg=location.pathname.split("/").filter(Boolean)[0];
+  return m&&seg?`${m[1]}/${seg}`:"hank9717203/tw-stock-screener"}
+async function loadPremarket(){
+  const raw=`https://raw.githubusercontent.com/${pmRepo()}/`,bust="?t="+Math.floor(Date.now()/300000);
+  const urls=["data/premarket/report.json",raw+"premarket-ai/report.json"+bust,raw+"main/data/premarket/report.json"+bust];
+  const got=(await Promise.all(urls.map(u=>fetch(u,{cache:"no-cache"}).then(r=>r.ok?r.json():null).catch(()=>null)))).filter(j=>j&&j.sections);
+  if(!got.length)return;
+  const key=j=>(j.for_trading_day||"")+(j.session_date||"")+(j.by==="claude"?"1":"0");
+  got.sort((a,b)=>key(b).localeCompare(key(a)));
+  const R=got[0],T=R.tables||{};
+  const card=$("pmCard");card.hidden=false;
+  const st=localStorage.getItem(PM_KEY);if(st)card.open=st==="1";
+  card.ontoggle=()=>{try{localStorage.setItem(PM_KEY,card.open?"1":"0")}catch(e){}};
+  $("pmBias").textContent=R.bias||"";$("pmBias").className="bias "+(R.bias==="偏多"?"up":R.bias==="偏空"?"down":"");
+  $("pmHead").textContent=R.headline||"";
+  const today=tpe().date;
+  $("pmMeta").textContent=`${R.for_trading_day||""} 盤前・資料日 ${R.session_date||"—"}・${R.by==="claude"?"Claude 撰寫":"程式自動產生"}`+(R.for_trading_day&&R.for_trading_day<today?"（不是今天的，可能還沒更新）":"");
+  const n=(x,d=0,s)=>x==null?"—":(s&&x>0?"+":"")+Number(x).toLocaleString("zh-TW",{minimumFractionDigits:d,maximumFractionDigits:d});
+  const c=x=>x>0?"up":x<0?"down":"";
+  let h=(R.sections||[]).map(s=>`<h3>${esc(s.h)}</h3>`+(s.p||[]).map(p=>`<p>${esc(p)}</p>`).join("")).join("");
+  const L=R.levels||{};
+  if(L.support||L.resistance)h+=`<div class="pmlv">${L.support?`<span>加權支撐 <b class="num down">${n(L.support)}</b></span>`:""}${L.resistance?`<span>加權壓力 <b class="num up">${n(L.resistance)}</b></span>`:""}</div>`;
+  const WHO=[["foreign","外資"],["trust","投信"],["dealer","自營商"]];
+  if(T.opt){const rows=[];
+    for(const [cp,cpn] of [["call","買權"],["put","賣權"]])for(const [w,wn] of WHO){const r=(T.opt[cp]||{})[w];if(!r)continue;
+      rows.push(`<tr><td data-l="">${cpn}・${wn}</td><td class="n" data-l="交易 買方">${n(r.buy_lots)} 口<br>${n(r.buy_amt_yi,2)} 億</td><td class="n" data-l="交易 賣方">${n(r.sell_lots)} 口<br>${n(r.sell_amt_yi,2)} 億</td><td class="n ${c(r.net_amt_yi)}" data-l="交易 淨額">${n(r.net_lots,0,1)} 口<br>${n(r.net_amt_yi,2,1)} 億</td><td class="n" data-l="未平倉 買方">${n(r.oi_buy_lots)} 口<br>${n(r.oi_buy_amt_yi,2)} 億</td><td class="n" data-l="未平倉 賣方">${n(r.oi_sell_lots)} 口<br>${n(r.oi_sell_amt_yi,2)} 億</td><td class="n ${c(r.oi_net_amt_yi)}" data-l="未平倉 淨額">${n(r.oi_net_lots,0,1)} 口<br>${n(r.oi_net_amt_yi,2,1)} 億</td><td class="n ${c(r.oi_net_amt_yi_chg)}" data-l="淨額較前日">${r.oi_net_lots_chg!=null?n(r.oi_net_lots_chg,0,1)+" 口<br>":""}${r.oi_net_amt_yi_chg!=null?n(r.oi_net_amt_yi_chg,2,1)+" 億":"—"}</td></tr>`)}
+    if(rows.length)h+=`<div class="pmt scroll"><table class="stack"><caption>臺指選擇權 買賣權分計・三大法人（${esc(T.opt_date||"")}，金額：億元）</caption><thead><tr><th></th><th class="n">交易 買方</th><th class="n">交易 賣方</th><th class="n">交易 淨額</th><th class="n">未平倉 買方</th><th class="n">未平倉 賣方</th><th class="n">未平倉 淨額</th><th class="n">淨額較前日</th></tr></thead><tbody>${rows.join("")}</tbody></table></div>`}
+  const F=T.fut||{};const frows=[];
+  for(const k of ["TXF","MXF"]){const f=F[k];if(!f)continue;for(const [w,wn] of WHO){const r=(f.latest||{})[w];if(!r)continue;
+    frows.push(`<tr><td data-l="">${esc(f.name)}・${wn}</td><td class="n ${c(r.net_lots)}" data-l="交易淨額">${n(r.net_lots,0,1)} 口</td><td class="n" data-l="未平倉 多方">${n(r.oi_long_lots)} 口</td><td class="n" data-l="未平倉 空方">${n(r.oi_short_lots)} 口</td><td class="n ${c(r.oi_net_lots)}" data-l="未平倉淨額">${n(r.oi_net_lots,0,1)} 口<br>${n(r.oi_net_amt_yi,1,1)} 億</td><td class="n ${c(r.oi_net_lots_chg)}" data-l="較前日">${n(r.oi_net_lots_chg,0,1)} 口</td></tr>`)}}
+  if(frows.length)h+=`<div class="pmt scroll"><table class="stack"><caption>台指期三大法人未平倉</caption><thead><tr><th></th><th class="n">交易淨額</th><th class="n">未平倉 多方</th><th class="n">未平倉 空方</th><th class="n">未平倉淨額</th><th class="n">較前日</th></tr></thead><tbody>${frows.join("")}</tbody></table></div>`;
+  if(T.pcr)h+=`<p class="note">Put/Call 未平倉比 ${n(T.pcr.oi_ratio_pct,2)}%、成交量比 ${n(T.pcr.vol_ratio_pct,2)}%${T.pcr.date?`（${esc(T.pcr.date)}）`:""}</p>`;
+  if(R.missing&&R.missing.length)h+=`<p class="note">這次沒抓到：${esc(R.missing.join("、"))}</p>`;
+  h+=`<p class="note">${esc(R.disclaimer||"")}</p>`;
+  $("pmBody").innerHTML=h;
+}
+loadPremarket();
 
 // ---------------- 開始 ----------------
 fetch("prices.json").then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{
