@@ -1,0 +1,382 @@
+# -*- coding: utf-8 -*-
+"""
+把 data/premarket/latest.json 寫成盤前分析，輸出 data/premarket/report.json（即時看盤頁上方顯示）
+==========================================================================================
+* 用法：python premarket_report.py [--print] [--rule]
+        python premarket_report.py --merge 規則版report.json claude.json 輸出.json（每天早上由 Claude 撰寫後合併）
+* 有設定 ANTHROPIC_API_KEY（GitHub → Settings → Secrets → Actions）就用 Claude 以資深分析師口吻撰寫
+* 沒有金鑰或 Claude 失敗，就用下面的規則自動產生（免費）
+report.json：{"date", "session_date", "generated_at", "by": "claude"|"rule", "bias", "headline",
+              "sections": [{"h": 標題, "p": [段落...]}], "levels": {...}, "disclaimer"}
+"""
+import datetime as dt
+import json
+import os
+import sys
+
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+P_DIR = os.path.join(BASE_DIR, "data", "premarket")
+DISCLAIMER = "以上為公開資料整理與個人觀點，僅供參考，不構成投資建議；進出場請自行判斷並控制風險。"
+
+
+def f(x, nd=0, sign=False):
+    """數字格式：千分位、小數位、正號"""
+    if x is None:
+        return "—"
+    s = f"{x:,.{nd}f}"
+    return ("+" + s) if sign and x > 0 else s
+
+
+def bs(x, unit="億"):
+    """買超／賣超文字"""
+    if x is None:
+        return "—"
+    return f"買超 {f(abs(x), 2)} {unit}" if x >= 0 else f"賣超 {f(abs(x), 2)} {unit}"
+
+
+def g(d, *ks):
+    for k in ks:
+        if d is None:
+            return None
+        d = d.get(k) if isinstance(d, dict) else None
+    return d
+
+
+# ----------------------------------------------------------------------------
+# 規則版
+# ----------------------------------------------------------------------------
+def rule_report(D):
+    score = 0
+    notes = []  # (分數, 原因) 用在結論
+    sec = []
+
+    # 1. 大盤與量能 ---------------------------------------------------------
+    tw, ot = g(D, "market", "twse"), g(D, "market", "tpex")
+    p = []
+    if tw:
+        c, ma5, ma20 = tw["close"], tw.get("ma5"), tw.get("ma20")
+        line = (f"加權指數收 {f(c, 2)} 點，{'上漲' if (tw.get('change') or 0) >= 0 else '下跌'} "
+                f"{f(abs(tw.get('change') or 0), 2)} 點（{f(tw.get('change_pct'), 2, True)}%）")
+        if tw.get("value_yi"):
+            line += f"，成交金額 {f(tw['value_yi'], 0)} 億元"
+            if tw.get("value_avg5_yi"):
+                r = tw["value_yi"] / tw["value_avg5_yi"]
+                line += (f"，較前 5 日均量{'放大' if r >= 1 else '萎縮'} {abs(r - 1) * 100:.0f}%")
+        p.append(line + "。")
+        pos = []
+        if ma5:
+            pos.append(f"5 日均線 {f(ma5, 0)}（{'站上' if c >= ma5 else '跌破'}）")
+            score += 1 if c >= ma5 else -1
+        if ma20:
+            pos.append(f"20 日均線 {f(ma20, 0)}（{'站上' if c >= ma20 else '跌破'}）")
+            score += 1 if c >= ma20 else -1
+            notes.append((1 if c >= ma20 else -1, "指數在月線之上" if c >= ma20 else "指數跌破月線"))
+        if pos:
+            p.append("技術面：" + "、".join(pos) + f"；近 20 日區間 {f(tw.get('low20'), 0)}～{f(tw.get('high20'), 0)}。")
+        chg = tw.get("change") or 0
+        vr = (tw["value_yi"] / tw["value_avg5_yi"]) if tw.get("value_yi") and tw.get("value_avg5_yi") else 1
+        if chg > 0 and vr >= 1.1:
+            p.append("價漲量增，買盤追價意願明確，屬健康的攻擊型態。")
+        elif chg > 0 and vr < 0.9:
+            p.append("價漲量縮，上漲靠惜售而非追價，續航力需要量能確認。")
+        elif chg < 0 and vr >= 1.1:
+            p.append("價跌量增，代表有籌碼在高檔出脫，短線要提防賣壓延續。")
+        elif chg < 0 and vr < 0.9:
+            p.append("價跌量縮，屬於量縮整理，賣壓並不沉重。")
+    if ot:
+        p.append(f"櫃買指數收 {f(ot['close'], 2)} 點（{f(ot.get('change_pct'), 2, True)}%），"
+                 f"成交 {f(ot.get('value_yi'), 0)} 億元；"
+                 + ("中小型股表現強於大盤，市場風險胃納偏高。" if tw and (ot.get("change_pct") or 0) > (tw.get("change_pct") or 0)
+                    else "中小型股相對弱於大盤，資金集中在權值股。"))
+    if p:
+        sec.append({"h": "一、大盤與成交量", "p": p})
+
+    # 2. 三大法人現貨 -------------------------------------------------------
+    ins = D.get("insti")
+    if ins:
+        rows = {r["name"]: r for r in ins["rows"]}
+        def find(*keys):
+            for n, r in rows.items():
+                if all(k in n for k in keys):
+                    return r
+            return None
+        fx = find("外資及陸資") or find("外資")
+        tr = find("投信")
+        dl_self, dl_hedge = find("自營商", "自行"), find("自營商", "避險")
+        tot = find("合計")
+        dl = None
+        if dl_self or dl_hedge:
+            dl = round((g(dl_self, "net_yi") or 0) + (g(dl_hedge, "net_yi") or 0), 2)
+        p = [f"{ins['date']} 三大法人合計{bs(g(tot, 'net_yi'))}：外資{bs(g(fx, 'net_yi'))}、"
+             f"投信{bs(g(tr, 'net_yi'))}、自營商{bs(dl)}。"]
+        fxn = g(fx, "net_yi") or 0
+        if abs(fxn) >= 100:
+            p.append(f"外資單日{'大買' if fxn > 0 else '大賣'}超過百億，是左右指數方向的主力，" +
+                     ("回補力道可望延續。" if fxn > 0 else "提款壓力不容忽視。"))
+        elif fxn:
+            p.append("外資買賣超規模不大，屬於調節性質，方向感有限。")
+        trn = g(tr, "net_yi") or 0
+        if trn > 10:
+            p.append("投信持續加碼，內資作帳/布局動能有利中小型與題材股。")
+        elif trn < -10:
+            p.append("投信調節，留意投信重押的中小型股短線壓力。")
+        score += 1 if fxn > 30 else (-1 if fxn < -30 else 0)
+        if abs(fxn) > 30:
+            notes.append((1 if fxn > 0 else -1, "外資現貨買超" if fxn > 0 else "外資現貨賣超"))
+        sec.append({"h": "二、三大法人買賣超（上市）", "p": p})
+
+    # 3. 期貨未平倉 ---------------------------------------------------------
+    tx = g(D, "fut", "TXF")
+    if tx:
+        fo = g(tx, "latest", "foreign") or {}
+        p = []
+        n, c = fo.get("oi_net_lots"), fo.get("oi_net_lots_chg")
+        if n is not None:
+            p.append(f"外資台指期未平倉淨{'多單' if n >= 0 else '空單'} {f(abs(n))} 口"
+                     + (f"，較前一日{'增加多單/減少空單' if c > 0 else '增加空單/減少多單'} {f(abs(c))} 口" if c else "")
+                     + f"（未平倉契約金額淨額 {f(fo.get('oi_net_amt_yi'), 1, True)} 億元）。")
+            if n < -30000:
+                p.append("外資期貨空單部位偏重，現貨部位的避險需求高，指數上檔容易遇到壓力。")
+            elif n > 10000:
+                p.append("外資期貨站在多方，對後市看法偏正向。")
+            if c:
+                score += 1 if c > 1500 else (-1 if c < -1500 else 0)
+                if abs(c) > 1500:
+                    notes.append((1 if c > 0 else -1, "外資期貨偏多加碼" if c > 0 else "外資期貨空單加碼"))
+        for who in ("trust", "dealer"):
+            r = g(tx, "latest", who)
+            if r and r.get("oi_net_lots") is not None:
+                p.append(f"{'投信' if who == 'trust' else '自營商'}未平倉淨額 {f(r['oi_net_lots'], 0, True)} 口"
+                         + (f"（{f(r.get('oi_net_lots_chg'), 0, True)}）" if r.get("oi_net_lots_chg") else "") + "。")
+        if p:
+            sec.append({"h": "三、台指期三大法人未平倉", "p": p})
+
+    # 4. 選擇權 -------------------------------------------------------------
+    op = D.get("opt")
+    if op:
+        L = op["latest"]
+        p = [f"{op['date']} 臺指選擇權（契約金額單位：億元；三大法人完整數字見下方表格）："]
+        for cp, cpn in (("call", "買權"), ("put", "賣權")):
+            for who in ("foreign",):
+                r = g(L, cp, who)
+                if not r:
+                    continue
+                p.append(f"{['外資', '投信', '自營商'][['foreign', 'trust', 'dealer'].index(who)]}{cpn}："
+                         f"交易 買 {f(r.get('buy_lots'))} 口／{f(r.get('buy_amt_yi'), 2)} 億、"
+                         f"賣 {f(r.get('sell_lots'))} 口／{f(r.get('sell_amt_yi'), 2)} 億，"
+                         f"淨額 {f(r.get('net_lots'), 0, True)} 口／{f(r.get('net_amt_yi'), 2, True)} 億；"
+                         f"未平倉 買 {f(r.get('oi_buy_lots'))} 口／{f(r.get('oi_buy_amt_yi'), 2)} 億、"
+                         f"賣 {f(r.get('oi_sell_lots'))} 口／{f(r.get('oi_sell_amt_yi'), 2)} 億，"
+                         f"淨額 {f(r.get('oi_net_lots'), 0, True)} 口／{f(r.get('oi_net_amt_yi'), 2, True)} 億"
+                         + (f"（較前日 {f(r.get('oi_net_amt_yi_chg'), 2, True)} 億）" if r.get("oi_net_amt_yi_chg") is not None else "")
+                         + "。")
+        fc, fp = g(L, "call", "foreign"), g(L, "put", "foreign")
+        ca, pa = g(fc, "oi_net_amt_yi"), g(fp, "oi_net_amt_yi")
+        if ca is not None and pa is not None:
+            if ca > 0 and pa < 0:
+                view, s = "外資買權淨買方、賣權淨賣方，選擇權部位呈現「偏多」結構", 1
+            elif ca < 0 and pa > 0:
+                view, s = "外資買權淨賣方、賣權淨買方，選擇權部位呈現「偏空」結構", -1
+            elif ca > 0 and pa > 0:
+                view, s = "外資買權、賣權都是淨買方，押注波動放大（方向未定）", 0
+            else:
+                view, s = "外資買權、賣權都是淨賣方，預期區間盤整、波動收斂", 0
+            cc, pc = g(fc, "oi_net_amt_yi_chg"), g(fp, "oi_net_amt_yi_chg")
+            if cc is not None and pc is not None:
+                d = cc - pc
+                view += f"；與前日相比，買權淨額 {f(cc, 2, True)} 億、賣權淨額 {f(pc, 2, True)} 億，" + \
+                        ("部位往多方調整。" if d > 0.3 else ("部位往空方調整。" if d < -0.3 else "部位變化不大。"))
+                s += 1 if d > 0.3 else (-1 if d < -0.3 else 0)
+            else:
+                view += "。"
+            score += max(-2, min(2, s))
+            if s:
+                notes.append((1 if s > 0 else -1, "外資選擇權部位偏多" if s > 0 else "外資選擇權部位偏空"))
+            p.append("解讀：" + view)
+        sec.append({"h": "四、期交所選擇權買賣權分計（三大法人）", "p": p})
+
+    pcr = g(D, "pcr", "latest")
+    if pcr:
+        r = pcr.get("oi_ratio_pct")
+        txt = (f"Put/Call 未平倉比 {f(r, 2)}%、成交量比 {f(pcr.get('vol_ratio_pct'), 2)}%。")
+        if r is not None:
+            txt += ("賣權未平倉明顯多於買權，代表賣方（多為法人）願意在下方提供支撐，籌碼結構偏多。" if r >= 120 else
+                    "買權未平倉偏多，上方壓力相對沉重，籌碼結構偏保守。" if r <= 90 else
+                    "比值落在中性區間，多空籌碼大致均衡。")
+        sec[-1]["p"].append(txt) if sec and sec[-1]["h"].startswith("四") else sec.append({"h": "四、選擇權籌碼", "p": [txt]})
+
+    # 5. 夜盤與美股 ---------------------------------------------------------
+    p = []
+    night, day = g(D, "tx", "night"), g(D, "tx", "day")
+    if night and day and night["date"] > day["date"]:
+        d = night["close"] - day["close"]
+        p.append(f"台指期夜盤收 {f(night['close'])}，較日盤收盤 {f(day['close'])} {f(d, 0, True)} 點"
+                 f"（{d / day['close'] * 100:+.2f}%），" +
+                 ("預告今天開高。" if d > 30 else "預告今天開低。" if d < -30 else "開盤預期平穩。"))
+        pct = d / day["close"] * 100
+        score += 1 if pct > 0.3 else (-1 if pct < -0.3 else 0)
+        if abs(pct) > 0.3:
+            notes.append((1 if pct > 0 else -1, "夜盤上漲" if pct > 0 else "夜盤下跌"))
+    us = {x["symbol"]: x for x in (D.get("us") or [])}
+    if us:
+        parts = [f"{x['name']} {f(x['close'], 2)}（{f(x['change_pct'], 2, True)}%）" for x in us.values()]
+        p.append("隔夜國際市場：" + "、".join(parts) + "。")
+        for sym, th in (("^SOX", 1.0), ("TSM", 1.0)):
+            x = us.get(sym)
+            if x:
+                score += 1 if x["change_pct"] > th else (-1 if x["change_pct"] < -th else 0)
+                if abs(x["change_pct"]) > th:
+                    notes.append((1 if x["change_pct"] > 0 else -1, f"{x['name']}{'走強' if x['change_pct'] > 0 else '走弱'}"))
+    if p:
+        sec.append({"h": "五、夜盤與隔夜美股", "p": p})
+
+    # 6. 結論 --------------------------------------------------------------
+    bias = "偏多" if score >= 3 else "偏空" if score <= -3 else "區間震盪"
+    pros = [n for s, n in notes if s > 0]
+    cons = [n for s, n in notes if s < 0]
+    levels = {}
+    p = []
+    if tw:
+        sup = sorted(x for x in (tw.get("ma5"), tw.get("ma20"), tw.get("low20")) if x and x < tw["close"])
+        res = sorted(x for x in (tw.get("ma5"), tw.get("ma20"), tw.get("high20")) if x and x > tw["close"])
+        if sup:
+            levels["support"] = round(sup[-1])
+        if res:
+            levels["resistance"] = round(res[0])
+    p.append(f"綜合評分 {score:+d}，今日盤勢看法：{bias}。"
+             + (f"有利因素：{'、'.join(pros)}。" if pros else "")
+             + (f"不利因素：{'、'.join(cons)}。" if cons else ""))
+    if levels:
+        p.append("加權指數觀察："
+                 + (f"下檔支撐 {f(levels['support'])}" if "support" in levels else "")
+                 + ("；" if len(levels) == 2 else "")
+                 + (f"上檔壓力 {f(levels['resistance'])}" if "resistance" in levels else "") + "。")
+    p.append({"偏多": "策略上逢回偏多操作，優先關注法人同步買超、量價配合的強勢股；跌破支撐則降低持股。",
+              "偏空": "策略上保守為宜，反彈減碼、不追高，持股控制在可承受範圍；站回壓力之上再重新評估。",
+              "區間震盪": "多空訊號分歧，宜區間操作：靠近支撐分批布局、接近壓力適度獲利了結，避免重押單一方向。"}[bias])
+    sec.append({"h": "六、今日展望與操作策略", "p": p})
+
+    head = f"盤勢{bias}"
+    if tw:
+        head = (f"加權 {f(tw['close'], 0)}（{f(tw.get('change_pct'), 2, True)}%），"
+                f"外資{bs(g(D, 'insti') and next((r['net_yi'] for r in D['insti']['rows'] if '外資及陸資' in r['name']), None))}，"
+                f"今日看法：{bias}")
+    return {"bias": bias, "score": score, "headline": head, "sections": sec, "levels": levels}
+
+
+# ----------------------------------------------------------------------------
+# Claude 版（有 ANTHROPIC_API_KEY 才用）
+# ----------------------------------------------------------------------------
+SYSTEM = """你是一位在華爾街有二十年經驗的資深台股策略分析師，每天開盤前為一般投資人撰寫盤前分析。
+用繁體中文、專業但白話的口吻（看得懂的程度：剛入門的投資人）。只根據提供的數據，不要捏造任何數字或新聞。
+內容必須涵蓋：
+1. 大盤（加權、櫃買）收盤、漲跌與成交量（和前 5 日均量比較），以及均線位置
+2. 證交所三大法人買賣超（外資、投信、自營商）與意義
+3. 台指期三大法人未平倉（特別是外資淨空/淨多與增減）
+4. 期交所選擇權買賣權分計三大法人：交易口數與契約金額、未平倉口數與契約金額（買權、賣權分開），並解讀外資部位是偏多、偏空或押波動；搭配 Put/Call ratio
+5. 夜盤與隔夜美股（有資料才寫）
+6. 今日展望：多空看法（偏多/區間震盪/偏空擇一）、加權指數支撐與壓力、操作策略
+數字請保留原單位（億元、口、點）。每段 2～5 句，避免空話。"""
+
+SCHEMA = {
+    "type": "object",
+    "properties": {
+        "bias": {"type": "string", "enum": ["偏多", "區間震盪", "偏空"]},
+        "headline": {"type": "string", "description": "一句話重點，40 字以內"},
+        "sections": {"type": "array", "items": {
+            "type": "object",
+            "properties": {"h": {"type": "string"}, "p": {"type": "array", "items": {"type": "string"}}},
+            "required": ["h", "p"], "additionalProperties": False}},
+        "support": {"type": "number"},
+        "resistance": {"type": "number"},
+    },
+    "required": ["bias", "headline", "sections", "support", "resistance"],
+    "additionalProperties": False,
+}
+
+
+def claude_report(D, rule):
+    import anthropic
+    client = anthropic.Anthropic()
+    data = {k: D.get(k) for k in ("calendar", "market", "insti", "opt", "fut", "pcr", "tx", "us")}
+    msg = ("以下是最新的公開市場數據（JSON）。另附程式依規則算出的參考評分，你可以不同意。\n\n"
+           f"<data>\n{json.dumps(data, ensure_ascii=False)}\n</data>\n\n"
+           f"<rule_based>\n{json.dumps({'bias': rule['bias'], 'score': rule['score'], 'levels': rule['levels']}, ensure_ascii=False)}\n</rule_based>\n\n"
+           "請撰寫今天的盤前分析。")
+    resp = client.beta.messages.create(
+        model=os.environ.get("CLAUDE_MODEL", "claude-opus-5-5"),
+        max_tokens=16000,
+        betas=["server-side-fallback-2026-07-01"],
+        fallbacks="default",
+        output_config={"effort": "medium", "format": {"type": "json_schema", "schema": SCHEMA}},
+        system=SYSTEM,
+        messages=[{"role": "user", "content": msg}],
+    )
+    if resp.stop_reason == "refusal":
+        raise RuntimeError("Claude 拒絕回應")
+    text = next(b.text for b in resp.content if b.type == "text")
+    js = json.loads(text)
+    print("  Claude 用量：", resp.usage.input_tokens, "/", resp.usage.output_tokens, "tokens")
+    return {"bias": js["bias"], "score": rule["score"], "headline": js["headline"], "sections": js["sections"],
+            "levels": {"support": round(js["support"]), "resistance": round(js["resistance"])}}
+
+
+def merge(rule_path, claude_path, out_path):
+    """把 Claude 寫的 {bias, headline, sections, support, resistance} 合併進規則版 report.json（保留表格與日期）"""
+    with open(rule_path, encoding="utf-8") as fh:
+        base = json.load(fh)
+    with open(claude_path, encoding="utf-8") as fh:
+        c = json.load(fh)
+    assert c.get("bias") in ("偏多", "區間震盪", "偏空"), "bias 必須是 偏多／區間震盪／偏空"
+    assert c.get("sections") and all(s.get("h") and s.get("p") for s in c["sections"]), "sections 格式錯誤"
+    base.update(bias=c["bias"], headline=c["headline"], sections=c["sections"], by="claude",
+                generated_at=dt.datetime.now().strftime("%Y-%m-%d %H:%M"))
+    if c.get("support") or c.get("resistance"):
+        base["levels"] = {k: round(c[k]) for k in ("support", "resistance") if c.get(k)}
+    with open(out_path, "w", encoding="utf-8") as fh:
+        json.dump(base, fh, ensure_ascii=False, indent=1)
+    print("輸出", out_path, "：", base["headline"])
+
+
+def main():
+    if len(sys.argv) >= 5 and sys.argv[1] == "--merge":
+        return merge(sys.argv[2], sys.argv[3], sys.argv[4])
+    with open(os.path.join(P_DIR, "latest.json"), encoding="utf-8") as fh:
+        D = json.load(fh)
+    rule = rule_report(D)
+    rep, by = rule, "rule"
+    if os.environ.get("ANTHROPIC_API_KEY") and "--rule" not in sys.argv:
+        try:
+            rep, by = claude_report(D, rule), "claude"
+        except Exception as e:  # noqa
+            print("  Claude 撰寫失敗，改用規則版：", e)
+    cal = D.get("calendar") or {}
+    out = {
+        "date": cal.get("today"),
+        "for_trading_day": cal.get("today") if cal.get("today_is_trading_day") else cal.get("next_trading_day"),
+        "session_date": D.get("session_date"),
+        "generated_at": dt.datetime.now().strftime("%Y-%m-%d %H:%M"),
+        "data_generated_at": D.get("generated_at"),
+        "by": by,
+        **rep,
+        "missing": list((D.get("errors") or {}).keys()),
+        "tables": {
+            "opt_date": g(D, "opt", "date"), "opt": g(D, "opt", "latest"),
+            "fut": {k: {"name": v.get("name"), "date": v.get("date"), "latest": v.get("latest")}
+                    for k, v in (D.get("fut") or {}).items()},
+            "pcr": g(D, "pcr", "latest"),
+        },
+        "disclaimer": DISCLAIMER,
+    }
+    with open(os.path.join(P_DIR, "report.json"), "w", encoding="utf-8") as fh:
+        json.dump(out, fh, ensure_ascii=False, indent=1)
+    print(f"輸出 data/premarket/report.json（{by}）：{out['headline']}")
+    if "--print" in sys.argv:
+        for s in out["sections"]:
+            print("\n" + s["h"])
+            for x in s["p"]:
+                print("  " + x)
+
+
+if __name__ == "__main__":
+    main()

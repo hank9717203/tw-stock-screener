@@ -26,6 +26,16 @@
 
 網頁上也有「籌碼」條件可自由勾選：三大法人近 5 日買超、今日法人買超、外資 5 日買超、投信連買、融資減少。
 
+## 盤前分析（即時看盤頁上方）
+每個交易日清晨，即時看盤頁最上方會出現「盤前分析」：
+
+1. GitHub Actions（`.github/workflows/premarket.yml`）在 15:40 收盤後、隔天 06:35 各跑一次 [`premarket.py`](premarket.py)，抓：加權／櫃買指數收盤與成交金額、證交所三大法人買賣超、期交所「選擇權買賣權分計」臺指選擇權三大法人（交易口數與契約金額、未平倉口數與契約金額）、台指期三大法人未平倉、Put/Call ratio、台指期夜盤、隔夜美股，存在 `data/premarket/latest.json`
+2. [`premarket_report.py`](premarket_report.py) 依規則寫一份分析存成 `data/premarket/report.json`（備援版）
+3. 週一到週五 07:50 由 Claude 讀這些數據，以資深分析師口吻撰寫，存到 `premarket-ai` 分支的 `report.json`
+4. 看盤頁會比較兩份，顯示最新的那份（同一天優先 Claude 版），並附三大法人選擇權、期貨未平倉表格；可按標題收合
+
+休市日（證交所休市日期表）不會產生新分析。內容僅供參考，不構成投資建議。
+
 ## 回測
 ```
 python backtest.py
