@@ -173,7 +173,7 @@ def fetch_holidays(year):
                 continue  # 封關日、開紅盤日照常交易
             closed[d] = re.sub(r"<[^>]+>", "", cells[0] if not parse_date(cells[0]) else cells[1])[:30]
     if not closed:
-        raise RuntimeError("休市日期表沒有資料")
+        raise RuntimeError("休市日期表沒有資料：" + json.dumps(js, ensure_ascii=False)[:400])
     return closed
 
 
@@ -294,12 +294,33 @@ def insti_section(today):
 # ----------------------------------------------------------------------------
 # 期交所
 # ----------------------------------------------------------------------------
+def _visible(raw):
+    t = raw.decode("utf-8", errors="replace")
+    t = re.sub(r"(?is)<(script|style)[^>]*>.*?</\1>", " ", t)
+    t = re.sub(r"<[^>]+>", " ", t)
+    return re.sub(r"\s+", " ", t).strip()
+
+
 def taifex_csv(path, extra, start, end):
-    data = {"queryStartDate": start.strftime("%Y/%m/%d"), "queryEndDate": end.strftime("%Y/%m/%d"), **extra}
-    r = http_post("https://www.taifex.com.tw/cht/3/" + path, data)
-    head, rows = read_csv(r.content)
-    time.sleep(1.5)
-    return head, rows
+    """期交所下載 CSV；參數名稱不同版本不一樣，依序嘗試"""
+    s, e = start.strftime("%Y/%m/%d"), end.strftime("%Y/%m/%d")
+    tries = [{"queryStartDate": s, "queryEndDate": e, **extra},
+             {"firstDate": s, "lastDate": e, "queryStartDate": s, "queryEndDate": e, **extra}]
+    if "commodityId" in extra:
+        c = extra["commodityId"]
+        tries += [{"queryStartDate": s, "queryEndDate": e, "commodity_id": c},
+                  {"queryStartDate": s, "queryEndDate": e, "commodityId": c, "commodity_id": c, "down_type": "1"},
+                  {"queryStartDate": s, "queryEndDate": e}]
+    last = None
+    for data in tries:
+        r = http_post("https://www.taifex.com.tw/cht/3/" + path, data)
+        time.sleep(1.5)
+        try:
+            return read_csv(r.content)
+        except RuntimeError:
+            last = f"參數 {list(data)} 回傳：" + _visible(r.content)[:400]
+            log("  " + last)
+    raise RuntimeError("期交所沒有回傳 CSV；" + (last or ""))
 
 
 def opt_section(today):
@@ -466,7 +487,7 @@ def us_section():
             pts = [(t, c) for t, c in zip(ts, cl) if c is not None]
             (t1, c1), (_, c0) = pts[-1], pts[-2]
             out.append({"symbol": sym, "name": name,
-                        "date": dt.datetime.utcfromtimestamp(t1).date().isoformat(),
+                        "date": dt.datetime.fromtimestamp(t1, dt.timezone.utc).date().isoformat(),
                         "close": round(c1, 2), "change": round(c1 - c0, 2),
                         "change_pct": round((c1 / c0 - 1) * 100, 2)})
         except Exception as e:  # noqa
