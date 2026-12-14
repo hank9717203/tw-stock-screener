@@ -117,6 +117,12 @@ td.mtf{white-space:normal;min-width:15em;max-width:22em}
 .pmbody p{margin:4px 0;max-width:78em}
 .pmlv{display:flex;flex-wrap:wrap;gap:6px 22px;margin:10px 0 0;font-size:14px}.pmlv b{font-size:17px}
 .pmt{margin-top:14px}.pmt table{font-size:13px}@media(min-width:701px){.pmt th,.pmt td{padding:5px 8px}}
+.pmopt{margin:12px 0 4px;padding:12px 14px;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
+.pmopt h3{margin:0 0 8px}
+.pmsig{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:8px 16px;margin:10px 0 4px}
+.pmsig div{font-size:14px;line-height:1.5}.pmsig b{font-size:15px}
+.pmopt table td.cp{font-weight:700}.pmopt tr.sep td{border-top:2px solid var(--line)}
+.pmfull summary{cursor:pointer;color:var(--acc);font-size:14px;margin-top:12px}
 .pmt caption{text-align:left;font-weight:700;padding:4px 0;font-size:14px}
 </style>
 </head>
@@ -649,14 +655,29 @@ async function loadPremarket(){
   $("pmMeta").textContent=`${R.for_trading_day||""} 盤前・資料日 ${R.session_date||"—"}・${R.by==="claude"?"Claude 撰寫":"程式自動產生"}`+(R.for_trading_day&&R.for_trading_day<today?"（不是今天的，可能還沒更新）":"");
   const n=(x,d=0,s)=>x==null?"—":(s&&x>0?"+":"")+Number(x).toLocaleString("zh-TW",{minimumFractionDigits:d,maximumFractionDigits:d});
   const c=x=>x>0?"up":x<0?"down":"";
-  let h=(R.sections||[]).map(s=>`<h3>${esc(s.h)}</h3>`+(s.p||[]).map(p=>`<p>${esc(p)}</p>`).join("")).join("");
+  let h="";
+  // 選擇權方向：交易買賣差額、未平倉買賣差額（買權／賣權 × 三大法人），金額單位千元（同期交所網站）
+  const SG=T.opt_signal,WN={foreign:"外資",dealer:"自營商",trust:"投信"};
+  if(SG){const k=x=>n(x,0,1);
+    const rows=[];
+    for(const [cp,cpn] of [["call","買權"],["put","賣權"]])for(const w of ["dealer","trust","foreign"]){const x=SG[w];if(!x)continue;const r=x[cp];
+      rows.push(`<tr${w==="dealer"&&cp==="put"?' class="sep"':""}><td class="cp" data-l="">${cpn}・${WN[w]}</td><td class="n ${c(r.net_lots)}" data-l="交易差額 口數">${k(r.net_lots)}</td><td class="n ${c(r.net_amt_k)}" data-l="交易差額 金額">${k(r.net_amt_k)}</td><td class="n ${c(r.oi_net_lots)}" data-l="未平倉差額 口數"><b>${k(r.oi_net_lots)}</b></td><td class="n ${c(r.oi_net_amt_k)}" data-l="未平倉差額 金額"><b>${k(r.oi_net_amt_k)}</b></td><td class="n ${c(r.oi_net_lots_chg)}" data-l="較前日 口數">${r.oi_net_lots_chg!=null?k(r.oi_net_lots_chg):"—"}</td><td class="n ${c(r.oi_net_amt_k_chg)}" data-l="較前日 金額">${r.oi_net_amt_k_chg!=null?k(r.oi_net_amt_k_chg):"—"}</td></tr>`)}
+    const sig=["foreign","dealer","trust"].filter(w=>SG[w]).map(w=>{const x=SG[w];const b=x.direction==="偏多"?"up":x.direction==="偏空"?"down":"";
+      return `<div><b>${WN[w]}</b> <span class="bias ${b}">${esc(x.direction)}</span><br>多空力道 <b class="num ${c(x.oi_force_k)}">${k(x.oi_force_k)}</b>${x.oi_force_chg_k!=null?`（較前日 <span class="num ${c(x.oi_force_chg_k)}">${k(x.oi_force_chg_k)}</span>）`:""}<br>${esc(x.shape)}${x.converge?`<br>淨部位 ${n(x.gross_lots_prev)} → ${n(x.gross_lots)} 口，<b>${esc(x.converge)}</b>`:""}${w==="trust"?'<br><span class="note">投信多為掩護性買權 ETF 固定賣買權，參考性低</span>':""}</div>`}).join("");
+    const H=T.opt_hist||[];
+    const hist=H.length?`<div class="pmt scroll"><table><caption>近 ${H.length} 日多空力道（未平倉：買權淨額 − 賣權淨額，千元）</caption><thead><tr><th>日期</th>${["foreign","dealer","trust"].map(w=>`<th class="n">${WN[w]}</th>`).join("")}</tr></thead><tbody>${H.map(d=>`<tr><td>${esc(d.date.slice(5))}</td>${["foreign","dealer","trust"].map(w=>`<td class="n ${c(d[w]?.force_k)}">${d[w]?k(d[w].force_k):"—"}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`:"";
+    h+=`<div class="pmopt"><h3>選擇權方向・臺指選擇權三大法人（${esc(T.opt_date||"")}，金額：千元）</h3>
+<div class="scroll"><table class="stack"><thead><tr><th></th><th class="n">交易差額<br>口數</th><th class="n">交易差額<br>金額</th><th class="n">未平倉差額<br>口數</th><th class="n">未平倉差額<br>金額</th><th class="n">未平倉較前日<br>口數</th><th class="n">未平倉較前日<br>金額</th></tr></thead><tbody>${rows.join("")}</tbody></table></div>
+<div class="pmsig">${sig}</div>
+<p class="note">多空力道＝買權未平倉淨額 − 賣權未平倉淨額（金額），正數偏多、負數偏空；較前日變化看方向；買權、賣權淨部位合計變小＝收斂（減碼、方向減弱），變大＝擴大。</p>${hist}</div>`}
+  h+=(R.sections||[]).map(s=>`<h3>${esc(s.h)}</h3>`+(s.p||[]).map(p=>`<p>${esc(p)}</p>`).join("")).join("");
   const L=R.levels||{};
   if(L.support||L.resistance)h+=`<div class="pmlv">${L.support?`<span>加權支撐 <b class="num down">${n(L.support)}</b></span>`:""}${L.resistance?`<span>加權壓力 <b class="num up">${n(L.resistance)}</b></span>`:""}</div>`;
   const WHO=[["foreign","外資"],["trust","投信"],["dealer","自營商"]];
   if(T.opt){const rows=[];
     for(const [cp,cpn] of [["call","買權"],["put","賣權"]])for(const [w,wn] of WHO){const r=(T.opt[cp]||{})[w];if(!r)continue;
       rows.push(`<tr><td data-l="">${cpn}・${wn}</td><td class="n" data-l="交易 買方">${n(r.buy_lots)} 口<br>${n(r.buy_amt_yi,2)} 億</td><td class="n" data-l="交易 賣方">${n(r.sell_lots)} 口<br>${n(r.sell_amt_yi,2)} 億</td><td class="n ${c(r.net_amt_yi)}" data-l="交易 淨額">${n(r.net_lots,0,1)} 口<br>${n(r.net_amt_yi,2,1)} 億</td><td class="n" data-l="未平倉 買方">${n(r.oi_buy_lots)} 口<br>${n(r.oi_buy_amt_yi,2)} 億</td><td class="n" data-l="未平倉 賣方">${n(r.oi_sell_lots)} 口<br>${n(r.oi_sell_amt_yi,2)} 億</td><td class="n ${c(r.oi_net_amt_yi)}" data-l="未平倉 淨額">${n(r.oi_net_lots,0,1)} 口<br>${n(r.oi_net_amt_yi,2,1)} 億</td><td class="n ${c(r.oi_net_amt_yi_chg)}" data-l="淨額較前日">${r.oi_net_lots_chg!=null?n(r.oi_net_lots_chg,0,1)+" 口<br>":""}${r.oi_net_amt_yi_chg!=null?n(r.oi_net_amt_yi_chg,2,1)+" 億":"—"}</td></tr>`)}
-    if(rows.length)h+=`<div class="pmt scroll"><table class="stack"><caption>臺指選擇權 買賣權分計・三大法人（${esc(T.opt_date||"")}，金額：億元）</caption><thead><tr><th></th><th class="n">交易 買方</th><th class="n">交易 賣方</th><th class="n">交易 淨額</th><th class="n">未平倉 買方</th><th class="n">未平倉 賣方</th><th class="n">未平倉 淨額</th><th class="n">淨額較前日</th></tr></thead><tbody>${rows.join("")}</tbody></table></div>`}
+    if(rows.length)h+=`<details class="pmfull"><summary>選擇權完整數字（含買方、賣方，金額：億元）</summary><div class="pmt scroll"><table class="stack"><caption>臺指選擇權 買賣權分計・三大法人（${esc(T.opt_date||"")}，金額：億元）</caption><thead><tr><th></th><th class="n">交易 買方</th><th class="n">交易 賣方</th><th class="n">交易 淨額</th><th class="n">未平倉 買方</th><th class="n">未平倉 賣方</th><th class="n">未平倉 淨額</th><th class="n">淨額較前日</th></tr></thead><tbody>${rows.join("")}</tbody></table></div></details>`}
   const F=T.fut||{};const frows=[];
   for(const k of ["TXF","MXF"]){const f=F[k];if(!f)continue;for(const [w,wn] of WHO){const r=(f.latest||{})[w];if(!r)continue;
     frows.push(`<tr><td data-l="">${esc(f.name)}・${wn}</td><td class="n ${c(r.net_lots)}" data-l="交易淨額">${n(r.net_lots,0,1)} 口</td><td class="n" data-l="未平倉 多方">${n(r.oi_long_lots)} 口</td><td class="n" data-l="未平倉 空方">${n(r.oi_short_lots)} 口</td><td class="n ${c(r.oi_net_lots)}" data-l="未平倉淨額">${n(r.oi_net_lots,0,1)} 口<br>${n(r.oi_net_amt_yi,1,1)} 億</td><td class="n ${c(r.oi_net_lots_chg)}" data-l="較前日">${n(r.oi_net_lots_chg,0,1)} 口</td></tr>`)}}

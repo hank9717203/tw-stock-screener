@@ -360,6 +360,12 @@ def opt_section(today):
             "oi_net_lots": num(pick(r, "未平倉口數買賣淨額", "未平倉買賣差額口數")),
             "oi_net_amt_yi": yi_from_thousand(num(pick(r, "未平倉契約金額買賣淨額", "未平倉買賣差額契約金額"))),
         }
+        # 期交所原始單位（千元），和網站上看到的數字一致
+        for k, keys in (("buy_amt_k", ("買方交易契約金額",)), ("sell_amt_k", ("賣方交易契約金額",)),
+                        ("net_amt_k", ("交易契約金額買賣淨額", "買賣差額契約金額")),
+                        ("oi_buy_amt_k", ("買方未平倉契約金額",)), ("oi_sell_amt_k", ("賣方未平倉契約金額",)),
+                        ("oi_net_amt_k", ("未平倉契約金額買賣淨額", "未平倉買賣差額契約金額"))):
+            rec[k] = num(pick(r, *keys))
         by.setdefault(d, {}).setdefault(cp, {})[who] = rec
     if not by:
         raise RuntimeError("選擇權買賣權分計沒有臺指選擇權資料；欄位：" + ",".join(head))
@@ -370,7 +376,7 @@ def opt_section(today):
         for who, rec in by[last].get(cp, {}).items():
             p = by.get(prev, {}).get(cp, {}).get(who) if prev else None
             if p:
-                for k in ("oi_net_lots", "oi_net_amt_yi", "oi_buy_lots", "oi_sell_lots"):
+                for k in ("oi_net_lots", "oi_net_amt_yi", "oi_net_amt_k", "oi_buy_lots", "oi_sell_lots"):
                     if rec.get(k) is not None and p.get(k) is not None:
                         rec[k + "_chg"] = round(rec[k] - p[k], 2)
     f = by[last].get("call", {}).get("foreign", {})
