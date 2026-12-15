@@ -36,25 +36,33 @@ export default {
     if (!parts.length || parts.length > 100 || !parts.every(p => /^(tse|otc)_[0-9A-Z]{4,6}\.tw$/.test(p) || INDEXES.includes(p))) {
       return json({ error: "ex_ch 格式不正確，例如 tse_2330.tw|otc_6488.tw" }, 400);
     }
-    const api = "https://mis.twse.com.tw/stock/api/getStockInfo.jsp?json=1&delay=0&_=" + Date.now() +
-      "&ex_ch=" + parts.join("%7C");
-    try {
-      const r = await fetch(api, {
-        headers: {
-          "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Safari/537.36",
-          "Accept": "application/json, text/javascript, */*",
-          "Referer": "https://mis.twse.com.tw/stock/fibest.jsp",
-        },
-        cf: { cacheTtl: 0 },
-      });
-      const text = await r.text();
-      if (!r.ok) return json({ error: "證交所回應 " + r.status }, 502);
-      return new Response(text, {
-        headers: { ...cors, "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" },
-      });
-    } catch (e) {
-      return json({ error: "連不到證交所：" + e.message }, 502);
+    // 證交所的 https 連線常被 Cloudflare 回 525（加密握手失敗），所以失敗時換 http 再試，最多 4 次
+    const schemes = ["https", "http", "https", "http"];
+    let last = "";
+    for (let k = 0; k < schemes.length; k++) {
+      if (k) await new Promise(r => setTimeout(r, 200 * k));
+      const api = schemes[k] + "://mis.twse.com.tw/stock/api/getStockInfo.jsp?json=1&delay=0&_=" + Date.now() +
+        "&ex_ch=" + parts.join("%7C");
+      try {
+        const r = await fetch(api, {
+          headers: {
+            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Safari/537.36",
+            "Accept": "application/json, text/javascript, */*",
+            "Referer": "https://mis.twse.com.tw/stock/fibest.jsp",
+          },
+          cf: { cacheTtl: 0, cacheEverything: false },
+        });
+        const text = await r.text();
+        if (!r.ok) { last = "證交所回應 " + r.status; continue; }
+        if (!text.trim().startsWith("{")) { last = "證交所回傳的不是報價資料"; continue; }
+        return new Response(text, {
+          headers: { ...cors, "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" },
+        });
+      } catch (e) {
+        last = "連不到證交所：" + e.message;
+      }
     }
+    return json({ error: last }, 502);
   },
 };
 

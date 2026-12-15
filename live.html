@@ -42,6 +42,7 @@ main{padding:18px max(3vw,14px) 40px;max-width:1500px}
 input,select,button{font:inherit;color:inherit}
 input,select{padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font-size:16px;min-height:40px}
 button.sm{border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:6px 12px;cursor:pointer;min-height:40px}
+button.sm:disabled{opacity:.6;cursor:wait}
 button.pri{background:var(--head);color:#fff;border-color:var(--head)}
 button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .addbox{display:flex;gap:6px}.addbox input{width:180px}
@@ -243,19 +244,29 @@ const Q={};           // 最新報價
 const PREV={};        // 上一次的價格（判斷穿越、閃爍）
 const numv=s=>{const x=parseFloat(s);return isFinite(x)&&x>0?x:null};
 const first=s=>numv(String(s??"").split("_")[0]);
+const LAST={}; // 最近一次真的有成交的價格
 function parseMis(m){
   const y=numv(m.y),bid=first(m.b),ask=first(m.a);let px=numv(m.z),est=false;
-  if(px==null){est=true;px=Q[m.c]?.px??((bid&&ask)?(bid+ask)/2:bid??ask??numv(m.pz)??y)}
-  return {code:m.c,name:m.n,px,est,y,o:numv(m.o),h:numv(m.h),l:numv(m.l),v:+m.v||0,bid,ask,u:numv(m.u),w:numv(m.w),time:m.t||"",date:m.d||""}}
+  // 證交所大多時候成交價欄是「-」（這一筆快照沒有新成交），以前會一直沿用開頁時的價格，
+  // 看起來就像按更新沒反應、要 F5 才會變。改用當下的買賣價中間值估計，沒有買賣價才用最近成交價。
+  if(px!=null)LAST[m.c]=px;
+  else{est=true;px=(bid&&ask)?(bid+ask)/2:LAST[m.c]??bid??ask??numv(m.pz)??Q[m.c]?.px??y}
+  return {code:m.c,name:m.n,px,est,y,o:numv(m.o),h:numv(m.h),l:numv(m.l),v:+m.v||0,bid,ask,u:numv(m.u),w:numv(m.w),time:m.t||"",date:m.d||"",tl:+m.tlong||0}}
+// 轉接站偶爾連不上證交所（回 502/525），同一批最多試 3 次
+async function misGet(url){let err;
+  for(let k=0;k<3;k++){
+    if(k)await new Promise(r=>setTimeout(r,400*k));
+    try{const r=await fetch(url,{cache:"no-store"});const j=await r.json().catch(()=>({}));
+      if(r.ok&&!j.error)return j;err=new Error(j.error||("轉接站回應 "+r.status));if(r.status<500)break}
+    catch(e){err=e}}
+  throw err}
 async function fetchMis(codes){
   const out=[];
   for(let i=0;i<codes.length;i+=50){
     // 不知道市場別的代號同時查上市和上櫃，證交所只會回傳存在的那一個
     const ex=codes.slice(i,i+50).map(c=>PX[c]?(PX[c].mkt?"otc_":"tse_")+c+".tw":`tse_${c}.tw|otc_${c}.tw`).join("|");
     const base=CFG.proxy.replace(/\/+$/,"");
-    const r=await fetch(base+(base.includes("?")?"&":"/?")+"ex_ch="+encodeURIComponent(ex),{cache:"no-store"});
-    const j=await r.json().catch(()=>({}));
-    if(!r.ok||j.error)throw new Error(j.error||("轉接站回應 "+r.status));
+    const j=await misGet(base+(base.includes("?")?"&":"/?")+"ex_ch="+encodeURIComponent(ex));
     if(j.rtcode&&j.rtcode!=="0000")throw new Error("證交所回應："+(j.rtmessage||j.rtcode));
     for(const m of j.msgArray||[])out.push(parseMis(m));
   }
@@ -573,8 +584,9 @@ let timer=null,busy=false,lastOk=0;
 function status(){const s=session();
   const st=DEMO?"示範模式":s.open?"盤中":s.pre?"盤前試撮":"已收盤";
   $("kSt").innerHTML=`<span class="dot ${s.open&&!DEMO?"on":""}"></span>${st}`}
+let again=false,manual=false; // manual：下一次更新是按鈕觸發的
 async function tick(){
-  if(busy)return;busy=true;status();
+  if(busy){again=true;return}busy=true;status();let ok=false;const byBtn=manual;manual=false;
   const L=lists(),codes=L.all.filter(c=>/^[0-9A-Z]{4,6}$/.test(c));
   await Promise.all(codes.map(series));
   try{
@@ -583,12 +595,23 @@ async function tick(){
     if(!DEMO&&!CFG.proxy){$("setup").hidden=false;render();return}
     const [qs]=await Promise.all([DEMO?fakeMis(codes):fetchMis(codes),fetchIdx().catch(()=>{})]);
     const info={hold:L.holdMap};
-    for(const q of qs){if(Q[q.code]?.px!=null)PREV[q.code]=Q[q.code].px;Q[q.code]=q;checkAlerts(q,info);if(window.MTF)liveAdd(q)}
+    // 證交所不同主機的資料可能差幾秒，比手上舊的快照就略過，避免價格跳回去
+    for(const q of qs){if(Q[q.code]?.tl&&q.tl&&q.tl<Q[q.code].tl)continue;if(Q[q.code]?.px!=null)PREV[q.code]=Q[q.code].px;Q[q.code]=q;checkAlerts(q,info);if(window.MTF)liveAdd(q)}
     saveLive();mtfCalc();
-    announce();lastOk=Date.now();$("err").textContent="";
+    announce();lastOk=Date.now();$("err").textContent="";ok=true;
     $("kT").textContent=new Date().toLocaleTimeString("zh-TW",{hour12:false,timeZone:"Asia/Taipei"});
   }catch(e){$("err").textContent="取得報價失敗："+e.message+"。會自動重試；若持續失敗，請檢查「轉接設定」。"}
-  finally{busy=false;render();schedule();mtfUpdate(codes).then(announce)}}
+  finally{busy=false;
+    try{render()}catch(e){console.error(e)}
+    if(byBtn)refreshDone(ok||!$("err").textContent);
+    schedule();mtfUpdate(codes).then(announce).catch(e=>console.error(e));
+    if(again){again=false;tick()}}}
+// 「立即更新」按鈕：按下顯示更新中，完成後顯示更新時間
+function refreshNow(){const b=$("refresh");if(b.disabled)return;b.disabled=true;b.textContent="更新中…";manual=true;
+  clearTimeout(timer);if(busy)again=true;else tick()}
+function refreshDone(ok){const b=$("refresh"),t=new Date().toLocaleTimeString("zh-TW",{hour12:false,timeZone:"Asia/Taipei"});
+  b.textContent=ok?`✓ 已更新 ${t}`:"更新失敗，再按一次";b.disabled=false;
+  clearTimeout(refreshDone.t);refreshDone.t=setTimeout(()=>{b.textContent="立即更新"},4000)}
 function schedule(){clearTimeout(timer);const s=session();
   const ms=document.hidden?60000:(s.open||DEMO)?5000:s.pre?15000:300000;
   timer=setTimeout(tick,ms)}
@@ -600,7 +623,7 @@ $("sort").value=CFG.sort;$("sort").onchange=()=>{CFG.sort=$("sort").value;saveCf
 $("optSound").checked=!!CFG.sound;$("optSound").onchange=()=>{CFG.sound=$("optSound").checked;saveCfg();if(CFG.sound)beep()};
 $("optNotify").checked=!!CFG.notify&&window.Notification&&Notification.permission==="granted";
 $("optNotify").onchange=async()=>{if($("optNotify").checked&&window.Notification){const p=await Notification.requestPermission();CFG.notify=p==="granted";$("optNotify").checked=CFG.notify;if(!CFG.notify)$("err").textContent="瀏覽器沒有允許通知，請在網址列左側的網站設定開啟。"}else CFG.notify=false;saveCfg()};
-$("refresh").onclick=()=>tick();
+$("refresh").onclick=refreshNow;
 $("optMtf").checked=!!CFG.mtf;$("optMtf").onchange=()=>{CFG.mtf=$("optMtf").checked;saveCfg();render();tick()};
 $("mtfClose").onclick=()=>{$("mtfDlg").hidden=true};
 $("mtfDlg").onclick=e=>{if(e.target.id==="mtfDlg")$("mtfDlg").hidden=true};
