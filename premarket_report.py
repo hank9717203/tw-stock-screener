@@ -42,6 +42,91 @@ def g(d, *ks):
     return d
 
 
+WHO = (("foreign", "外資"), ("dealer", "自營商"), ("trust", "投信"))
+
+
+def _k(r, key):
+    """千元；舊資料只有億元時換算"""
+    if r is None:
+        return None
+    if r.get(key + "_k") is not None:
+        return r[key + "_k"]
+    v = r.get(key + "_yi")
+    return None if v is None else round(v * 1e5)
+
+
+def opt_signal(op):
+    """每個身份別的多空力道：買權淨額 − 賣權淨額（未平倉、當日交易），較前日變化與收斂／擴大"""
+    if not op or not op.get("latest"):
+        return None
+    L, P = op["latest"], op.get("prev") or {}
+    out = {}
+    for who, name in WHO:
+        c, p = g(L, "call", who), g(L, "put", who)
+        if not c or not p:
+            continue
+        c, p = dict(c), dict(p)
+        for r, cp in ((c, "call"), (p, "put")):
+            for k in ("net_amt", "oi_net_amt"):
+                r[k + "_k"] = _k(r, k)
+            pr = g(P, cp, who)
+            if pr and r.get("oi_net_amt_k") is not None and _k(pr, "oi_net_amt") is not None:
+                r["oi_net_amt_k_chg"] = r["oi_net_amt_k"] - _k(pr, "oi_net_amt")
+            if pr and r.get("oi_net_lots") is not None and pr.get("oi_net_lots") is not None:
+                r["oi_net_lots_chg"] = r["oi_net_lots"] - pr["oi_net_lots"]
+        x = {"call": c, "put": p,
+             "trade_force_k": (c.get("net_amt_k") or 0) - (p.get("net_amt_k") or 0),
+             "oi_force_k": (c.get("oi_net_amt_k") or 0) - (p.get("oi_net_amt_k") or 0),
+             "oi_force_lots": (c.get("oi_net_lots") or 0) - (p.get("oi_net_lots") or 0)}
+        if c.get("oi_net_amt_k_chg") is not None and p.get("oi_net_amt_k_chg") is not None:
+            x["oi_force_chg_k"] = c["oi_net_amt_k_chg"] - p["oi_net_amt_k_chg"]
+        pc, pp = g(P, "call", who), g(P, "put", who)
+        if pc and pp and None not in (pc.get("oi_net_lots"), pp.get("oi_net_lots")):
+            now = abs(c.get("oi_net_lots") or 0) + abs(p.get("oi_net_lots") or 0)
+            before = abs(pc["oi_net_lots"]) + abs(pp["oi_net_lots"])
+            x["gross_lots"], x["gross_lots_prev"] = now, before
+            x["converge"] = "收斂" if now < before * 0.95 else "擴大" if now > before * 1.05 else "持平"
+        # 判讀
+        fk = x["oi_force_k"]
+        dirn = "偏多" if fk > 50000 else "偏空" if fk < -50000 else "中性"
+        ca, pa = c.get("oi_net_amt_k") or 0, p.get("oi_net_amt_k") or 0
+        if ca > 0 and pa > 0:
+            shape = "買權、賣權都淨買（押波動）"
+        elif ca < 0 and pa < 0:
+            shape = "買權、賣權都淨賣（賺時間價值、看盤整）"
+        elif ca >= 0 >= pa:
+            shape = "買買權、賣賣權（多方結構）"
+        else:
+            shape = "賣買權、買賣權（空方結構）"
+        t = f"未平倉多空力道 {f(fk, 0, True)} 千元，{dirn}；{shape}"
+        if x.get("oi_force_chg_k") is not None:
+            ch = x["oi_force_chg_k"]
+            t += f"；較前日 {f(ch, 0, True)}，" + ("往多方加碼" if ch > 50000 else "往空方調整" if ch < -50000 else "變化不大")
+        tf = x["trade_force_k"]
+        t += f"；今日交易力道 {f(tf, 0, True)}（{'買多' if tf > 0 else '偏空' if tf < 0 else '持平'}）"
+        if x.get("converge"):
+            t += f"；淨部位 {f(x['gross_lots_prev'])} → {f(x['gross_lots'])} 口，{x['converge']}"
+        x["direction"], x["shape"], x["text"] = dirn, shape, t + "。"
+        out[who] = x
+    return out
+
+
+def opt_hist(op):
+    """近 5 日各身份別：買權、賣權未平倉淨額（千元）與多空力道"""
+    rows = []
+    for d, day in sorted((op or {}).get("history", {}).items()):
+        row = {"date": d}
+        for who, _ in WHO:
+            c, p = g(day, "call", who), g(day, "put", who)
+            if c and p:
+                ck, pk = _k(c, "oi_net_amt"), _k(p, "oi_net_amt")
+                row[who] = {"call_k": ck, "put_k": pk,
+                            "force_k": None if ck is None or pk is None else ck - pk,
+                            "call_lots": c.get("oi_net_lots"), "put_lots": p.get("oi_net_lots")}
+        rows.append(row)
+    return rows
+
+
 # ----------------------------------------------------------------------------
 # 規則版
 # ----------------------------------------------------------------------------
@@ -151,49 +236,34 @@ def rule_report(D):
         if p:
             sec.append({"h": "三、台指期三大法人未平倉", "p": p})
 
-    # 4. 選擇權 -------------------------------------------------------------
+    # 4. 選擇權：重點看「交易買賣差額」與「未平倉買賣差額」（買權、賣權 × 三大法人）與較前日變化 ----
     op = D.get("opt")
-    if op:
-        L = op["latest"]
-        p = [f"{op['date']} 臺指選擇權（契約金額單位：億元；三大法人完整數字見下方表格）："]
-        for cp, cpn in (("call", "買權"), ("put", "賣權")):
-            for who in ("foreign",):
-                r = g(L, cp, who)
-                if not r:
-                    continue
-                p.append(f"{['外資', '投信', '自營商'][['foreign', 'trust', 'dealer'].index(who)]}{cpn}："
-                         f"交易 買 {f(r.get('buy_lots'))} 口／{f(r.get('buy_amt_yi'), 2)} 億、"
-                         f"賣 {f(r.get('sell_lots'))} 口／{f(r.get('sell_amt_yi'), 2)} 億，"
-                         f"淨額 {f(r.get('net_lots'), 0, True)} 口／{f(r.get('net_amt_yi'), 2, True)} 億；"
-                         f"未平倉 買 {f(r.get('oi_buy_lots'))} 口／{f(r.get('oi_buy_amt_yi'), 2)} 億、"
-                         f"賣 {f(r.get('oi_sell_lots'))} 口／{f(r.get('oi_sell_amt_yi'), 2)} 億，"
-                         f"淨額 {f(r.get('oi_net_lots'), 0, True)} 口／{f(r.get('oi_net_amt_yi'), 2, True)} 億"
-                         + (f"（較前日 {f(r.get('oi_net_amt_yi_chg'), 2, True)} 億）" if r.get("oi_net_amt_yi_chg") is not None else "")
-                         + "。")
-        fc, fp = g(L, "call", "foreign"), g(L, "put", "foreign")
-        ca, pa = g(fc, "oi_net_amt_yi"), g(fp, "oi_net_amt_yi")
-        if ca is not None and pa is not None:
-            if ca > 0 and pa < 0:
-                view, s = "外資買權淨買方、賣權淨賣方，選擇權部位呈現「偏多」結構", 1
-            elif ca < 0 and pa > 0:
-                view, s = "外資買權淨賣方、賣權淨買方，選擇權部位呈現「偏空」結構", -1
-            elif ca > 0 and pa > 0:
-                view, s = "外資買權、賣權都是淨買方，押注波動放大（方向未定）", 0
-            else:
-                view, s = "外資買權、賣權都是淨賣方，預期區間盤整、波動收斂", 0
-            cc, pc = g(fc, "oi_net_amt_yi_chg"), g(fp, "oi_net_amt_yi_chg")
-            if cc is not None and pc is not None:
-                d = cc - pc
-                view += f"；與前日相比，買權淨額 {f(cc, 2, True)} 億、賣權淨額 {f(pc, 2, True)} 億，" + \
-                        ("部位往多方調整。" if d > 0.3 else ("部位往空方調整。" if d < -0.3 else "部位變化不大。"))
-                s += 1 if d > 0.3 else (-1 if d < -0.3 else 0)
-            else:
-                view += "。"
-            score += max(-2, min(2, s))
-            if s:
-                notes.append((1 if s > 0 else -1, "外資選擇權部位偏多" if s > 0 else "外資選擇權部位偏空"))
-            p.append("解讀：" + view)
-        sec.append({"h": "四、期交所選擇權買賣權分計（三大法人）", "p": p})
+    sig = opt_signal(op)
+    if sig:
+        p = [f"{op['date']} 臺指選擇權三大法人（金額單位：千元，與期交所網站相同）。"
+             "看法：買權淨額越大、賣權淨額越小＝偏多；未平倉淨額較前日往哪邊變＝方向；淨部位變小＝收斂。"]
+        for who, name in WHO:
+            x = sig.get(who)
+            if not x:
+                continue
+            c, pt = x["call"], x["put"]
+            line = (f"{name}：買權 交易差額 {f(c.get('net_lots'), 0, True)} 口／{f(c.get('net_amt_k'), 0, True)}、"
+                    f"未平倉差額 {f(c.get('oi_net_lots'), 0, True)} 口／{f(c.get('oi_net_amt_k'), 0, True)}"
+                    + (f"（較前日 {f(c.get('oi_net_lots_chg'), 0, True)} 口／{f(c.get('oi_net_amt_k_chg'), 0, True)}）" if c.get("oi_net_amt_k_chg") is not None else "")
+                    + f"；賣權 交易差額 {f(pt.get('net_lots'), 0, True)} 口／{f(pt.get('net_amt_k'), 0, True)}、"
+                    f"未平倉差額 {f(pt.get('oi_net_lots'), 0, True)} 口／{f(pt.get('oi_net_amt_k'), 0, True)}"
+                    + (f"（較前日 {f(pt.get('oi_net_lots_chg'), 0, True)} 口／{f(pt.get('oi_net_amt_k_chg'), 0, True)}）" if pt.get("oi_net_amt_k_chg") is not None else "")
+                    + f"。→ {x['text']}")
+            p.append(line)
+        fx = sig.get("foreign")
+        if fx:
+            s_ = (1 if fx["oi_force_k"] > 0 else -1) if abs(fx["oi_force_k"]) >= 100000 else 0
+            if fx.get("oi_force_chg_k") is not None and abs(fx["oi_force_chg_k"]) >= 100000:
+                s_ += 1 if fx["oi_force_chg_k"] > 0 else -1
+            score += max(-2, min(2, s_))
+            if s_:
+                notes.append((1 if s_ > 0 else -1, "外資選擇權偏多" if s_ > 0 else "外資選擇權偏空"))
+        sec.append({"h": "四、選擇權方向（三大法人買賣權差額）", "p": p})
 
     pcr = g(D, "pcr", "latest")
     if pcr:
@@ -353,7 +423,9 @@ def main():
     cal = D.get("calendar") or {}
     out = {
         "date": cal.get("today"),
-        "for_trading_day": cal.get("today") if cal.get("today_is_trading_day") else cal.get("next_trading_day"),
+        # 收盤後（14 點以後）產生的資料是給下一個交易日開盤前看的
+        "for_trading_day": cal.get("today") if cal.get("today_is_trading_day") and str(D.get("generated_at", ""))[11:13] < "14"
+        else cal.get("next_trading_day"),
         "session_date": D.get("session_date"),
         "generated_at": dt.datetime.now().strftime("%Y-%m-%d %H:%M"),
         "data_generated_at": D.get("generated_at"),
@@ -362,6 +434,8 @@ def main():
         "missing": list((D.get("errors") or {}).keys()),
         "tables": {
             "opt_date": g(D, "opt", "date"), "opt": g(D, "opt", "latest"),
+            "opt_prev_date": g(D, "opt", "prev_date"),
+            "opt_signal": opt_signal(D.get("opt")), "opt_hist": opt_hist(D.get("opt")),
             "fut": {k: {"name": v.get("name"), "date": v.get("date"), "latest": v.get("latest")}
                     for k, v in (D.get("fut") or {}).items()},
             "pcr": g(D, "pcr", "latest"),
