@@ -196,7 +196,7 @@ td.n{text-align:right}th.n{text-align:right}
 const DATA=/*__DATA__*/null;
 const cfg=DATA.cfg, R=DATA.rows, D0=cfg.def;
 // 欄位索引
-const C={code:0,name:1,mkt:2,close:3,chg:4,vol:5,ry:6,r20:7,pos:8,ma20s:9,a60:10,d120:11,hist:12,shrink:13,K:14,D:15,xago:16,big:17,bigp:18,dd60:19,hl:20,a20:21,ma20sp:22,dry:23,sq:24,difup:25,brk:26,f5:27,t5:28,i5:29,i5r:30,i1:31,tdays:32,fdays:33,mchg5:34,sbr:35,f1:36,lim:37};
+const C={code:0,name:1,mkt:2,close:3,chg:4,vol:5,ry:6,r20:7,pos:8,ma20s:9,a60:10,d120:11,hist:12,shrink:13,K:14,D:15,xago:16,big:17,bigp:18,dd60:19,hl:20,a20:21,ma20sp:22,dry:23,sq:24,difup:25,brk:26,f5:27,t5:28,i5:29,i5r:30,i1:31,tdays:32,fdays:33,mchg5:34,sbr:35,f1:36,lim:37,val:38,align:39,nh20:40,amp10:41};
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const f=(x,n=2)=>x==null?"—":Number(x).toLocaleString("zh-TW",{minimumFractionDigits:n,maximumFractionDigits:n});
 
@@ -224,6 +224,11 @@ const DEFS=[
  {id:"mom",name:"MACD 紅柱或 DIF 連升",params:[{k:"difup",pre:"DIF 連續上升 ≥",suf:"天",step:1}],test:(r,p)=>r[C.hist]>0||r[C.difup]>=p.difup},
  {id:"up",name:"當日漲幅",params:[{k:"up",pre:"≥",suf:"%",step:.5}],test:(r,p)=>r[C.chg]>=p.up},
  {id:"brk",name:"突破 10 日高",params:[{type:"txt",label:"收盤高於前 10 日最高收盤價"}],test:r=>r[C.brk]!=null&&r[C.brk]>0},
+ // ---- 當沖候選用 ----
+ {id:"val",grp:"當沖",name:"成交值",params:[{k:"minVal",pre:"≥",suf:"億元",step:1}],test:(r,p)=>r[C.val]!=null&&r[C.val]>=p.minVal},
+ {id:"align",name:"均線多頭排列",params:[{type:"txt",label:"MA5 > MA20 > MA60，且收盤在 MA5 之上"}],test:r=>r[C.align]===1},
+ {id:"nh20",name:"接近 20 日高點",params:[{k:"nh20",pre:"收盤距 20 日最高價",suf:"% 以內",step:1}],test:(r,p)=>r[C.nh20]!=null&&r[C.nh20]>=-p.nh20},
+ {id:"amp",name:"平均振幅",params:[{k:"amp",pre:"近 10 日平均振幅 ≥",suf:"%",step:.5}],test:(r,p)=>r[C.amp10]!=null&&r[C.amp10]>=p.amp},
  // ---- 籌碼 ----
  {id:"inst5",grp:"籌碼",name:"三大法人近 5 日買超",params:[{k:"i5r",pre:"買超佔 5 日成交量 ≥",suf:"%",step:1}],test:(r,p)=>r[C.i5]!=null&&r[C.i5]>0&&(r[C.i5r]??0)>=p.i5r},
  {id:"inst1",name:"今日三大法人買超",params:[{type:"txt",label:"外資＋投信＋自營商今日合計買超"}],test:r=>r[C.i1]!=null&&r[C.i1]>0},
@@ -242,12 +247,14 @@ const PRESETS={
    note:"長期下跌後量縮整理、底部墊高，今天以長紅站回 MA20，且三大法人當天買超。以佳能 2374 在 12/8 的走勢歸納（當天外資連 2 日買超、融資減少，隔天漲停）。回測 9/17～11/25：40 次訊號，10 日平均 +6.3%、勝率 63%，扣掉同日大盤後多 4.9 個百分點；10 日內曾漲 10% 的機率高出 26 個百分點。樣本少，僅供參考。"},
  brk:{name:"帶量突破",on:["vol","r20","brk","up","pos","dd60","hl"],p:{minVol:500,r20:2,up:4,pos:80,dd60:15},
    note:"跌深後第一根帶量長紅突破 10 日高（例：佳能 12/9）。回測 10 日報酬與大盤差不多，較適合當「打底完成」之後的確認訊號。"},
+ dt:{name:"當沖候選（有量＋趨勢）",on:["vol","val","r20","align","ma20","nh20"],p:{minVol:3000,minVal:3,r20:1.2,ma20:0,nh20:8},
+   note:"給隔天當沖用：先看流動性，量 ≥ 3,000 張、成交值 ≥ 3 億、且大於前 20 日均量 1.2 倍；再看趨勢，均線多頭排列（MA5 > MA20 > MA60、收在 MA5 上）、MA20 向上、收盤離 20 日高點 8% 以內。想要波動大一點可再勾「平均振幅」。量剛過門檻的，下單前仍要看五檔掛單深度。"},
  fbuyld:{name:"外資買跌停",on:["limdn","f1buy"],p:{},
    note:"今天收跌停，但外資（含外資自營商）當天反而買超。散戶恐慌殺出時外資逆勢承接，可留意是否止跌。外資買超張數可在條件「今日外資買超」裡調高門檻，避免只買幾張的雜訊。"},
  fsellu:{name:"外資賣漲停",on:["limup","f1sell"],p:{},
    note:"今天收漲停，但外資（含外資自營商）當天反而賣超。外資趁漲停出貨，追價要小心。外資賣超張數可在條件「今日外資賣超」裡調高門檻。"},
 };
-const DEF_P={...D0,macdG:true,dd60:20,a20:3,dry:.8,sq:1,difup:3,up:2,i5r:0,tdays:1,mchg5:0,f1b:0,f1s:0};
+const DEF_P={...D0,macdG:true,minVal:3,nh20:8,amp:5,dd60:20,a20:3,dry:.8,sq:1,difup:3,up:2,i5r:0,tdays:1,mchg5:0,f1b:0,f1s:0};
 const DEF_ON=Object.fromEntries(DEFS.map(d=>[d.id,ORIG.includes(d.id)]));
 let P={...DEF_P},ON={...DEF_ON},sortK="r20",sortAsc=false;
 const KEY="twscreen-v2";
@@ -292,7 +299,7 @@ document.getElementById("bDef").onclick=()=>{P={...DEF_P};ON={...DEF_ON};syncInp
 const COLS=[
  ["code","代號",r=>esc(r[C.code]),0],["name","名稱",r=>esc(r[C.name]),0],["mkt","市場",r=>`<span class="tag">${r[C.mkt]?"上櫃":"上市"}</span>`,0],
  ["close","收盤",r=>f(r[C.close]),1],["chg","漲跌%",r=>`<span class="${r[C.chg]>0?"up":r[C.chg]<0?"down":""}">${r[C.chg]>0?"+":""}${f(r[C.chg])}</span>`,1],
- ["vol","成交量(張)",r=>f(r[C.vol],0),1],["ry","昨量倍率",r=>f(r[C.ry]),1],["r20","20日量倍",r=>f(r[C.r20]),1],
+ ["vol","成交量(張)",r=>f(r[C.vol],0),1],["val","成交值(億)",r=>f(r[C.val],1),1],["amp10","10日振幅%",r=>f(r[C.amp10],1),1],["ry","昨量倍率",r=>f(r[C.ry]),1],["r20","20日量倍",r=>f(r[C.r20]),1],
  ["pos","收盤位置%",r=>f(r[C.pos],1),1],["ma20s","MA20 5日%",r=>f(r[C.ma20s]),1],["a60","站上MA60天",r=>r[C.a60],1],
  ["d120","距MA120%",r=>f(r[C.d120]),1],["hist","MACD",r=>r[C.hist]>0?'<span class="up">紅柱</span>':(r[C.shrink]>0?`<span class="down">綠縮${r[C.shrink]}天</span>`:'<span class="down">綠柱</span>'),1],
  ["K","K / D",r=>`${f(r[C.K],1)} / ${f(r[C.D],1)}`,1],["xago","KD交叉",r=>r[C.xago]==null?"—":(r[C.xago]===0?"今天":r[C.xago]+"天前"),1],

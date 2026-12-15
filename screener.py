@@ -424,6 +424,11 @@ def metrics_frame(g):
     m["sbr"] = (sb / mb * 100).where(mb > 0)                          # 券資比 %
     m["f1"] = fo                                                      # 今日外資買賣超
     m["lim"] = limit_flag(c, h, l, prevC)                             # 1 漲停、-1 跌停
+    # ---- 當沖候選用：流動性與多頭排列 ----
+    m["val"] = c * v / 1e5                                                # 成交值（億元，收盤價 × 張數估算）
+    m["align"] = (ma5 > ma20) & (ma20 > ma60) & (c > ma5)                 # 均線多頭排列且站上 MA5
+    m["nh20"] = (c / h.rolling(20).max() - 1) * 100                       # 距 20 日最高價 %（0 = 創 20 日高）
+    m["amp10"] = ((h - l) / prevC * 100).rolling(10).mean()               # 近 10 日平均振幅 %
     return m, dict(v=v, ma20=ma20, ma60=ma60, ma120=ma120, dif=dif, dea=dea, hist=hist, k=k, d=d)
 
 
@@ -438,6 +443,7 @@ def evaluate(g):
         r[key] = int(r[key])
     r["xago"] = None if pd.isna(r["xago"]) else int(r["xago"])
     r["ma5up"] = bool(r["ma5up"])
+    r["align"] = bool(r["align"])
     r["_series"] = series_json(g, x["v"], x["ma20"], x["ma60"], x["ma120"], x["dif"], x["dea"],
                                x["hist"], x["k"], x["d"])
     try:
@@ -573,6 +579,24 @@ CONTRA_RULES = {
     "外資買跌停": lambda r: r["lim"] == -1 and not pd.isna(r["f1"]) and r["f1"] > 0,
     "外資賣漲停": lambda r: r["lim"] == 1 and not pd.isna(r["f1"]) and r["f1"] < 0,
 }
+
+
+# 當沖候選：昨天有量（流動性夠）＋均線多頭的強勢股，給隔天當沖挑標的。網頁「策略」選單的「當沖候選」與這裡一致。
+DT_RULES = {
+    "成交量≥3000張": lambda r: r["vol"] >= 3000,
+    "成交值≥3億": lambda r: r["val"] >= 3,
+    "量≥20日均量1.2倍": lambda r: r["r20"] >= 1.2,
+    "均線多頭排列": lambda r: bool(r["align"]),
+    "MA20向上": lambda r: r["ma20s"] >= 0,
+    "距20日高≤8%": lambda r: r["nh20"] >= -8,
+}
+
+
+def is_dt(r):
+    try:
+        return all(f(r) for f in DT_RULES.values())
+    except (TypeError, KeyError):
+        return False
 
 
 def check_base(r):
@@ -804,6 +828,9 @@ def main():
     base = [r for r in results if all(check_base(r).values())]
     print(f"\n【起漲點（打底完成）】{len(base)} 檔：" +
           ("、".join(f"{r['code']} {r['name']}" for r in base) if base else "無"))
+    dts = sorted((r for r in results if is_dt(r)), key=lambda r: -r["val"])
+    print(f"【當沖候選（有量＋趨勢）】{len(dts)} 檔：" +
+          ("、".join(f"{r['code']} {r['name']}（{r['val']:.1f}億）" for r in dts) if dts else "無"))
     for label, fn in CONTRA_RULES.items():
         hit = [r for r in results if fn(r)]
         print(f"【{label}】{len(hit)} 檔：" + ("、".join(f"{r['code']} {r['name']}" for r in hit) if hit else "無"))
@@ -900,7 +927,7 @@ def fetch_news_cnyes(name, n=12, days=30):
 def write_news(results, a, folder):
     """鉅亨網：策略命中股＋成交量前幾名（共 news_limit 檔）；Google 新聞：策略命中股（會限流，所以放慢）。"""
     os.makedirs(folder, exist_ok=True)
-    hits = [r for r in results if all(check_base(r).values())
+    hits = [r for r in results if all(check_base(r).values()) or is_dt(r)
             or any(fn(r) for fn in CONTRA_RULES.values())
             or sum(not v for v in check(r, a).values()) <= 1]
     hit_ids = {r["code"] for r in hits}
@@ -965,7 +992,8 @@ def build_data_json(tag, results, a, this_date, prev_date):
              int(r["difup"]), r2(r["brk"]),
              r2(r["f5"], 0), r2(r["t5"], 0), r2(r["i5"], 0), r2(r["i5r"]), r2(r["i1"], 0),
              int(r["tdays"]), int(r["fdays"]), r2(r["mchg5"]), r2(r["sbr"]),
-             r2(r["f1"], 0), int(r["lim"])] for r in results]
+             r2(r["f1"], 0), int(r["lim"]),
+             r2(r["val"]), int(r["align"]), r2(r["nh20"]), r2(r["amp10"], 1)] for r in results]
     cfg = {"date": f"{tag[:4]}-{tag[4:6]}-{tag[6:]}", "tdcc": this_date, "tdccPrev": prev_date,
            "def": {"minVol": a.min_vol, "ry": a.vol_ratio_y, "r20": a.vol_ratio_20, "pos": a.close_pos,
                    "ma20": a.ma20_flat_tol, "ma60": a.ma60_window, "ma120": a.ma120_dist,
