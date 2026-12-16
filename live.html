@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>即時看盤</title>
-<meta name="claude:search" content="台股即時看盤頁。盤中每 5 秒更新自選股、模擬持股與選股結果的成交價、漲跌、成交量、預估量比、買賣價，並顯示最近的支撐與壓力價位；突破壓力、跌破支撐、漲跌停、到停利停損價、爆量時跳出提醒。深綠色標題列、上方市場概況數字、提醒列、下方報價表。">
+<meta name="claude:search" content="台股即時看盤頁。盤中每 5 秒更新自選股、模擬持股與選股結果的成交價、漲跌、成交量、預估量比、買賣價，並顯示最近的支撐與壓力價位；突破壓力、跌破支撐、漲跌停、到停利停損價、爆量時跳出提醒；當沖候選清單依開盤漲幅、9:15 前賣壓時段、守平盤或開盤價與量縮後帶量紅 K 標示進場、等待或跳過。深綠色標題列、上方市場概況數字、提醒列、下方報價表。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -105,6 +105,13 @@ td.mtf{white-space:normal;min-width:15em;max-width:22em}
 .mtfdlg h2{font-size:18px;margin:0 36px 10px 0}
 .mtfsteps{padding-left:20px;margin:0 0 12px}.mtfsteps li{margin:0 0 10px}
 #mtfClose{position:absolute;top:10px;right:10px;font-size:22px}
+/* 當沖提示 */
+td.dt{white-space:normal;min-width:14em;max-width:22em;line-height:1.45}
+td.dt .mt{display:block;font-size:13px;color:var(--mute)}
+.dtb{display:inline-block;font-size:12px;padding:0 6px;border-radius:4px;border:1px solid var(--line);color:var(--mute);font-weight:700}
+.dtb.go{background:var(--up);border-color:var(--up);color:#fff}.dtb.watch{border-color:var(--up);color:var(--up)}
+.dtb.skip{background:var(--panel)}
+.dtinfo{background:var(--panel);font-size:14px}.dtinfo h2{margin-bottom:6px}.dtinfo ul{margin:4px 0 6px;padding-left:20px}.dtinfo li{margin:2px 0}
 /* 盤前分析 */
 .pm{padding:0;overflow:hidden}
 .pm>summary{list-style:none;cursor:pointer;padding:12px 16px;display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline}
@@ -149,12 +156,13 @@ td.mtf{white-space:normal;min-width:15em;max-width:22em}
 
   <div class="bar">
     <div class="seg" role="group" aria-label="清單" id="tabs">
-      <button data-t="all" class="on">全部</button><button data-t="pin">自選股</button><button data-t="hold">持股</button><button data-t="hit">今日選股</button>
+      <button data-t="all" class="on">全部</button><button data-t="pin">自選股</button><button data-t="hold">持股</button><button data-t="hit">今日選股</button><button data-t="dt">當沖候選</button>
     </div>
     <form class="addbox" id="addF"><input id="addIn" list="codes" placeholder="加入自選：代號或名稱" aria-label="加入自選股" autocomplete="off"><button class="sm">加入</button></form>
     <datalist id="codes"></datalist>
-    <select id="sort" aria-label="排序"><option value="">依清單順序</option><option value="chg">漲幅大到小</option><option value="-chg">跌幅大到小</option><option value="vr">預估量比大到小</option><option value="sr">最接近支撐壓力</option><option value="mtf">順勢訊號優先</option></select>
+    <select id="sort" aria-label="排序"><option value="">依清單順序</option><option value="chg">漲幅大到小</option><option value="-chg">跌幅大到小</option><option value="vr">預估量比大到小</option><option value="sr">最接近支撐壓力</option><option value="mtf">順勢訊號優先</option><option value="dt">當沖訊號優先</option></select>
     <label class="chk" title="4H 定方向、1H 找位置、15M 卡進場"><input type="checkbox" id="optMtf"> 多週期順勢</label>
+    <label class="chk" title="開太高不追、9:15 前不動、守平盤或開盤價量縮後帶量紅 K 才進場"><input type="checkbox" id="optDt"> 當沖提示</label>
     <label class="chk"><input type="checkbox" id="optSound"> 提醒音效</label>
     <label class="chk"><input type="checkbox" id="optNotify"> 桌面通知</label>
     <button class="sm" id="refresh">立即更新</button>
@@ -163,11 +171,18 @@ td.mtf{white-space:normal;min-width:15em;max-width:22em}
   <p class="note err" id="err" role="alert"></p>
   <p class="note err" id="mtfErr" hidden>多週期順勢需要更新報價轉接程式：到 Cloudflare 的 Worker 按 <b>Edit code</b>，換成最新的 <a href="https://github.com/hank9717203/tw-stock-screener/blob/main/worker/mis-proxy.js" target="_blank" rel="noopener">worker/mis-proxy.js</a> 再按 <b>Deploy</b>，網址不用改。</p>
 
+  <div class="card dtinfo" id="dtInfo" hidden><h2>當沖進場規則</h2><p class="note" id="dtSrc" style="margin:0 0 4px"></p>
+    <ul><li><b>不追開太高</b>：開盤漲 ≥ 3% 通常是隔日沖在倒貨，標「跳過」。</li>
+    <li><b>9:15 前不動</b>：隔日沖賣壓多在 9:00～9:30 出來；開盤 5 分鐘爆量收黑、或跌破過平盤和開盤價，都標「跳過」。</li>
+    <li><b>等轉強</b>：拉回守住開盤價（或平盤）、量縮，再出現第一根帶量紅 K（5 分 K，量 ≥ 前 3 根 1.5 倍）才是「進場訊號」，會跳提醒。</li>
+    <li><b>停損</b>：設在拉回低點下一檔；進場後 15 分鐘不動就出場，13:00 後不新進場。</li></ul>
+    <p class="note" style="margin:0">做不到的：券商分點（隔日沖主力買超）和漲停是否鎖死，證交所即時報價沒有這些資料，請另外到「主力」頁看。只是規則提示，不構成投資建議。</p></div>
+
   <div class="card" id="alCard" hidden><h2>盤中提醒 <button class="sm" id="alClear" style="min-height:30px;padding:2px 10px;margin-left:8px;font-size:13px">清除</button></h2><div class="alerts" id="alerts"></div></div>
 
   <div class="scroll"><table class="stack" id="tbl"></table></div>
   <p class="note" id="foot"></p>
-  <p class="note">盤中（週一至週五 9:00～13:30）每 5 秒更新，上方為加權、櫃買指數今日走勢（開著頁面時每 5 秒記一點，之前的時段加權指數用 Yahoo 5 分 K 補，約晚 20 分鐘；櫃買指數 Yahoo 沒有盤中資料，開頁前那段先用開盤價虛線連起來），資料來自臺灣證券交易所基本市況報導，可能比券商軟體慢數秒。「預估量比」＝ 目前成交量依台股常見的盤中量能分布（開盤、收盤量大，中午量小）推估全天量，再除以前 20 日均量；9:30 後推估全天量 ≥ 3 倍、且已成交量達 20 日均量一半才跳「爆量」提醒。支撐壓力為前一交易日收盤後計算。「順勢」欄依三步驟判斷：4H 高低點同步墊高且站上 200 EMA＝偏多（同步走低且在下方＝偏空，其餘＝盤整）；1H 前高前低畫成支撐壓力帶；15 分 K 收完時，順著 4H 方向回踩支撐出現反轉 K 或突破壓力，且量 ≥ 前 20 根平均 1.5 倍，就跳出進場提醒。點該欄可看細節。僅供研究參考，不構成投資建議。</p>
+  <p class="note">盤中（週一至週五 9:00～13:30）每 5 秒更新，上方為加權、櫃買指數今日走勢（開著頁面時每 5 秒記一點，之前的時段加權指數用 Yahoo 5 分 K 補，約晚 20 分鐘；櫃買指數 Yahoo 沒有盤中資料，開頁前那段先用開盤價虛線連起來），資料來自臺灣證券交易所基本市況報導，可能比券商軟體慢數秒。「預估量比」＝ 目前成交量依台股常見的盤中量能分布（開盤、收盤量大，中午量小）推估全天量，再除以前 20 日均量；9:30 後推估全天量 ≥ 3 倍、且已成交量達 20 日均量一半才跳「爆量」提醒。支撐壓力為前一交易日收盤後計算。「當沖提示」欄：開盤漲 ≥ 3% 不追；9:15 前是隔日沖賣壓時段不動；開盤 5 分鐘爆量收黑、或跌破過平盤和開盤價就跳過；之後拉回守住開盤價（或平盤）、前 3 根 5 分 K 量縮且沒創高，再出現帶量紅 K（量 ≥ 前 3 根 1.5 倍）才標「進場訊號」，停損在拉回低點下一檔。5 分 K 由頁面用即時報價拼出，開頁前的時段用 Yahoo 補（約晚 20 分鐘）。「順勢」欄依三步驟判斷：4H 高低點同步墊高且站上 200 EMA＝偏多（同步走低且在下方＝偏空，其餘＝盤整）；1H 前高前低畫成支撐壓力帶；15 分 K 收完時，順著 4H 方向回踩支撐出現反轉 K 或突破壓力，且量 ≥ 前 20 根平均 1.5 倍，就跳出進場提醒。點該欄可看細節。僅供研究參考，不構成投資建議。</p>
 </main>
 <div class="mtfdlg" id="mtfDlg" hidden role="dialog" aria-modal="true" aria-label="多週期順勢詳情"><div><button class="x" id="mtfClose" aria-label="關閉">×</button><div id="mtfBody"></div></div></div>
 <script src="mtf.js"></script>
@@ -183,7 +198,7 @@ const DEMO=new URLSearchParams(location.search).has("demo");
 
 // ---------------- 設定與本機資料 ----------------
 const CFG_KEY="twscreen-live-v1";
-let CFG={proxy:"",sound:true,notify:false,tab:"all",sort:"",mtf:true};
+let CFG={proxy:"",sound:true,notify:false,tab:"all",sort:"",mtf:true,dt:true};
 const loadCfg=()=>{try{Object.assign(CFG,JSON.parse(localStorage.getItem(CFG_KEY)||"{}"))}catch(e){}};
 const saveCfg=()=>{try{localStorage.setItem(CFG_KEY,JSON.stringify(CFG))}catch(e){}window.twSync&&twSync.changed()};
 loadCfg();
@@ -332,7 +347,8 @@ function lists(){
   const pins=getPins(),hold=holdings(),hits=getHits();
   const hitCodes=hits&&Array.isArray(hits.codes)?hits.codes:[];
   const all=[...new Set([...Object.keys(hold),...pins,...hitCodes])];
-  return {pin:pins,hold:Object.keys(hold),hit:hitCodes,all,holdMap:hold,hits}}
+  const dt=DT.codes;
+  return {pin:pins,hold:Object.keys(hold),hit:hitCodes,dt,all,fetch:[...new Set([...all,...dt])],holdMap:hold,hits}}
 
 // ---------------- 多週期順勢（4H 定方向、1H 找位置、15M 卡進場；計算在 mtf.js） ----------------
 const KL={};            // 每檔的 1H、15M K 線（Yahoo，約晚 20 分鐘）與分析結果
@@ -436,6 +452,91 @@ function mtfOpen(c){
   </ol>${mtfChart(r)}
   <p class="note">4H、1H 來自 Yahoo 財經，台股約晚 20 分鐘；15 分 K 在盤中由這個頁面用每 5 秒的即時報價拼出，頁面沒開著的時段用 Yahoo 補上。4H K 線比照 TradingView：每天 9:00～13:00 一根、13:00～13:30 一根。只是規則篩出的訊號，不構成投資建議。</p>`;
   $("mtfDlg").hidden=false;$("mtfClose").focus()}
+
+// ---------------- 當沖進場提示（前一天收盤選出的當沖候選；規則見頁尾說明） ----------------
+// 想法：開盤先不動，等隔日沖賣壓（9:00～9:15/9:30）出完；拉回不破平盤或開盤價、量縮之後，出現第一根帶量紅 K 才算轉強。
+let DT={date:"",codes:[],m:{}};   // daytrade.json：{date, rows:[[代號,名稱,成交值億,漲停旗標,量比,振幅]]}
+const DT_MAX=30;
+const DTB_KEY="twscreen-live-m5";
+let DTB={d:"",s:{}};            // 頁面自己用即時報價拼的 5 分 K（量為張）
+try{DTB=JSON.parse(localStorage.getItem(DTB_KEY)||"null")||DTB}catch(e){}
+const DTY={};                   // Yahoo 5 分 K（開頁前的時段用；約晚 20 分鐘）
+const DT_GAP=3;                 // 開盤漲幅 ≥ 3% 視為開太高
+const DT_START=9*60+15,DT_LATE=13*60;
+const tickSz=p=>p<10?.01:p<50?.05:p<100?.1:p<500?.5:p<1000?1:5;
+const tickDn=p=>{const t=tickSz(p);return Math.round((p-t)/t)*t};
+function dtAdd(q){
+  if(q.px==null||!q.date)return;const t=misSec(q)??nowSec();
+  const mi=MTF.tpeParts(t).min;if(mi<9*60||mi>=13*60+30)return;
+  if(DTB.d!==q.date)DTB={d:q.date,s:{}};
+  const S=DTB.s[q.code]||(DTB.s[q.code]={lv:null,seen:null,b:[]});
+  const add=S.lv==null?0:Math.max(0,q.v-S.lv);S.lv=q.v;
+  const slot=Math.floor(t/300)*300,b=S.b[S.b.length-1];
+  // 這根開始前 90 秒內有看到報價，才算從頭看到（否則量不完整）
+  const whole=S.seen!=null&&S.seen>=slot-90;S.seen=Math.max(S.seen??0,t);
+  if(q.est){if(b)b.v+=add;return}
+  if(b&&b.t===slot){b.h=Math.max(b.h,q.px);b.l=Math.min(b.l,q.px);b.c=q.px;b.v+=add}
+  else S.b.push({t:slot,o:q.px,h:q.px,l:q.px,c:q.px,v:add,part:!(b&&b.t===slot-300)&&!whole});
+  if(S.b.length>60)S.b=S.b.slice(-60)}
+const saveDtb=()=>{try{localStorage.setItem(DTB_KEY,JSON.stringify(DTB))}catch(e){}};
+function dtBars(c,day){ // 今天已收完的 5 分 K：開頁前用 Yahoo，之後用頁面自己拼的
+  const now=nowSec(),live=(DTB.d===day?DTB.s[c]?.b||[]:[]).filter(b=>!b.part),first=live.length?live[0].t:Infinity,out=[];
+  const Y=DTY[c];
+  if(Y&&Y.t)for(let i=0;i<Y.t.length;i++){const t=Y.t[i];
+    if(t%300||t>=first||Y.c[i]==null||(Y.asof&&t+300>Y.asof))continue;const p=MTF.tpeParts(t);
+    if(p.day.replace(/-/g,"")!==day||p.min<540||p.min>=810)continue;
+    out.push({t,o:Y.o[i],h:Y.h[i],l:Y.l[i],c:Y.c[i],v:(Y.v[i]||0)/1000})}
+  return out.concat(live).filter(b=>MTF.endOf(b.t,300)<=now)}
+// 回傳 {k:狀態, t:說明, stop:停損參考, bar:訊號 K 棒}；k：go 進場訊號、watch 可留意、wait 等待、skip 跳過、off 不適用
+function dtEval(c){
+  const q=Q[c],s=session(),S=SER[c],info=DT.m[c];
+  const yLim=info&&info.lim===1?"昨天漲停，隔日沖賣壓通常更重。":"";
+  if(!q||q.y==null)return{k:"off",t:"等報價"};
+  const y=q.y,o=q.o,px=q.px,day=q.date||"",mi=s.t.min,today=s.t.date.replace(/-/g,"")===day;
+  if(!DEMO&&s.pre&&px!=null){const g=(px/y-1)*100;
+    return g>=DT_GAP?{k:"skip",t:`試撮 ${pc(g)}，開太高的話不追。${yLim}`}:{k:"wait",t:`試撮 ${pc(g)}，等 9:00 開盤後先看 15 分鐘。${yLim}`}}
+  if(!o||px==null)return{k:"wait",t:"等開盤"};
+  if(!DEMO&&(!s.open||!today))return{k:"off",t:"已收盤"};
+  const gap=(o/y-1)*100,lo=q.l??Math.min(o,px);
+  const bars=dtBars(c,day),b0=bars[0]&&MTF.tpeParts(bars[0].t).min===540?bars[0]:null;
+  if(mi>=DT_LATE)return{k:"off",t:"13:00 後不新進場，手上的當沖單準備出場。"};
+  if(lo<Math.min(o,y))return{k:"skip",t:`跌破過平盤 ${fp(y)} 和開盤價 ${fp(o)}，今天跳過。`};
+  if(gap>=DT_GAP)return{k:"skip",t:`開盤 ${pc(gap)}，開太高容易是隔日沖倒貨，不追。${yLim}`};
+  if(b0&&b0.c<b0.o&&S?.avg20&&b0.v>=0.14*S.avg20)return{k:"skip",t:`開盤 5 分鐘爆量收黑（${Math.round(b0.v).toLocaleString()} 張），賣壓在出，先跳過。`};
+  const key=lo>=o?{p:o,w:"開盤價"}:{p:y,w:"平盤"};
+  if(mi<DT_START)return{k:"wait",t:`9:15 前是隔日沖賣壓時段，先看不動。目前守住${key.w} ${fp(key.p)}。${yLim}`};
+  // 找訊號：最後一根收完的 5 分 K（9:15 後開始）是紅 K、量 ≥ 前 3 根平均 1.5 倍；前 3 根量縮（≤ 今天更早的平均 0.8 倍）且沒創新高（＝拉回整理）
+  const n=bars.length,B=bars[n-1];
+  if(B&&n>=5&&MTF.tpeParts(B.t).min>=DT_START){
+    const P=bars.slice(n-4,n-1),E=bars.slice(0,n-4);
+    const pv=P.reduce((a,b)=>a+b.v,0)/3,ev=E.reduce((a,b)=>a+b.v,0)/E.length;
+    const ph=Math.max(...P.map(b=>b.h)),eh=Math.max(...E.map(b=>b.h));
+    const dry=pv<=0.8*ev,pull=ph<eh,red=B.c>B.o,volUp=pv>0&&B.v>=1.5*pv,hold=Math.min(...P.map(b=>b.l),B.l)>=key.p;
+    const stop=tickDn(Math.min(...P.map(b=>b.l),B.l)); // 拉回低點（也就是今天守住的位置）下一檔
+    if(dry&&pull&&red&&volUp&&hold&&nowSec()-MTF.endOf(B.t,300)<=900)
+      return{k:"go",bar:B,stop,t:`拉回守住${key.w} ${fp(key.p)}、量縮後，${hhmm(B.t)} 這根 5 分 K 帶量紅 K（量是前 3 根的 ${(B.v/pv).toFixed(1)} 倍）。停損 ${fp(stop)}；進場後 15 分鐘不動就出場。`};
+    if(dry&&pull&&hold)return{k:"watch",stop,t:`守住${key.w} ${fp(key.p)}、拉回量縮中，等第一根帶量紅 K。停損參考 ${fp(stop)}。`};
+  }
+  if(n<5)return{k:"wait",t:`守住${key.w} ${fp(key.p)}。5 分 K 還不夠（頁面開著時會自己拼，或等 Yahoo 補），暫時無法判斷量縮。`};
+  if(q.h&&px>=q.h*0.995)return{k:"wait",t:`守住${key.w} ${fp(key.p)}，但正在高點附近、沒拉回，不追高；等拉回量縮。`};
+  return{k:"wait",t:`守住${key.w} ${fp(key.p)}，等拉回量縮再出現帶量紅 K。`}}
+const DTL={go:"進場訊號",watch:"可留意",wait:"等待",skip:"跳過",off:""};
+function dtCell(c){if(!CFG.dt)return"";const r=dtEval(c);
+  return`${r.k!=="off"?`<span class="dtb ${r.k}">${DTL[r.k]}</span>`:""}<span class="mt">${esc(r.t)}</span>`}
+const dtRank=c=>({go:0,watch:1,wait:2,skip:3,off:4})[dtEval(c).k];
+function dtCheck(c){ // 出現進場訊號時跳提醒（每根 K 棒一次）
+  if(!CFG.dt)return;const r=dtEval(c);if(r.k!=="go")return;
+  const day=Q[c].date||tpe().date.replace(/-/g,"");
+  fire(day,`${c}:dt:${r.bar.t}`,c,`${c} ${PX[c]?.name||""} 當沖轉強：${r.t}`,"up")}
+async function dtYahoo(codes){ // 開頁前的時段，用 Yahoo 5 分 K 補（每檔每 5 分鐘最多抓一次）
+  if(!CFG.dt||DEMO||!CFG.proxy||!session().open)return;
+  const day=tpe().date.replace(/-/g,""),need=codes.filter(c=>{
+    const live=(DTB.d===day?DTB.s[c]?.b||[]:[]).filter(b=>!b.part);
+    return(!live.length||MTF.tpeParts(live[0].t).min>540)&&Date.now()-(DTY[c]?.at||0)>300000}).slice(0,DT_MAX);
+  for(let i=0;i<need.length;i+=4)await Promise.all(need.slice(i,i+4).map(async c=>{
+    DTY[c]={...(DTY[c]||{}),at:Date.now()};
+    try{DTY[c]={...(await getKl(c,"5m","1d")),at:Date.now()}}catch(e){}}));
+  if(need.length){for(const c of need)if(Q[c])dtCheck(c);render()}}
 
 // ---------------- 大盤盤中走勢（加權、櫃買；即時值來自證交所，盤中每 5 秒記一點，沒開頁面的時段用 Yahoo 5 分 K 補） ----------------
 const IDX_DEF=[{k:"t00",ex:"tse_t00.tw",y:"^TWII",name:"加權指數"},{k:"o00",ex:"otc_o00.tw",y:"^TWOII",name:"櫃買指數"}];
@@ -544,6 +645,7 @@ function render(){
   else if(k==="vr")rows.sort((a,b)=>(b.vr??-1)-(a.vr??-1));
   else if(k==="sr")rows.sort((a,b)=>a.dist-b.dist);
   else if(k==="mtf")rows.sort((a,b)=>mtfRank(a.c)-mtfRank(b.c));
+  else if(k==="dt")rows.sort((a,b)=>dtRank(a.c)-dtRank(b.c));
   const pins=new Set(L.pin),hitSet=new Set(L.hit);
   let up=0,down=0,unr=0,hasU=false;
   const body=rows.map(({c,q,px,y,chg,vr,nr})=>{
@@ -553,7 +655,7 @@ function render(){
       hc=`<span class="num ${cls(u)}">${money(u,true)}</span> <small class="num ${cls(u)}">${pc(u/h.cost*100)}</small>`}
     const old=PREV_RENDER[c],fl=old!=null&&px!=null&&px!==old?(px>old?"fl-up":"fl-down"):"";PREV_RENDER[c]=px;
     const lim=q&&q.u&&px>=q.u?'<span class="lim up">漲停</span>':q&&q.w&&px<=q.w?'<span class="lim down">跌停</span>':"";
-    const tags=(pins.has(c)?'<span class="tag">自選</span>':"")+(h?'<span class="tag">持股</span>':"")+(hitSet.has(c)?'<span class="tag">選股</span>':"");
+    const tags=(pins.has(c)?'<span class="tag">自選</span>':"")+(h?'<span class="tag">持股</span>':"")+(hitSet.has(c)?'<span class="tag">選股</span>':"")+(DT.m[c]?'<span class="tag">當沖</span>':"")+(DT.m[c]?.lim===1?'<span class="tag" title="前一個交易日收漲停">昨漲停</span>':"");
     return `<tr data-code="${esc(c)}"><td data-l="股票"><b>${esc(c)}</b> ${esc(PX[c]?.name||q?.name||"")}${tags}</td>
       <td class="n num px ${cls(chg)} ${fl}" data-l="成交">${fp(px)}${q?.est?'<small title="這 5 秒內沒有成交，以買賣價估計">*</small>':""}${lim}</td>
       <td class="n num ${cls(chg)}" data-l="漲跌">${px!=null&&y?(px>y?"+":px<y?"−":"")+fp(Math.abs(px-y)):"—"}</td>
@@ -564,18 +666,21 @@ function render(){
       <td class="n num" data-l="買進／賣出">${fp(q?.bid)} / ${fp(q?.ask)}</td>
       <td class="n lv down" data-l="下方支撐">${lvCell(nr.s,px)}</td>
       <td class="n lv up" data-l="上方壓力">${lvCell(nr.r,px)}</td>
+      ${CFG.dt?`<td class="dt" data-l="當沖提示">${dtCell(c)}</td>`:""}
       ${CFG.mtf?`<td class="mtf" data-l="順勢">${mtfCell(c)}</td>`:""}
       <td class="n" data-l="持股損益">${hc}</td>
       <td data-l="">${pins.has(c)?`<button class="x" data-rm="${esc(c)}" aria-label="從自選股移除 ${esc(c)}" title="從自選股移除">×</button>`:""}</td></tr>`}).join("");
-  const empty={pin:"還沒有自選股。用上方「加入自選」或在選股頁按「☆ 釘選」。",hold:"模擬下單裡還沒有持股。",hit:"還沒有選股結果。先開一次條件選股頁，符合條件的股票會自動帶到這裡。",all:"清單是空的。用上方「加入自選」加幾檔股票。"}[tab];
-  $("tbl").innerHTML=`<thead><tr><th>股票</th><th class="n">成交</th><th class="n">漲跌</th><th class="n">漲跌幅</th><th class="n">成交量(張)</th><th class="n">預估量比</th><th class="n">最高／最低</th><th class="n">買進／賣出</th><th class="n">下方支撐</th><th class="n">上方壓力</th>${CFG.mtf?'<th>順勢 4H→1H→15M</th>':""}<th class="n">持股損益</th><th></th></tr></thead><tbody>`+
-    (body||`<tr><td class="empty" colspan="13">${empty}</td></tr>`)+"</tbody>";
+  const empty={pin:"還沒有自選股。用上方「加入自選」或在選股頁按「☆ 釘選」。",hold:"模擬下單裡還沒有持股。",hit:"還沒有選股結果。先開一次條件選股頁，符合條件的股票會自動帶到這裡。",dt:DT.date?"昨天收盤沒有符合當沖候選條件的股票。":"還沒有當沖候選資料（每天收盤後的選股排程會產生）。",all:"清單是空的。用上方「加入自選」加幾檔股票。"}[tab];
+  $("tbl").innerHTML=`<thead><tr><th>股票</th><th class="n">成交</th><th class="n">漲跌</th><th class="n">漲跌幅</th><th class="n">成交量(張)</th><th class="n">預估量比</th><th class="n">最高／最低</th><th class="n">買進／賣出</th><th class="n">下方支撐</th><th class="n">上方壓力</th>${CFG.dt?'<th>當沖提示</th>':""}${CFG.mtf?'<th>順勢 4H→1H→15M</th>':""}<th class="n">持股損益</th><th></th></tr></thead><tbody>`+
+    (body||`<tr><td class="empty" colspan="14">${empty}</td></tr>`)+"</tbody>";
   $("kUD").innerHTML=`<span class="up">${up}</span> ／ <span class="down">${down}</span>`;
   $("kU").textContent=hasU?money(unr,true):"—";$("kU").className="num "+(hasU?cls(unr):"");
   const any=Object.values(Q)[0];
   const hitNote=tab==="hit"&&L.hits?`今日選股：${esc(L.hits.label||"")} ${L.hits.date||""} 符合的 ${L.hit.length} 檔（依你在選股頁最後一次的條件）。`:"";
   $("foot").innerHTML=(hitNote?hitNote+"<br>":"")+(any?`報價資料時間：${esc(any.date.replace(/(\d{4})(\d\d)(\d\d)/,"$1-$2-$3"))} ${esc(any.time)}。`:DATE?`尚未取得即時報價，先顯示 ${DATE} 收盤價。`:"")+" 點任一列開個股頁。";
   $("mtfErr").hidden=!(CFG.mtf&&MTF_ERR==="old");
+  $("dtInfo").hidden=!(tab==="dt"||CFG.sort==="dt");
+  $("dtSrc").textContent=DT.date?`當沖候選：${DT.date} 收盤選出、依成交值取前 ${DT.codes.length} 檔（量 ≥ 3,000 張、成交值 ≥ 3 億、均線多頭）。「當沖提示」欄每 5 秒依即時報價更新。`:"還沒有當沖候選資料；「當沖提示」欄一樣會套用到清單裡的其他股票。";
   renderIdx();renderAlerts()}
 const PREV_RENDER={};
 
@@ -587,7 +692,7 @@ function status(){const s=session();
 let again=false,manual=false; // manual：下一次更新是按鈕觸發的
 async function tick(){
   if(busy){again=true;return}busy=true;status();let ok=false;const byBtn=manual;manual=false;
-  const L=lists(),codes=L.all.filter(c=>/^[0-9A-Z]{4,6}$/.test(c));
+  const L=lists(),codes=L.fetch.filter(c=>/^[0-9A-Z]{4,6}$/.test(c));
   await Promise.all(codes.map(series));
   try{
     if(!codes.length&&!DEMO&&CFG.proxy){await fetchIdx().catch(()=>{});render();return}
@@ -596,8 +701,8 @@ async function tick(){
     const [qs]=await Promise.all([DEMO?fakeMis(codes):fetchMis(codes),fetchIdx().catch(()=>{})]);
     const info={hold:L.holdMap};
     // 證交所不同主機的資料可能差幾秒，比手上舊的快照就略過，避免價格跳回去
-    for(const q of qs){if(Q[q.code]?.tl&&q.tl&&q.tl<Q[q.code].tl)continue;if(Q[q.code]?.px!=null)PREV[q.code]=Q[q.code].px;Q[q.code]=q;checkAlerts(q,info);if(window.MTF)liveAdd(q)}
-    saveLive();mtfCalc();
+    for(const q of qs){if(Q[q.code]?.tl&&q.tl&&q.tl<Q[q.code].tl)continue;if(Q[q.code]?.px!=null)PREV[q.code]=Q[q.code].px;Q[q.code]=q;checkAlerts(q,info);if(window.MTF){liveAdd(q);dtAdd(q)}}
+    saveLive();saveDtb();mtfCalc();if(window.MTF)for(const q of qs)dtCheck(q.code);
     announce();lastOk=Date.now();$("err").textContent="";ok=true;
     $("kT").textContent=new Date().toLocaleTimeString("zh-TW",{hour12:false,timeZone:"Asia/Taipei"});
   }catch(e){$("err").textContent="取得報價失敗："+e.message+"。會自動重試；若持續失敗，請檢查「轉接設定」。"}
@@ -605,6 +710,7 @@ async function tick(){
     try{render()}catch(e){console.error(e)}
     if(byBtn)refreshDone(ok||!$("err").textContent);
     schedule();mtfUpdate(codes).then(announce).catch(e=>console.error(e));
+    dtYahoo(codes).then(announce).catch(e=>console.error(e));
     if(again){again=false;tick()}}}
 // 「立即更新」按鈕：按下顯示更新中，完成後顯示更新時間
 function refreshNow(){const b=$("refresh");if(b.disabled)return;b.disabled=true;b.textContent="更新中…";manual=true;
@@ -624,6 +730,7 @@ $("optSound").checked=!!CFG.sound;$("optSound").onchange=()=>{CFG.sound=$("optSo
 $("optNotify").checked=!!CFG.notify&&window.Notification&&Notification.permission==="granted";
 $("optNotify").onchange=async()=>{if($("optNotify").checked&&window.Notification){const p=await Notification.requestPermission();CFG.notify=p==="granted";$("optNotify").checked=CFG.notify;if(!CFG.notify)$("err").textContent="瀏覽器沒有允許通知，請在網址列左側的網站設定開啟。"}else CFG.notify=false;saveCfg()};
 $("refresh").onclick=refreshNow;
+$("optDt").checked=!!CFG.dt;$("optDt").onchange=()=>{CFG.dt=$("optDt").checked;saveCfg();render()};
 $("optMtf").checked=!!CFG.mtf;$("optMtf").onchange=()=>{CFG.mtf=$("optMtf").checked;saveCfg();render();tick()};
 $("mtfClose").onclick=()=>{$("mtfDlg").hidden=true};
 $("mtfDlg").onclick=e=>{if(e.target.id==="mtfDlg")$("mtfDlg").hidden=true};
@@ -681,12 +788,14 @@ async function loadPremarket(){
 loadPremarket();
 
 // ---------------- 開始 ----------------
+const dtLoad=fetch("daytrade.json",{cache:"no-cache"}).then(r=>r.ok?r.json():null).then(j=>{if(!j)return;
+  const rows=(j.rows||[]).slice(0,DT_MAX);DT={date:j.date||"",codes:rows.map(r=>r[0]),m:Object.fromEntries(rows.map(([c,n,val,lim,r20,amp])=>[c,{n,val,lim,r20,amp}]))}}).catch(()=>{});
 fetch("prices.json").then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{
   DATE=j.date;for(const [c,n,m,p] of j.rows)PX[c]={name:n,mkt:m,close:p};
   $("codes").innerHTML=j.rows.map(([c,n])=>`<option value="${esc(c)} ${esc(n)}">`).join("");
 }).catch(()=>{$("err").textContent="讀不到收盤價資料（prices.json），上櫃股票可能抓不到報價。"}).finally(()=>{
   if(!DEMO&&!CFG.proxy)$("setup").hidden=false;
-  tick()});
+  dtLoad.finally(tick)});
 }
 </script>
 <script src="firebase-config.js"></script>
