@@ -127,8 +127,12 @@ def opt_hist(op):
     return rows
 
 
-DT_RULE_TEXT = ("進場規則：開盤後 5 分鐘站穩平盤（昨收）之上才做；開在平盤下、或 5 分鐘內跌破平盤的就放棄，"
-                "不要硬做。停損設在參考價，跌破就出場，當天一定平倉。")
+DT_RULES_TEXT = [
+    "進場規則一（看平盤）：開盤後 5 分鐘站穩平盤（昨收）之上才考慮；開在平盤下、或跌破平盤的就放棄。",
+    "進場規則二（防隔日沖、開高走低）：開盤漲超過 3% 不追；等 9:15～9:30 隔日沖的賣壓倒完，"
+    "拉回不破平盤或開盤價、出現第一根帶量紅 K 再進場。",
+    "出場：停損放在開盤價或當天低點下方，跌破就走；10:00 前還沒發動、或拉高後量縮跌回進場價，也先出場；當天一定平倉。",
+]
 
 
 def pick_daytrade(D, k=5):
@@ -158,8 +162,10 @@ def daytrade_section(D):
                  + ("、漲停" if r.get("limit_up") else "") + f"），成交值 {f(r.get('value_yi'), 1)} 億、量為 20 日均量 "
                  f"{f(r.get('vol_vs_20d'), 1)} 倍，外資 {f(r.get('foreign_lots'), 0, True)} 張；"
                  + (f"停損參考 {f(r['stop'], 2)}（昨低／5 日線）" if r.get("stop") else "停損參考 昨收下方 2%")
-                 + (f"，上方壓力 {f(r['resistance'][0], 2)}" if r.get("resistance") else "") + "。")
-    p.append(DT_RULE_TEXT)
+                 + (f"，上方壓力 {f(r['resistance'][0], 2)}" if r.get("resistance") else "")
+                 + ("；昨天漲停／大漲，隔日沖賣壓風險高，開高更不追" if r.get("limit_up") or (r.get("chg_pct") or 0) >= 7 else "")
+                 + "。")
+    p.extend(DT_RULES_TEXT)
     p.append("大盤偏空時當沖成功率較低，部位要比平常小。")
     return {"h": "七、今日當沖觀察名單", "p": p}
 
