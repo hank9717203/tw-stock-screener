@@ -127,6 +127,43 @@ def opt_hist(op):
     return rows
 
 
+DT_RULE_TEXT = ("進場規則：開盤後 5 分鐘站穩平盤（昨收）之上才做；開在平盤下、或 5 分鐘內跌破平盤的就放棄，"
+                "不要硬做。停損設在參考價，跌破就出場，當天一定平倉。")
+
+
+def pick_daytrade(D, k=5):
+    """從選股程式的當沖候選挑 k 檔：外資買超的優先，再依成交值"""
+    dtj = D.get("daytrade") or {}
+    rows = dtj.get("rows") or []
+    if not rows or (D.get("session_date") and dtj.get("date") != D.get("session_date")):
+        return dtj, []
+    rows = sorted(rows, key=lambda r: (-(1 if (r.get("foreign_lots") or 0) > 0 else 0), -(r.get("value_yi") or 0)))
+    out = []
+    for r in rows[:k]:
+        c = r["close"]
+        stops = [x for x in (r.get("low"), r.get("ma5")) if x and x < c]
+        r = dict(r, stop=max(stops) if stops else None)
+        out.append(r)
+    return dtj, out
+
+
+def daytrade_section(D):
+    dtj, picks = pick_daytrade(D)
+    if not picks:
+        return None
+    p = [f"依選股程式「當沖候選」條件（{dtj.get('rule')}），{dtj['date']} 共 {dtj.get('count')} 檔符合，"
+         f"挑外資買超、成交值大的 {len(picks)} 檔："]
+    for r in picks:
+        p.append(f"{r['code']} {r['name']}：昨收 {f(r['close'], 2)}（{f(r.get('chg_pct'), 2, True)}%"
+                 + ("、漲停" if r.get("limit_up") else "") + f"），成交值 {f(r.get('value_yi'), 1)} 億、量為 20 日均量 "
+                 f"{f(r.get('vol_vs_20d'), 1)} 倍，外資 {f(r.get('foreign_lots'), 0, True)} 張；"
+                 + (f"停損參考 {f(r['stop'], 2)}（昨低／5 日線）" if r.get("stop") else "停損參考 昨收下方 2%")
+                 + (f"，上方壓力 {f(r['resistance'][0], 2)}" if r.get("resistance") else "") + "。")
+    p.append(DT_RULE_TEXT)
+    p.append("大盤偏空時當沖成功率較低，部位要比平常小。")
+    return {"h": "七、今日當沖觀察名單", "p": p}
+
+
 # ----------------------------------------------------------------------------
 # 規則版
 # ----------------------------------------------------------------------------
@@ -300,6 +337,9 @@ def rule_report(D):
     if p:
         sec.append({"h": "五、夜盤與隔夜美股", "p": p})
 
+    # 7.（放在結論後）當沖觀察名單 ----
+    dt_sec = daytrade_section(D)
+
     # 6. 結論 --------------------------------------------------------------
     bias = "偏多" if score >= 3 else "偏空" if score <= -3 else "區間震盪"
     pros = [n for s, n in notes if s > 0]
@@ -325,6 +365,8 @@ def rule_report(D):
               "偏空": "策略上保守為宜，反彈減碼、不追高，持股控制在可承受範圍；站回壓力之上再重新評估。",
               "區間震盪": "多空訊號分歧，宜區間操作：靠近支撐分批布局、接近壓力適度獲利了結，避免重押單一方向。"}[bias])
     sec.append({"h": "六、今日展望與操作策略", "p": p})
+    if dt_sec:
+        sec.append(dt_sec)
 
     head = f"盤勢{bias}"
     if tw:
@@ -413,6 +455,10 @@ def main():
         return merge(sys.argv[2], sys.argv[3], sys.argv[4])
     with open(os.path.join(P_DIR, "latest.json"), encoding="utf-8") as fh:
         D = json.load(fh)
+    dpath = os.path.join(P_DIR, "daytrade.json")
+    if os.path.exists(dpath):
+        with open(dpath, encoding="utf-8") as fh:
+            D["daytrade"] = json.load(fh)
     rule = rule_report(D)
     rep, by = rule, "rule"
     if os.environ.get("ANTHROPIC_API_KEY") and "--rule" not in sys.argv:
@@ -439,6 +485,7 @@ def main():
             "fut": {k: {"name": v.get("name"), "date": v.get("date"), "latest": v.get("latest")}
                     for k, v in (D.get("fut") or {}).items()},
             "pcr": g(D, "pcr", "latest"),
+            "daytrade_date": g(D, "daytrade", "date"), "daytrade": pick_daytrade(D)[1],
         },
         "disclaimer": DISCLAIMER,
     }

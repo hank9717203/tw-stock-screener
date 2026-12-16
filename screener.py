@@ -599,6 +599,35 @@ def is_dt(r):
         return False
 
 
+def write_daytrade_json(dts, trade_date, n=15):
+    """盤前分析用：當沖候選（依成交值排序前 n 檔）→ data/premarket/daytrade.json"""
+    def num(x, p=2):
+        return None if x is None or pd.isna(x) else round(float(x), p)
+    rows = []
+    for r in dts[:n]:
+        s = r.get("_series") or {}
+        c, h, l, o = (s.get(k) or [None] for k in ("c", "h", "l", "o"))
+        cc = [x for x in c if x is not None]
+        sr = s.get("sr") or {}
+        rows.append({
+            "code": r["code"], "name": r["name"], "market": r["market"],
+            "close": num(r["close"]), "chg_pct": num(r["chg"]), "open": o[-1], "high": h[-1], "low": l[-1],
+            "vol_lots": int(r["vol"]), "value_yi": num(r["val"], 1), "vol_vs_20d": num(r["r20"]),
+            "ma5": num(sum(cc[-5:]) / 5) if len(cc) >= 5 else None,
+            "from_20d_high_pct": num(r["nh20"]), "amp10_pct": num(r.get("amp10")),
+            "limit_up": int(r["lim"]) == 1, "foreign_lots": num(r.get("f1"), 0), "insti_lots": num(r.get("i1"), 0),
+            "foreign_5d_lots": num(r.get("f5"), 0),
+            "support": [x[0] for x in sr.get("s", [])][:2], "resistance": [x[0] for x in sr.get("r", [])][:2],
+        })
+    out = {"date": f"{trade_date:%Y-%m-%d}", "rule": "量>3000張、成交值≥3億、量≥20日均量1.2倍、MA5>MA20>MA60且收在MA5上、MA20向上、距20日高≤8%",
+           "count": len(dts), "rows": rows}
+    d = os.path.join(DATA_DIR, "premarket")
+    os.makedirs(d, exist_ok=True)
+    with open(os.path.join(d, "daytrade.json"), "w", encoding="utf-8") as f:
+        json.dump(out, f, ensure_ascii=False, indent=1)
+    print(f"  當沖候選 {len(dts)} 檔 → data/premarket/daytrade.json")
+
+
 def check_base(r):
     out = {}
     for k, f in BASE_RULES.items():
@@ -831,6 +860,10 @@ def main():
     dts = sorted((r for r in results if is_dt(r)), key=lambda r: -r["val"])
     print(f"【當沖候選（有量＋趨勢）】{len(dts)} 檔：" +
           ("、".join(f"{r['code']} {r['name']}（{r['val']:.1f}億）" for r in dts) if dts else "無"))
+    try:
+        write_daytrade_json(dts, last_date)
+    except Exception as e:  # noqa
+        print("  當沖候選 JSON 輸出失敗：", e)
     for label, fn in CONTRA_RULES.items():
         hit = [r for r in results if fn(r)]
         print(f"【{label}】{len(hit)} 檔：" + ("、".join(f"{r['code']} {r['name']}" for r in hit) if hit else "無"))
