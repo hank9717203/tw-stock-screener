@@ -852,6 +852,13 @@ def main():
                            for r in last.itertuples()]}
         with open(os.path.join(site_dir, "prices.json"), "w", encoding="utf-8") as f:
             json.dump(prices, f, ensure_ascii=False, separators=(",", ":"))
+        # 看盤頁「當沖」清單：今天收盤後的當沖候選（隔天盤中用），依成交值排序
+        # 欄位：代號、名稱、成交值(億)、是否漲停(1/-1/0)、量／20日均量、近10日平均振幅%
+        daytrade = {"date": f"{last_date:%Y-%m-%d}",
+                    "rows": [[r["code"], r["name"], r2(r["val"]), int(r["lim"]), r2(r["r20"]), r2(r["amp10"], 1)]
+                             for r in dts]}
+        with open(os.path.join(site_dir, "daytrade.json"), "w", encoding="utf-8") as f:
+            json.dump(daytrade, f, ensure_ascii=False, separators=(",", ":"))
         # 大盤指數（加權、櫃買、台指期近月）每日收盤與量 → docs/market.json
         from market_index import write_market_json
         write_market_json(site_dir, DATA_DIR, http_get, SESSION, last_date.date())
