@@ -187,7 +187,7 @@ td.dt .mt{display:block;font-size:13px;color:var(--mute)}
 
   <div class="scroll"><table class="stack" id="tbl"></table></div>
   <p class="note" id="foot"></p>
-  <p class="note">盤中（週一至週五 9:00～13:30）每 5 秒更新，上方為加權、櫃買指數今日走勢（開著頁面時每 5 秒記一點，之前的時段加權指數用 Yahoo 5 分 K 補，約晚 20 分鐘；櫃買指數 Yahoo 沒有盤中資料，開頁前那段先用開盤價虛線連起來），資料來自臺灣證券交易所基本市況報導，可能比券商軟體慢數秒。「預估量比」＝ 目前成交量依台股常見的盤中量能分布（開盤、收盤量大，中午量小）推估全天量，再除以前 20 日均量；9:30 後推估全天量 ≥ 3 倍、且已成交量達 20 日均量一半才跳「爆量」提醒。支撐壓力為前一交易日收盤後計算。「當沖提示」欄：開盤漲 ≥ 3% 不追；9:15 前是隔日沖賣壓時段不動；開盤 5 分鐘爆量收黑、或跌破過平盤和開盤價就跳過；大盤偏弱時個股要比大盤（上市看加權、上櫃看櫃買）強 1% 以上才做、部位減半，大盤重挫時不新進場；之後拉回守住開盤價（或平盤）、前 3 根 5 分 K 量縮且沒創高，再出現帶量紅 K（量 ≥ 前 3 根 1.5 倍）才標「進場訊號」，停損在拉回低點下一檔。5 分 K 由頁面用即時報價拼出，開頁前的時段用 Yahoo 補（約晚 20 分鐘）。「順勢」欄依三步驟判斷：4H 高低點同步墊高且站上 200 EMA＝偏多（同步走低且在下方＝偏空，其餘＝盤整）；1H 前高前低畫成支撐壓力帶；15 分 K 收完時，順著 4H 方向回踩支撐出現反轉 K 或突破壓力，且量 ≥ 前 20 根平均 1.5 倍，就跳出進場提醒。點該欄可看細節。僅供研究參考，不構成投資建議。</p>
+  <p class="note">盤中（週一至週五 9:00～13:30）每 5 秒更新，上方為加權、櫃買指數今日走勢（開著頁面時每 5 秒記一點，之前的時段加權指數用 Yahoo 5 分 K 補，約晚 20 分鐘；櫃買指數 Yahoo 沒有盤中資料，開頁前那段先用開盤價虛線連起來），資料來自臺灣證券交易所基本市況報導，可能比券商軟體慢數秒。「預估量比」＝ 目前成交量依台股常見的盤中量能分布（開盤、收盤量大，中午量小）推估全天量，再除以前 20 日均量；9:30 後推估全天量 ≥ 3 倍、且已成交量達 20 日均量一半才跳「爆量」提醒。支撐壓力為前一交易日收盤後計算。「逆勢強」：9:15 後大盤（上市看加權、上櫃看櫃買）跌 1% 以上，個股卻翻紅、且預估量比 ≥ 1.5 倍（已成交量至少是 20 日均量的 2 成），會跳一次提醒並在股票名稱旁標示。「當沖提示」欄：開盤漲 ≥ 3% 不追；9:15 前是隔日沖賣壓時段不動；開盤 5 分鐘爆量收黑、或跌破過平盤和開盤價就跳過；大盤偏弱時個股要比大盤（上市看加權、上櫃看櫃買）強 1% 以上才做、部位減半，大盤重挫時不新進場；之後拉回守住開盤價（或平盤）、前 3 根 5 分 K 量縮且沒創高，再出現帶量紅 K（量 ≥ 前 3 根 1.5 倍）才標「進場訊號」，停損在拉回低點下一檔。5 分 K 由頁面用即時報價拼出，開頁前的時段用 Yahoo 補（約晚 20 分鐘）。「順勢」欄依三步驟判斷：4H 高低點同步墊高且站上 200 EMA＝偏多（同步走低且在下方＝偏空，其餘＝盤整）；1H 前高前低畫成支撐壓力帶；15 分 K 收完時，順著 4H 方向回踩支撐出現反轉 K 或突破壓力，且量 ≥ 前 20 根平均 1.5 倍，就跳出進場提醒。點該欄可看細節。僅供研究參考，不構成投資建議。</p>
 </main>
 <div class="mtfdlg" id="mtfDlg" hidden role="dialog" aria-modal="true" aria-label="多週期順勢詳情"><div><button class="x" id="mtfClose" aria-label="關閉">×</button><div id="mtfBody"></div></div></div>
 <script src="mtf.js"></script>
@@ -299,6 +299,16 @@ function fakeMis(codes){const s=session();return codes.filter(c=>PX[c]).map(c=>{
   return {code:c,name:PX[c].name,px,est:false,y,o:y,h:Math.max(Q[c]?.h??y,px),l:Math.min(Q[c]?.l??y,px),v,bid:lim(px-0.05),ask:lim(px+0.05),u:lim(y*1.1),w:lim(y*0.9),
     time:new Date().toLocaleTimeString("zh-TW",{hour12:false,timeZone:"Asia/Taipei"}),date:s.t.date.replace(/-/g,"")}})}
 
+// ---------------- 弱勢盤逆勢強勢股 ----------------
+const CONTRA_IDX=-1,CONTRA_VR=1.5; // 大盤跌幅門檻（%）、預估量比門檻
+function againstMkt(c,q){
+  q=q||Q[c];const S=SER[c],s=session();
+  if(!q||q.est||q.px==null||!q.y||!S?.avg20||(!s.open&&!DEMO)||(!DEMO&&s.t.min<555))return null;
+  const k=PX[c]?.mkt?"o00":"t00",I=IDXQ[k];if(!I||I.px==null||!I.y)return null;
+  const ic=(I.px/I.y-1)*100,sc=(q.px/q.y-1)*100,vr=q.v/(DEMO?0.5:s.frac)/S.avg20;
+  if(ic<=CONTRA_IDX&&sc>0&&vr>=CONTRA_VR&&q.v>=0.2*S.avg20)return{n:k==="o00"?"櫃買":"加權",ic,sc,vr};
+  return null}
+
 // ---------------- 提醒 ----------------
 const FIRE_KEY="twscreen-live-fired";
 let FIRED={d:"",k:[]},ALERTS=[];
@@ -329,6 +339,9 @@ function checkAlerts(q,info){
       if(r>=3&&q.v>=0.5*S.avg20){const ch=q.y?(px/q.y-1)*100:0;
         fire(day,c+":vol",c,`${nm} 爆量${ch>=0?"上漲":"下跌"} ${pc(ch)}：已成交 ${q.v.toLocaleString()} 張，推估全天約 20 日均量的 ${r.toFixed(1)} 倍`,ch>=0?"up":"down")}}
   }
+  // 弱勢盤逆勢強勢股：大盤（上市看加權、上櫃看櫃買）跌 ≥ 1%，個股卻翻紅、而且帶量；每檔每天一次
+  {const A=againstMkt(c,q);
+    if(A)fire(day,c+":contra",c,`${nm} 逆勢強勢：${A.n}跌 ${pc(A.ic).slice(1)}，這檔翻紅 ${pc(A.sc)}，預估量比 ${A.vr.toFixed(1)} 倍`,"up")}
   const h=info.hold[c];
   if(h&&TRADE&&TRADE.auto!==false){const avg=h.cost/h.shares,tp=avg*(1+(TRADE.tp??20)/100),sl=avg*(1-(TRADE.sl??10)/100);
     if(px>=tp)fire(day,c+":tp",c,`${nm} 到停利價 ${fp(tp)}（成本 ${fp(avg)}）`,"up");
@@ -682,7 +695,7 @@ function render(){
       hc=`<span class="num ${cls(u)}">${money(u,true)}</span> <small class="num ${cls(u)}">${pc(u/h.cost*100)}</small>`}
     const old=PREV_RENDER[c],fl=old!=null&&px!=null&&px!==old?(px>old?"fl-up":"fl-down"):"";PREV_RENDER[c]=px;
     const lim=q&&q.u&&px>=q.u?'<span class="lim up">漲停</span>':q&&q.w&&px<=q.w?'<span class="lim down">跌停</span>':"";
-    const tags=(pins.has(c)?'<span class="tag">自選</span>':"")+(h?'<span class="tag">持股</span>':"")+(hitSet.has(c)?'<span class="tag">選股</span>':"")+(DT.m[c]?'<span class="tag">當沖</span>':"")+(DT.m[c]?.lim===1?'<span class="tag" title="前一個交易日收漲停">昨漲停</span>':"");
+    const tags=(pins.has(c)?'<span class="tag">自選</span>':"")+(h?'<span class="tag">持股</span>':"")+(hitSet.has(c)?'<span class="tag">選股</span>':"")+(DT.m[c]?'<span class="tag">當沖</span>':"")+(DT.m[c]?.lim===1?'<span class="tag" title="前一個交易日收漲停">昨漲停</span>':"")+(againstMkt(c)?'<span class="lim up" title="大盤跌 1% 以上，這檔翻紅且帶量">逆勢強</span>':"");
     return `<tr data-code="${esc(c)}"><td data-l="股票"><b>${esc(c)}</b> ${esc(PX[c]?.name||q?.name||"")}${tags}</td>
       <td class="n num px ${cls(chg)} ${fl}" data-l="成交">${fp(px)}${q?.est?'<small title="這 5 秒內沒有成交，以買賣價估計">*</small>':""}${lim}</td>
       <td class="n num ${cls(chg)}" data-l="漲跌">${px!=null&&y?(px>y?"+":px<y?"−":"")+fp(Math.abs(px-y)):"—"}</td>
