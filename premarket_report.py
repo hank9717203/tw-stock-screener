@@ -135,18 +135,53 @@ DT_RULES_TEXT = [
 ]
 
 
+def tick(p):
+    """台股升降單位"""
+    return 0.01 if p < 10 else 0.05 if p < 50 else 0.1 if p < 100 else 0.5 if p < 500 else 1 if p < 1000 else 5
+
+
+def tround(p, up=False):
+    import math
+    t = tick(p)
+    n = p / t
+    return round((math.ceil(n - 1e-9) if up else math.floor(n + 1e-9)) * t, 2)
+
+
+def order_plan(r):
+    """掛單計畫：突破昨高觸價進一半、回測突破點加碼、停損、目標（皆不超過漲停）"""
+    c, h, l = r["close"], r.get("high") or r["close"], r.get("low") or r["close"]
+    limit_up = tround(c * 1.1)
+    trig = tround(h + tick(h) * 0.5, up=True)
+    if trig <= h:
+        trig = round(h + tick(h), 2)
+    # 昨天收在高點附近才用「突破昨高」；收離高點太遠（>3%）就改用平盤上 3% 內的價位
+    trig = min(max(trig, tround(c * 1.005, up=True)), tround(c * 1.03), limit_up)
+    add = tround(max(c, trig * 0.985))
+    stop = tround(max(c * 0.98, min(l, add * 0.98)) if l < c else c * 0.98)
+    stop = min(stop, tround(add - tick(add)))
+    res = [x for x in (r.get("resistance") or []) if x > trig * 1.01]
+    tgt = res[0] if res else tround(trig * 1.04)
+    tgt = min(tgt, limit_up)
+    return {"trigger": trig, "add": add, "stop": stop, "target": tgt, "limit_up": limit_up,
+            "skip_if_open_above": tround(c * 1.03),
+            "risk_pct": round((trig - stop) / trig * 100, 1), "reward_pct": round((tgt - trig) / trig * 100, 1)}
+
+
 def pick_daytrade(D, k=5):
     """從選股程式的當沖候選挑 k 檔：外資買超的優先，再依成交值"""
     dtj = D.get("daytrade") or {}
     rows = dtj.get("rows") or []
     if not rows or (D.get("session_date") and dtj.get("date") != D.get("session_date")):
         return dtj, []
-    rows = sorted(rows, key=lambda r: (-(1 if (r.get("foreign_lots") or 0) > 0 else 0), -(r.get("value_yi") or 0)))
+    # 推薦順序：沒有漲停（隔日沖賣壓小）、外資買超、成交值大
+    rows = sorted(rows, key=lambda r: (1 if r.get("limit_up") else 0,
+                                       -(1 if (r.get("foreign_lots") or 0) > 0 else 0), -(r.get("value_yi") or 0)))
     out = []
     for r in rows[:k]:
         c = r["close"]
         stops = [x for x in (r.get("low"), r.get("ma5")) if x and x < c]
         r = dict(r, stop=max(stops) if stops else None)
+        r["plan"] = order_plan(r)
         out.append(r)
     return dtj, out
 
@@ -157,7 +192,13 @@ def daytrade_section(D):
         return None
     p = [f"依選股程式「當沖候選」條件（{dtj.get('rule')}），{dtj['date']} 共 {dtj.get('count')} 檔符合，"
          f"挑外資買超、成交值大的 {len(picks)} 檔："]
-    for r in picks:
+    for i, r in enumerate(picks):
+        if i < 2:
+            o = r["plan"]
+            p.append(f"★推薦{i + 1} {r['code']} {r['name']}（昨收 {f(r['close'], 2)}）掛單："
+                     f"觸價 {f(o['trigger'], 2)} 突破昨高先進一半；回測 {f(o['add'], 2)} 守住加碼另一半；"
+                     f"停損 {f(o['stop'], 2)}；目標 {f(o['target'], 2)}（風險 {o['risk_pct']}%／報酬 {o['reward_pct']}%）。"
+                     f"開盤就高於 {f(o['skip_if_open_above'], 2)}（漲超過 3%）時取消觸價單、不追。")
         p.append(f"{r['code']} {r['name']}：昨收 {f(r['close'], 2)}（{f(r.get('chg_pct'), 2, True)}%"
                  + ("、漲停" if r.get("limit_up") else "") + f"），成交值 {f(r.get('value_yi'), 1)} 億、量為 20 日均量 "
                  f"{f(r.get('vol_vs_20d'), 1)} 倍，外資 {f(r.get('foreign_lots'), 0, True)} 張；"
