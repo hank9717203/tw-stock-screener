@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>模擬下單</title>
-<meta name="claude:search" content="台股模擬下單與損益試算頁。輸入股票代號、買賣與股數，依每日收盤價計算手續費、證交稅、持股成本、未實現與已實現損益，並保留交易紀錄。深綠色標題列、上方總資產數字、下方下單表單與持股表。">
+<meta name="claude:search" content="台股模擬下單與損益試算頁。輸入股票代號、買賣與股數，盤中依即時報價、收盤後依收盤價計算手續費、證交稅、持股成本、未實現與已實現損益，並保留交易紀錄。深綠色標題列、上方總資產數字、下方下單表單與持股表。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -55,6 +55,7 @@ main a{color:var(--acc)}
 .up{color:var(--up)}.down{color:var(--down)}
 .empty{color:var(--mute);padding:20px 0;text-align:center}
 .note{font-size:13px;color:var(--mute)}
+.note .err{color:var(--up)}td small{margin-left:3px;font-size:11px;color:var(--mute)}
 details{margin-top:8px}summary{cursor:pointer;color:var(--mute);font-size:14px}
 textarea{width:100%;min-height:90px;font:13px/1.4 monospace;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
 label.chk{display:flex;gap:8px;align-items:center;margin:14px 0 2px;font-size:15px;cursor:pointer}label.chk input{width:20px;height:20px;min-height:0}
@@ -95,7 +96,7 @@ label.chk{display:flex;gap:8px;align-items:center;margin:14px 0 2px;font-size:15
         <div><label class="f" for="qty">數量</label><input id="qty" type="number" min="1" step="1" value="1" inputmode="numeric"></div>
         <div><label class="f" for="unit">單位</label><select id="unit"><option value="1000">張（1,000 股）</option><option value="1">股（零股）</option></select></div>
       </div>
-      <label class="f" for="price">成交價（預設最新收盤價）</label>
+      <label class="f" for="price">成交價（預設盤中即時價或最新收盤價）</label>
       <input id="price" type="number" min="0" step="0.01" inputmode="decimal">
       <div class="est" id="est"></div>
       <button class="btn" id="go">送出模擬買進</button>
@@ -113,7 +114,7 @@ label.chk{display:flex;gap:8px;align-items:center;margin:14px 0 2px;font-size:15
         <div><label class="f" for="sl">停損（跌幅 %）</label><input id="sl" type="number" min="1" max="99" step="1" inputmode="decimal"></div>
       </div>
       <p class="note" id="autoMsg">以平均成本計算。每天收盤資料更新後，若當天最高價碰到停利價就以停利價賣出、最低價碰到停損價就以停損價賣出；開盤就跳空越過時以開盤價成交；同一天兩者都碰到時保守視為停損。</p>
-      <p class="note">手續費 0.1425% × 折扣，最低 20 元；賣出另扣證交稅 0.3%。損益以每日收盤價計算，登入 Google 後下單資料會同步到雲端，沒登入時只存在這台裝置的瀏覽器裡。</p>
+      <p class="note">手續費 0.1425% × 折扣，最低 20 元；賣出另扣證交稅 0.3%。損益在盤中（週一至週五 9:00～13:30）每 10 秒跟著即時報價更新，收盤後以當天收盤價計算；自動停利停損在盤中也會依今天的最高、最低價即時判斷。即時報價沿用即時看盤頁設定的報價轉接網址。登入 Google 後下單資料會同步到雲端，沒登入時只存在這台裝置的瀏覽器裡。</p>
       <details><summary>備份或還原交易紀錄</summary>
         <textarea id="bk" aria-label="備份資料"></textarea>
         <div class="tools"><button class="sm" id="bCopy">複製備份</button><button class="sm" id="bLoad">從上方文字還原</button><button class="sm" id="bReset">清空全部紀錄</button></div>
@@ -142,6 +143,45 @@ window.__twOnRemote=()=>{try{const s=JSON.parse(localStorage.getItem(KEY)||"null
   setForm();render();autoExit()};
 let PX={},DATE="",side="buy";
 
+// ---------------- 盤中即時報價（沿用即時看盤頁的轉接網址） ----------------
+const LIVE={};let LIVE_T="",LIVE_ERR="";
+const proxy=()=>{try{const c=JSON.parse(localStorage.getItem("twscreen-live-v1")||"{}");if(c.proxy)return c.proxy}catch(e){}return window.TW_LIVE_PROXY||""};
+function tpe(){const p=Object.fromEntries(new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Taipei",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23",weekday:"short"}).formatToParts(new Date()).map(x=>[x.type,x.value]));
+  return {date:`${p.year}-${p.month}-${p.day}`,wd:p.weekday,min:+p.hour*60+ +p.minute+ +p.second/60}}
+// 盤中：9:00～13:30；多留 3 分鐘讓 13:30 收盤撮合的價格進來
+const isOpen=()=>{const t=tpe();return !["Sat","Sun"].includes(t.wd)&&t.min>=9*60&&t.min<=13*60+33};
+const numv=x=>{const v=parseFloat(x);return isFinite(v)&&v>0?v:null};
+const first=x=>numv(String(x??"").split("_")[0]);
+// 目前價格：今天有即時報價（日期比收盤資料新）就用即時價，否則用最新收盤價
+function cur(c){const q=LIVE[c];
+  if(q&&q.px!=null&&q.date>DATE)return {px:q.px,live:true,q};
+  return {px:PX[c]?.close??null,live:false}}
+function parseMis(m,open){
+  const d=String(m.d||""),date=d.length===8?`${d.slice(0,4)}-${d.slice(4,6)}-${d.slice(6)}`:"";
+  const old=LIVE[m.c];let px=numv(m.z),est=false;
+  if(px==null){est=true;const b=first(m.b),a=first(m.a);
+    // 這筆快照沒有新成交：盤中用買賣價中間值估，收盤後用最後成交價
+    px=open&&b&&a?Math.round((b+a)/2*100)/100:(old?.last??numv(m.pz)??(b&&a?(b+a)/2:null)??numv(m.y))}
+  return {px,est,last:numv(m.z)??old?.last??null,y:numv(m.y),o:numv(m.o),h:numv(m.h),l:numv(m.l),date,time:m.t||""}}
+let liveBusy=false;
+async function tickLive(extra){
+  const base=proxy().replace(/\/+$/,"");if(!base||!DATE||liveBusy)return;
+  const codes=[...new Set([...Object.keys(ledger().pos),...(extra||[]),findCode($("code").value)].filter(c=>c&&PX[c]))];
+  if(!codes.length)return;liveBusy=true;const open=isOpen();
+  try{
+    for(let i=0;i<codes.length;i+=50){
+      const ex=codes.slice(i,i+50).map(c=>(PX[c].mkt?"otc_":"tse_")+c+".tw").join("|");
+      const r=await fetch(base+(base.includes("?")?"&":"/?")+"ex_ch="+encodeURIComponent(ex),{cache:"no-store"});
+      const j=await r.json().catch(()=>({}));
+      if(!r.ok||j.error)throw new Error(j.error||("轉接站回應 "+r.status));
+      for(const m of j.msgArray||[])if(m.c&&PX[m.c])LIVE[m.c]=parseMis(m,open);
+    }
+    LIVE_ERR="";LIVE_T=new Date().toLocaleTimeString("zh-TW",{hour12:false,timeZone:"Asia/Taipei"});
+  }catch(e){LIVE_ERR=e.message||"連線失敗"}
+  finally{liveBusy=false}
+  render();autoExit()}
+
+
 // 費用
 const fee=amt=>Math.max(20,Math.floor(amt*0.001425*S.disc/10));
 const tax=amt=>Math.floor(amt*0.003);
@@ -167,7 +207,7 @@ function ledger(){
 
 function render(){
   const L=ledger();let mv=0,unr=0;
-  const ps=Object.entries(L.pos).map(([c,p])=>{const px=PX[c]?.close;const v=px!=null?px*p.shares:null;
+  const ps=Object.entries(L.pos).map(([c,p])=>{const px=cur(c).px;const v=px!=null?px*p.shares:null;
     const sellCost=v!=null?fee(v)+tax(v):0;const u=v!=null?v-sellCost-p.cost:null;if(v!=null){mv+=v;unr+=u}
     return {c,p,px,v,u,up:u!=null&&p.cost?u/p.cost*100:null}});
   const eq=L.cash+mv,tot=eq-S.cash0;
@@ -176,13 +216,13 @@ function render(){
   setK("kPL",tot);setK("kU",unr);setK("kR",L.realized);
   $("kCash").textContent=money(L.cash);
   $("posT").textContent=`持股（${ps.length} 檔）`;
-  $("pos").innerHTML=ps.length?`<thead><tr><th>股票</th><th class="n">股數</th><th class="n">平均成本</th><th class="n">收盤價</th><th class="n">市值</th><th class="n">未實現損益</th><th class="n">報酬率</th>${S.auto?'<th class="n">停利價</th><th class="n">停損價</th>':""}<th></th></tr></thead><tbody>`+
+  $("pos").innerHTML=ps.length?`<thead><tr><th>股票</th><th class="n">股數</th><th class="n">平均成本</th><th class="n">${pxHead()}</th><th class="n">市值</th><th class="n">未實現損益</th><th class="n">報酬率</th>${S.auto?'<th class="n">停利價</th><th class="n">停損價</th>':""}<th></th></tr></thead><tbody>`+
     ps.map(({c,p,px,v,u,up})=>`<tr><td data-l="股票"><a href="./?stock=${encodeURIComponent(c)}">${esc(c)} ${esc(p.name)}</a></td><td class="n num" data-l="股數">${p.shares.toLocaleString()}</td>
-    <td class="n num" data-l="平均成本">${(p.cost/p.shares).toFixed(2)}</td><td class="n num" data-l="收盤價">${px!=null?px.toFixed(2):"—"}</td><td class="n num" data-l="市值">${money(v)}</td>
+    <td class="n num" data-l="平均成本">${(p.cost/p.shares).toFixed(2)}</td><td class="n num" data-l="${pxHead()}">${px!=null?px.toFixed(2):"—"}${cur(c).q?.est&&isOpen()?'<small title="這一刻沒有新成交，用買賣價中間值估">估</small>':""}</td><td class="n num" data-l="市值">${money(v)}</td>
     <td class="n num ${cls(u)}" data-l="未實現損益">${money(u,true)}</td><td class="n num ${cls(up)}" data-l="報酬率">${pc(up)}</td>${S.auto?`<td class="n num up" data-l="停利價">${lv(p).tp.toFixed(2)}</td><td class="n num down" data-l="停損價">${lv(p).sl.toFixed(2)}</td>`:""}
     <td data-l=""><button class="sm" data-sell="${esc(c)}" data-sh="${p.shares}">賣出</button></td></tr>`).join("")+"</tbody>"
     :`<tbody><tr><td class="empty">還沒有持股。從左邊下一筆模擬買進試試。</td></tr></tbody>`;
-  $("asof").textContent=DATE?`市值以 ${DATE} 收盤價計算；未實現損益已扣除賣出時的手續費與證交稅。`:"";
+  $("asof").innerHTML=asofText();
   const rs=[...L.rows].reverse();
   $("hist").innerHTML=rs.length?`<thead><tr><th>日期</th><th>買賣</th><th>股票</th><th class="n">股數</th><th class="n">價格</th><th class="n">手續費</th><th class="n">證交稅</th><th class="n">收付金額</th><th class="n">已實現損益</th><th></th></tr></thead><tbody>`+
     rs.map(t=>`<tr><td class="num" data-l="日期">${esc(t.date)}</td><td data-l="買賣" class="${t.side==="buy"?"up":"down"}">${t.side==="buy"?"買進":"賣出"}${t.reason?`（${esc(t.reason)}）`:""}</td><td data-l="股票">${esc(t.code)} ${esc(t.name)}</td>
@@ -194,6 +234,18 @@ function render(){
   estimate();
 }
 
+function liveDate(){return Object.values(LIVE).reduce((m,q)=>q.date>m?q.date:m,"")}
+function pxHead(){const d=liveDate();return d>DATE?(isOpen()?"盤中價":"今日收盤"):"收盤價"}
+function asofText(){
+  const tail="未實現損益已扣除賣出時的手續費與證交稅。";if(!DATE)return "";
+  const d=liveDate();
+  if(d>DATE){
+    if(isOpen())return `市值以盤中即時價計算（${esc(LIVE_T)} 更新，每 10 秒自動更新）；標「估」的是這一刻沒有新成交、以買賣價中間值估計。${tail}`+(LIVE_ERR?`<br><span class="err">最近一次更新失敗：${esc(LIVE_ERR)}，會自動重試。</span>`:"");
+    return `市值以今天（${esc(d)}）收盤價計算。${tail}`}
+  let s=`市值以 ${DATE} 收盤價計算；${tail}`;
+  if(!proxy())s+='<br>想在盤中看即時損益，請先到 <a href="live.html">即時看盤</a> 頁設定報價轉接網址，這頁會自動沿用。';
+  else if(LIVE_ERR)s+=`<br><span class="err">即時報價讀取失敗：${esc(LIVE_ERR)}</span>`;
+  return s}
 // 停利 / 停損價（以平均成本計）
 function lv(p){const a=p.cost/p.shares;return {tp:Math.round(a*(1+S.tp/100)*100)/100,sl:Math.round(a*(1-S.sl/100)*100)/100}}
 const SER={};
@@ -211,6 +263,8 @@ async function autoExit(){
       let days=[];const j=await series(c);
       if(j&&j.t)days=j.t.map((d,i)=>({d,o:j.o[i],h:j.h[i],l:j.l[i]})).filter(x=>x.d>since&&x.d<=DATE&&x.h!=null&&x.l!=null);
       else if(PX[c]&&DATE>since){const x=PX[c].close;days=[{d:DATE,o:x,h:x,l:x}]}
+      // 今天盤中（或收盤後、收盤資料還沒更新前）：用即時報價的開高低判斷
+      const q=LIVE[c];if(q&&q.date>DATE&&q.date>since&&q.h!=null&&q.l!=null)days.push({d:q.date,o:q.o,h:q.h,l:q.l});
       for(const x of days){
         const o=x.o??x.l;let px=null,why="";
         if(x.l<=sl){px=o<=sl?o:sl;why="自動停損"}
@@ -231,7 +285,8 @@ function findCode(v){v=(v||"").trim();if(PX[v])return v;const m=v.match(/^(\d{4,
 function shares(){return Math.max(0,Math.floor(+$("qty").value||0))*(+$("unit").value)}
 function estimate(){
   const c=findCode($("code").value),px=+$("price").value,sh=shares();
-  $("quote").innerHTML=c?`${esc(c)} ${esc(PX[c].name)}（${PX[c].mkt?"上櫃":"上市"}）　${DATE} 收盤 <b class="num">${PX[c].close.toFixed(2)}</b>`:($("code").value?"找不到這個代號":"");
+  const k=c&&cur(c),qy=k&&k.live&&k.q.y?(k.px/k.q.y-1)*100:null;
+  $("quote").innerHTML=c?`${esc(c)} ${esc(PX[c].name)}（${PX[c].mkt?"上櫃":"上市"}）　`+(k.live?`${isOpen()?"盤中 "+esc(k.q.time.slice(0,5)):"今日收盤"} <b class="num ${cls(qy)}">${k.px.toFixed(2)}</b> <span class="num ${cls(qy)}">${pc(qy)}</span>`:`${DATE} 收盤 <b class="num">${PX[c].close.toFixed(2)}</b>`):($("code").value?"找不到這個代號":"");
   if(!c||!px||!sh){$("est").innerHTML='<div><span>輸入代號、數量與價格後會顯示試算</span></div>';return}
   const amt=px*sh,f=fee(amt),x=side==="sell"?tax(amt):0;
   const L=ledger(),held=L.pos[c]?.shares||0;
@@ -241,7 +296,9 @@ function estimate(){
 }
 function setSide(s){side=s;$("sBuy").classList.toggle("on",s==="buy");$("sSell").classList.toggle("on",s==="sell");$("go").textContent=s==="buy"?"送出模擬買進":"送出模擬賣出";$("go").style.background=s==="buy"?"var(--up)":"var(--down)";estimate()}
 $("sBuy").onclick=()=>setSide("buy");$("sSell").onclick=()=>setSide("sell");
-$("code").addEventListener("input",()=>{const c=findCode($("code").value);if(c)$("price").value=PX[c].close;estimate()});
+let lastCode="";
+$("code").addEventListener("input",()=>{const c=findCode($("code").value);if(c&&c!==lastCode){lastCode=c;$("price").value=cur(c).px??"";
+  if(!LIVE[c])tickLive([c]).then(()=>{if(findCode($("code").value)===c&&LIVE[c]&&cur(c).live)$("price").value=cur(c).px;estimate()})}estimate()});
 ["qty","unit","price"].forEach(id=>$(id).addEventListener("input",estimate));
 $("go").onclick=()=>{
   const c=findCode($("code").value),px=+$("price").value,sh=shares(),m=$("msg");m.className="msg err";
@@ -251,12 +308,14 @@ $("go").onclick=()=>{
   const L=ledger();
   if(side==="buy"&&px*sh+fee(px*sh)>L.cash){m.textContent=`現金不足：需要 ${money(px*sh+fee(px*sh))} 元，可用 ${money(L.cash)} 元。`;return}
   if(side==="sell"&&(L.pos[c]?.shares||0)<sh){m.textContent=`持股不足：目前持有 ${(L.pos[c]?.shares||0).toLocaleString()} 股。`;return}
-  S.trades.push({id:S.seq++,date:DATE,side,code:c,name:PX[c].name,shares:sh,price:px});save();render();
+  // 用今天的即時價下單時，日期記今天（自動停利停損才不會拿今天開盤前的高低點來判斷）
+  const d=cur(c).live?cur(c).q.date:DATE;
+  S.trades.push({id:S.seq++,date:d,side,code:c,name:PX[c].name,shares:sh,price:px});S.trades.sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:a.id-b.id);save();render();
   m.className="msg ok";m.textContent=`已模擬${side==="buy"?"買進":"賣出"} ${c} ${PX[c].name} ${sh.toLocaleString()} 股 @ ${px}`;
 };
 document.addEventListener("click",e=>{
   const s=e.target.closest("[data-sell]");
-  if(s){setSide("sell");$("code").value=s.dataset.sell;$("price").value=PX[s.dataset.sell]?.close??"";$("unit").value="1";$("qty").value=s.dataset.sh;estimate();$("code").scrollIntoView({behavior:"smooth",block:"center"});return}
+  if(s){setSide("sell");$("code").value=s.dataset.sell;$("price").value=cur(s.dataset.sell).px??"";$("unit").value="1";$("qty").value=s.dataset.sh;estimate();$("code").scrollIntoView({behavior:"smooth",block:"center"});return}
   const d=e.target.closest("[data-del]");
   if(d){const id=+d.dataset.del;const keep=S.trades.filter(t=>t.id!==id);const old=S.trades;S.trades=keep;
     // 刪除後若造成賣超，還原
@@ -280,9 +339,14 @@ let armed=false;$("bReset").onclick=()=>{if(!armed){armed=true;$("bReset").textC
 fetch("prices.json").then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{
   DATE=j.date;for(const [c,n,m,p] of j.rows)PX[c]={name:n,mkt:m,close:p};
   $("codes").innerHTML=j.rows.map(([c,n])=>`<option value="${esc(c)} ${esc(n)}">`).join("");
-  const q=new URLSearchParams(location.search).get("stock");if(q&&PX[q]){$("code").value=q;$("price").value=PX[q].close}
+  const q=new URLSearchParams(location.search).get("stock");if(q&&PX[q]){$("code").value=q;lastCode=q;$("price").value=PX[q].close}
   render();autoExit();
+  tickLive().then(()=>{if(q&&PX[q]&&cur(q).live)$("price").value=cur(q).px;estimate()});
 }).catch(()=>{$("quote").textContent="讀不到最新收盤價資料。";render()});
+// 盤中每 10 秒更新；頁面在背景時暫停，切回來立刻更新
+let wasOpen=isOpen();
+setInterval(()=>{const o=isOpen();if(!document.hidden&&(o||wasOpen))tickLive();wasOpen=o},10000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)tickLive()});
 }
 </script>
 <script src="firebase-config.js"></script>
