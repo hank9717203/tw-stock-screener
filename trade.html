@@ -159,9 +159,12 @@ function cur(c){const q=LIVE[c];
 function parseMis(m,open){
   const d=String(m.d||""),date=d.length===8?`${d.slice(0,4)}-${d.slice(4,6)}-${d.slice(6)}`:"";
   const old=LIVE[m.c];let px=numv(m.z),est=false;
-  if(px==null){est=true;const b=first(m.b),a=first(m.a);
-    // 這筆快照沒有新成交：盤中用買賣價中間值估，收盤後用最後成交價
-    px=open&&b&&a?Math.round((b+a)/2*100)/100:(old?.last??numv(m.pz)??(b&&a?(b+a)/2:null)??numv(m.y))}
+  if(px==null){
+    // 證交所多數快照的成交價是「-」（這一刻沒有新成交）：先沿用這頁記到的最近一筆成交價（跟券商軟體顯示的一樣）
+    if(old?.last!=null)px=old.last;
+    else{const b=first(m.b),a=first(m.a);est=true;
+      // 開頁後還沒等到成交：有買有賣用中間值估；只剩一邊（漲停只有買單、跌停只有賣單）就用那一邊的價格
+      px=b&&a?Math.round((b+a)/2*100)/100:b&&!a?b:a&&!b?a:(numv(m.pz)??numv(m.y))}}
   return {px,est,last:numv(m.z)??old?.last??null,y:numv(m.y),o:numv(m.o),h:numv(m.h),l:numv(m.l),date,time:m.t||""}}
 let liveBusy=false;
 async function tickLive(extra){
@@ -218,7 +221,7 @@ function render(){
   $("posT").textContent=`持股（${ps.length} 檔）`;
   $("pos").innerHTML=ps.length?`<thead><tr><th>股票</th><th class="n">股數</th><th class="n">平均成本</th><th class="n">${pxHead()}</th><th class="n">市值</th><th class="n">未實現損益</th><th class="n">報酬率</th>${S.auto?'<th class="n">停利價</th><th class="n">停損價</th>':""}<th></th></tr></thead><tbody>`+
     ps.map(({c,p,px,v,u,up})=>`<tr><td data-l="股票"><a href="./?stock=${encodeURIComponent(c)}">${esc(c)} ${esc(p.name)}</a></td><td class="n num" data-l="股數">${p.shares.toLocaleString()}</td>
-    <td class="n num" data-l="平均成本">${(p.cost/p.shares).toFixed(2)}</td><td class="n num" data-l="${pxHead()}">${px!=null?px.toFixed(2):"—"}${cur(c).q?.est&&isOpen()?'<small title="這一刻沒有新成交，用買賣價中間值估">估</small>':""}</td><td class="n num" data-l="市值">${money(v)}</td>
+    <td class="n num" data-l="平均成本">${(p.cost/p.shares).toFixed(2)}</td><td class="n num" data-l="${pxHead()}">${px!=null?px.toFixed(2):"—"}${cur(c).q?.est&&isOpen()?'<small title="開頁後還沒等到成交，先用買賣價估計">估</small>':""}</td><td class="n num" data-l="市值">${money(v)}</td>
     <td class="n num ${cls(u)}" data-l="未實現損益">${money(u,true)}</td><td class="n num ${cls(up)}" data-l="報酬率">${pc(up)}</td>${S.auto?`<td class="n num up" data-l="停利價">${lv(p).tp.toFixed(2)}</td><td class="n num down" data-l="停損價">${lv(p).sl.toFixed(2)}</td>`:""}
     <td data-l=""><button class="sm" data-sell="${esc(c)}" data-sh="${p.shares}">賣出</button></td></tr>`).join("")+"</tbody>"
     :`<tbody><tr><td class="empty">還沒有持股。從左邊下一筆模擬買進試試。</td></tr></tbody>`;
@@ -240,7 +243,7 @@ function asofText(){
   const tail="未實現損益已扣除賣出時的手續費與證交稅。";if(!DATE)return "";
   const d=liveDate();
   if(d>DATE){
-    if(isOpen())return `市值以盤中即時價計算（${esc(LIVE_T)} 更新，每 10 秒自動更新）；標「估」的是這一刻沒有新成交、以買賣價中間值估計。${tail}`+(LIVE_ERR?`<br><span class="err">最近一次更新失敗：${esc(LIVE_ERR)}，會自動重試。</span>`:"");
+    if(isOpen())return `市值以盤中即時價計算（${esc(LIVE_T)} 更新，每 10 秒自動更新）；標「估」的是開頁後還沒等到成交、先用買賣價估計。${tail}`+(LIVE_ERR?`<br><span class="err">最近一次更新失敗：${esc(LIVE_ERR)}，會自動重試。</span>`:"");
     return `市值以今天（${esc(d)}）收盤價計算。${tail}`}
   let s=`市值以 ${DATE} 收盤價計算；${tail}`;
   if(!proxy())s+='<br>想在盤中看即時損益，請先到 <a href="live.html">即時看盤</a> 頁設定報價轉接網址，這頁會自動沿用。';
