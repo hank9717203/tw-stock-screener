@@ -128,6 +128,25 @@ td.dt .mt{display:block;font-size:13px;color:var(--mute)}
 .pmbody h3{font-size:15px;margin:14px 0 4px;color:var(--acc)}
 .pmbody p{margin:4px 0;max-width:78em}
 .pmlv{display:flex;flex-wrap:wrap;gap:6px 22px;margin:10px 0 0;font-size:14px}.pmlv b{font-size:17px}
+/* 開盤重新排名（盤前分析右半邊） */
+.pmgrid{display:grid;grid-template-columns:minmax(0,1fr);gap:8px 24px}
+@media (min-width:1100px){.pmgrid{grid-template-columns:minmax(0,1fr) minmax(400px,560px)}.rr{position:sticky;top:8px;align-self:start}}
+.rr{margin-top:14px;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--panel)}
+.rr[hidden]{display:none}
+.rr h3{margin:0 0 6px!important}
+.rrtabs{display:flex;gap:6px;margin:0 0 6px}.rrtabs button{font-size:13px;padding:2px 10px}.rrtabs button.on{background:var(--acc);color:var(--bg);border-color:var(--acc)}
+.rrtabs button:disabled{opacity:.45;cursor:default}
+.rr table{width:100%;border-collapse:collapse;font-size:13px}
+.rr th,.rr td{padding:4px 4px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+.rr th:nth-child(2),.rr td:nth-child(2){text-align:left}
+.rr th{color:var(--mute);font-weight:500}
+.rr tr.rrtop td{background:var(--upbg)}.rr tr.rrno td{opacity:.55}
+.rrwrap{overflow-x:auto}
+.rr .pk{display:inline-block;font-size:11px;padding:0 4px;border-radius:4px;border:1px solid var(--mute);color:var(--mute);margin-left:4px}
+.rr .pk.p1{border-color:var(--up);color:var(--up)}
+.rr .ck{letter-spacing:1px}.rr .ck .ok{color:var(--up)}.rr .ck .ng{color:var(--mute)}
+.rr .why{display:block;font-size:12px;color:var(--mute);white-space:normal;text-align:left}
+.rr .rrsum{font-size:14px;margin:4px 0 6px}
 </style>
 </head>
 <body>
@@ -154,7 +173,7 @@ td.dt .mt{display:block;font-size:13px;color:var(--mute)}
     <p class="note" id="proxyMsg" role="status"></p>
   </div>
 
-  <details class="card pm" id="pmCard" hidden open><summary><b>盤前分析</b><span class="bias" id="pmBias"></span><span class="hl" id="pmHead"></span><span class="meta" id="pmMeta"></span></summary><div class="pmbody" id="pmBody"></div></details>
+  <details class="card pm" id="pmCard" hidden open><summary><b>盤前分析</b><span class="bias" id="pmBias"></span><span class="hl" id="pmHead"></span><span class="meta" id="pmMeta"></span></summary><div class="pmbody"><div class="pmgrid"><div id="pmBody"></div><aside class="rr" id="rr" hidden aria-label="開盤重新排名"></aside></div></div></details>
 
   <section class="card idx" id="idxCard" hidden aria-label="大盤盤中走勢"><div class="idxgrid"><div class="ix" id="ix_t00"></div><div class="ix" id="ix_o00"></div></div><p class="note err" id="idxNote" hidden></p></section>
 
@@ -722,7 +741,7 @@ function render(){
   $("dtInfo").hidden=!(tab==="dt"||CFG.sort==="dt");
   $("dtMk").innerHTML=IDX_DEF.map(d=>{const M=dtMkt(d.k);return M?`<span><span class="bias ${M.lv>0?"up":M.lv<0?"down":""}">${esc(M.n)}${esc(M.lab)}</span>${esc(M.t)}</span>`:""}).join("");
   $("dtSrc").textContent=DT.date?`當沖候選：${DT.date} 收盤選出、依成交值取前 ${DT.codes.length} 檔（量 ≥ 3,000 張、成交值 ≥ 3 億、均線多頭）。「當沖提示」欄每 5 秒依即時報價更新。`:"還沒有當沖候選資料；「當沖提示」欄一樣會套用到清單裡的其他股票。";
-  renderIdx();renderAlerts()}
+  renderIdx();renderAlerts();rrRender()}
 const PREV_RENDER={};
 
 // ---------------- 更新循環 ----------------
@@ -752,6 +771,7 @@ async function tick(){
     if(byBtn)refreshDone(ok||!$("err").textContent);
     schedule();mtfUpdate(codes).then(announce).catch(e=>console.error(e));
     dtYahoo(codes).then(announce).catch(e=>console.error(e));
+    rrYahoo().catch(e=>console.error(e));
     if(again){again=false;tick()}}}
 // 「立即更新」按鈕：按下顯示更新中，完成後顯示更新時間
 function refreshNow(){const b=$("refresh");if(b.disabled)return;b.disabled=true;b.textContent="更新中…";manual=true;
@@ -797,6 +817,86 @@ $("proxySave").onclick=async()=>{let u=$("proxyIn").value.trim();
 window.__twOnRemote=()=>{loadCfg();render()};
 window.addEventListener("storage",e=>{if(["twscreen-pins","twscreen-trade-v1","twscreen-hits"].includes(e.key))tick()});
 
+// ---------------- 開盤重新排名（盤前分析右半邊） ----------------
+// 盤前推薦只能用昨天以前的資料排序；開盤後資金往哪裡去要看盤中。
+// 9:15、9:30 各用「到那個時間為止」的 5 分 K 把當沖候選重新打分數，另有「現在」隨即時報價更新。
+// 4 個條件各 1 分：比大盤強、站在均價線上、守住開盤價、量能足（推估全天量 ≥ 20 日均量）。
+// 漲幅 ≥ 7% 或碰到漲停：剩下的空間小、也常買不到，列在後面不排名次。主流族群請自己對照（資料裡沒有族群分類）。
+let PMPICK={};                   // 盤前分析裡的推薦：{代號:"推1"|"推2"|"備選"}
+const RR_CUTS=[{k:"0915",min:9*60+15,lab:"09:15"},{k:"0930",min:9*60+30,lab:"09:30"}];
+const RR_HOT=7;                  // 漲幅 ≥ 7% 不追
+const DTY_RR={};                 // 重排用的 Yahoo 抓取時間（跟當沖提示分開節流）
+function pmPicks(R){const out={},txt=(R.sections||[]).flatMap(s=>s.p||[]).join("\n");
+  for(const m of txt.matchAll(/★推薦\s*(\d)\s*[：:]\s*([0-9A-Z]{4,6})/g))out[m[2]]="推"+m[1];
+  for(const m of txt.matchAll(/備選\s*([0-9A-Z]{4,6})/g))if(!out[m[1]])out[m[1]]="備選";
+  return out}
+function rrDay(){for(const c of DT.codes)if(Q[c]?.date)return Q[c].date;return tpe().date.replace(/-/g,"")}
+const rrSec=(day,min)=>Date.UTC(+day.slice(0,4),+day.slice(4,6)-1,+day.slice(6,8),0,min)/1000-8*3600;
+function rrBars(c,day,cut){ // 9:00 到 cut（分鐘）之間收完的 5 分 K；資料不完整回 null
+  const B=dtBars(c,day).filter(b=>MTF.tpeParts(b.t).min<cut);
+  if(!B.length||MTF.tpeParts(B[0].t).min!==540||MTF.tpeParts(B[B.length-1].t).min<cut-10)return null;
+  return B}
+function rrIdx(k,day,cut){ // 指數在 cut 時的漲跌幅
+  const prev=IDXQ[k]?.y??IDXY[k]?.prev;if(!prev)return null;
+  if(cut==null){const q=IDXQ[k];return q?.px!=null?(q.px/prev-1)*100:null}
+  const end=rrSec(day,cut);let px=null;
+  for(const p of idxPts(k))if(p[0]<=end&&p[0]>=end-600)px=p[1];
+  return px!=null?(px/prev-1)*100:null}
+function rrOne(c,day,cut){ // cut=null 代表「現在」
+  const q=Q[c],y=q?.y??PX[c]?.close,S=SER[c];if(!y)return null;
+  const B=rrBars(c,day,cut??9999);let px,o,v,vw=null,hi;
+  if(cut==null){if(!q||q.px==null||!q.o)return null;px=q.px;o=q.o;v=q.v;hi=q.h;
+    const all=dtBars(c,day);if(all.length){let pv=0,vv=0;for(const b of all){pv+=(b.h+b.l+b.c)/3*b.v;vv+=b.v}if(vv)vw=pv/vv}}
+  else{if(!B)return null;px=B[B.length-1].c;o=B[0].o;v=0;let pv=0;hi=-Infinity;
+    for(const b of B){pv+=(b.h+b.l+b.c)/3*b.v;v+=b.v;hi=Math.max(hi,b.h)}vw=v?pv/v:null}
+  const mi=cut??session().t.min,chg=(px/y-1)*100,ic=rrIdx(PX[c]?.mkt?"o00":"t00",day,cut),rs=ic!=null?chg-ic:null;
+  const vr=S?.avg20?v/volFrac(Math.min(mi,810))/S.avg20:null;
+  const lim=(q?.u&&hi>=q.u)||chg>=9.5,hot=lim||chg>=RR_HOT;
+  const ck=[{n:"比大盤強",ok:rs!=null&&rs>0},{n:"站上均價",ok:vw!=null&&px>=vw},{n:"守住開盤",ok:px>=o},{n:"量能足",ok:vr!=null&&vr>=1}];
+  return{c,px,chg,rs,vw,o,vr,ck,sc:ck.filter(x=>x.ok).length,hot,lim,under:px<y}}
+function rrRank(cut){const day=rrDay();
+  const R=DT.codes.map(c=>rrOne(c,day,cut)).filter(Boolean);
+  for(const r of R)r.no=r.hot||r.under; // 漲太多或在平盤下：不排名次
+  R.sort((a,b)=>(a.no-b.no)||(b.sc-a.sc)||((b.rs??-99)-(a.rs??-99)));
+  let n=0;for(const r of R){r.top=!r.no&&r.sc>=3&&n<2;if(r.top)n++}
+  return R}
+async function rrYahoo(){ // 開頁前的時段用 Yahoo 5 分 K 補（約晚 20 分鐘），每檔每 5 分鐘最多一次
+  if(DEMO||!CFG.proxy||!DT.codes.length)return;const s=session();
+  if(["Sat","Sun"].includes(s.t.wd)||s.t.min<9*60+15)return;
+  const day=rrDay(),need=DT.codes.filter(c=>!rrBars(c,day,9*60+30)&&Date.now()-Math.max(DTY_RR[c]||0,DTY[c]?.at||0)>300000);
+  for(let i=0;i<need.length;i+=4)await Promise.all(need.slice(i,i+4).map(async c=>{
+    DTY_RR[c]=Date.now();try{DTY[c]={...(await getKl(c,"5m","1d")),at:Date.now()}}catch(e){}}));
+  if(need.length)render()}
+function rrRender(){const box=$("rr");if(!box)return;
+  if(!DT.codes.length){box.hidden=true;return}
+  box.hidden=false;if($("pmCard").hidden){$("pmCard").hidden=false;if(!$("pmHead").textContent)$("pmHead").textContent="今天的盤前分析還沒產生"}
+  const s=session(),day=rrDay(),today=s.t.date.replace(/-/g,"")===day;
+  const ready=RR_CUTS.map(x=>({...x,on:!today||s.t.min>=x.min+0.2}));
+  const tabs=[...ready,{k:"now",lab:"現在",on:true}];
+  let sel=CFG.rr&&tabs.find(t=>t.k===CFG.rr&&t.on)?CFG.rr:null;
+  if(!sel){const r=[...ready].reverse().find(t=>t.on);sel=r?r.k:"now"}
+  const cut=sel==="now"?null:RR_CUTS.find(x=>x.k===sel).min;
+  const R=rrRank(cut),miss=DT.codes.length-R.length;
+  const tb=`<div class="rrtabs" role="tablist">${tabs.map(t=>`<button class="sm ${t.k===sel?"on":""}" data-rr="${t.k}" ${t.on?"":"disabled title=\"時間還沒到\""}>${t.lab}</button>`).join("")}</div>`;
+  let h=`<h3>開盤重新排名・當沖候選</h3>${tb}`;
+  if(today&&s.t.min<9*60+15&&sel==="now"&&s.t.min<9*60)h+=`<p class="rrsum">9:15、9:30 會用盤中走勢重新排名。盤前推薦只是候選名單，先不要照順序進場。</p>`;
+  const tops=R.filter(r=>r.top);
+  const nm=c=>`${esc(c)} ${esc(PX[c]?.name||DT.m[c]?.n||"")}`;
+  if(R.length)h+=`<p class="rrsum">${sel==="now"?"現在":RR_CUTS.find(x=>x.k===sel).lab} 最強：${tops.length?tops.map(r=>`<b>${nm(r.c)}</b>`).join("、"):"沒有 3 分以上、又還有空間的，先不做"}</p>`;
+  if(R.length){
+    const ckc=r=>`<span class="ck">${r.ck.map(x=>`<span class="${x.ok?"ok":"ng"}" title="${x.n}${x.ok?"：符合":"：不符合"}">${x.ok?"●":"○"}</span>`).join("")}</span>`;
+    let rank=0;
+    h+=`<div class="rrwrap"><table><thead><tr><th>#</th><th>股票</th><th>分數</th><th>漲跌</th><th title="漲跌幅減大盤（上櫃比櫃買）">比大盤</th><th title="現價比今天成交均價">比均價</th><th title="現價比開盤價">比開盤</th><th title="推估全天量 ÷ 20 日均量">量比</th></tr></thead><tbody>`+
+    R.map(r=>{const pk=PMPICK[r.c],why=r.lim?"碰過漲停，買不到或空間小，不追":r.hot?`已漲 ${r.chg.toFixed(1)}%，空間小不追`:r.under?"在平盤下，照規則放棄":"";
+      return`<tr class="${r.top?"rrtop":r.no?"rrno":""}"><td>${r.no?"—":++rank}</td><td><b>${nm(r.c)}</b>${pk?`<span class="pk ${pk==="推1"?"p1":""}" title="盤前分析的推薦">盤前${pk}</span>`:""}${why?`<span class="why">${why}</span>`:""}</td>
+      <td>${ckc(r)} ${r.sc}</td><td class="num ${cls(r.chg)}">${pc(r.chg)}</td><td class="num ${cls(r.rs)}">${pc(r.rs)}</td>
+      <td class="num ${cls(r.vw!=null?r.px-r.vw:null)}">${r.vw!=null?pc((r.px/r.vw-1)*100):"—"}</td><td class="num ${cls(r.px-r.o)}">${pc((r.px/r.o-1)*100)}</td>
+      <td class="num">${r.vr!=null?r.vr.toFixed(1)+"×":"—"}</td></tr>`}).join("")+"</tbody></table></div>"}
+  if(miss>0)h+=`<p class="note">${R.length?`另有 ${miss} 檔`:"還"}沒有 9:00 起完整的 5 分 K${cut!=null?`（頁面沒開著時用 Yahoo 補，大約 ${hhmm(rrSec(day,cut)+1200)} 後才會齊）`:""}${R.length?"，沒列進排名":"，暫時無法排名"}。</p>`;
+  h+=`<p class="note">分數 4 項各 1 分：比大盤強（上市比加權、上櫃比櫃買）、站在今天均價線上、守住開盤價、推估全天量 ≥ 20 日均量。同分比「比大盤」。只做前 2 名（紅底）；主流族群請自己再對照。強勢股可能 10 點後才發動，9:30 不夠強的可以切到「現在」再看。</p>`;
+  box.innerHTML=h}
+$("rr").addEventListener("click",e=>{const b=e.target.closest("[data-rr]");if(!b||b.disabled)return;CFG.rr=b.dataset.rr;saveCfg();rrRender()});
+
 // ---------------- 盤前分析（每個交易日清晨產生，存在 GitHub：data/premarket/report.json；Claude 撰寫的版本在 premarket-ai 分支） ----------------
 const PM_KEY="twscreen-live-pm";
 function pmRepo(){const m=location.hostname.match(/^([\w-]+)\.github\.io$/),seg=location.pathname.split("/").filter(Boolean)[0];
@@ -809,6 +909,7 @@ async function loadPremarket(){
   const key=j=>(j.for_trading_day||"")+(j.session_date||"")+(j.by==="claude"?"1":"0");
   got.sort((a,b)=>key(b).localeCompare(key(a)));
   const R=got[0];
+  PMPICK=pmPicks(R);
   const card=$("pmCard");card.hidden=false;
   const st=localStorage.getItem(PM_KEY);if(st)card.open=st==="1";
   card.ontoggle=()=>{try{localStorage.setItem(PM_KEY,card.open?"1":"0")}catch(e){}};
@@ -824,7 +925,7 @@ async function loadPremarket(){
   if(L.support||L.resistance)h+=`<div class="pmlv">${L.support?`<span>加權支撐 <b class="num down">${n(L.support)}</b></span>`:""}${L.resistance?`<span>加權壓力 <b class="num up">${n(L.resistance)}</b></span>`:""}</div>`;
   if(R.missing&&R.missing.length)h+=`<p class="note">這次沒抓到：${esc(R.missing.join("、"))}</p>`;
   h+=`<p class="note">${esc(R.disclaimer||"")}</p>`;
-  $("pmBody").innerHTML=h;
+  $("pmBody").innerHTML=h;rrRender();
 }
 loadPremarket();
 
