@@ -19,9 +19,9 @@
    "from_20d_high_pct": -3.82,
    "amp10_pct": 8.52,
    "limit_up": false,
-   "foreign_lots": null,
-   "insti_lots": null,
-   "foreign_5d_lots": 186.0,
+   "foreign_lots": -50.0,
+   "insti_lots": 555.0,
+   "foreign_5d_lots": 136.0,
    "support": [
     3635,
     3205
@@ -94,9 +94,9 @@
    "from_20d_high_pct": -4.76,
    "amp10_pct": 7.52,
    "limit_up": false,
-   "foreign_lots": null,
-   "insti_lots": null,
-   "foreign_5d_lots": -55.0,
+   "foreign_lots": -189.0,
+   "insti_lots": 817.0,
+   "foreign_5d_lots": -245.0,
    "support": [
     117.0
    ],
@@ -195,9 +195,9 @@
    "from_20d_high_pct": -3.97,
    "amp10_pct": 10.29,
    "limit_up": false,
-   "foreign_lots": null,
-   "insti_lots": null,
-   "foreign_5d_lots": -1174.0,
+   "foreign_lots": -442.0,
+   "insti_lots": -453.0,
+   "foreign_5d_lots": -1616.0,
    "support": [
     358.0,
     312.0
@@ -270,9 +270,9 @@
    "from_20d_high_pct": -4.4,
    "amp10_pct": 8.05,
    "limit_up": false,
-   "foreign_lots": null,
-   "insti_lots": null,
-   "foreign_5d_lots": 1472.0,
+   "foreign_lots": -328.0,
+   "insti_lots": -340.0,
+   "foreign_5d_lots": 1145.0,
    "support": [
     362.0,
     322.0
@@ -295,9 +295,9 @@
    "from_20d_high_pct": -0.39,
    "amp10_pct": 11.05,
    "limit_up": false,
-   "foreign_lots": null,
-   "insti_lots": null,
-   "foreign_5d_lots": 162.0,
+   "foreign_lots": -105.0,
+   "insti_lots": -108.0,
+   "foreign_5d_lots": 56.0,
    "support": [
     222.5,
     210.0
@@ -320,9 +320,9 @@
    "from_20d_high_pct": 0.0,
    "amp10_pct": 9.83,
    "limit_up": false,
-   "foreign_lots": null,
-   "insti_lots": null,
-   "foreign_5d_lots": -765.0,
+   "foreign_lots": 380.0,
+   "insti_lots": 372.0,
+   "foreign_5d_lots": -385.0,
    "support": [
     40.7
    ],
@@ -371,9 +371,9 @@
    "from_20d_high_pct": -1.64,
    "amp10_pct": 4.0,
    "limit_up": false,
-   "foreign_lots": null,
-   "insti_lots": null,
-   "foreign_5d_lots": 810.0,
+   "foreign_lots": 316.0,
+   "insti_lots": 362.0,
+   "foreign_5d_lots": 1127.0,
    "support": [
     203.0,
     194.5
