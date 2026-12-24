@@ -34,7 +34,8 @@ jobs:
           TZ: Asia/Taipei
         run: python premarket.py
       - name: 下載波段追蹤清單（premarket-ai 分支，由每日盤前分析維護）
-        run: git fetch -q --depth=1 origin premarket-ai && git show FETCH_HEAD:swing_watch.json > /tmp/swing_watch.json || echo '{"rows": []}' > /tmp/swing_watch.json
+        run: |
+          git fetch -q --depth=1 origin premarket-ai && git show FETCH_HEAD:swing_watch.json > /tmp/swing_watch.json || echo '{"rows": []}' > /tmp/swing_watch.json
       - name: 產生規則版分析
         env:
           TZ: Asia/Taipei
