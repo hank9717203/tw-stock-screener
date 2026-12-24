@@ -29,9 +29,12 @@ jobs:
           python-version: "3.12"
       - name: 安裝套件
         run: pip install "pandas>=2.2,<3" numpy requests
+      - name: 下載波段追蹤清單（premarket-ai 分支，由每日盤前分析維護）
+        run: git fetch -q --depth=1 origin premarket-ai && git show FETCH_HEAD:swing_watch.json > /tmp/swing_watch.json || echo '{"rows": []}' > /tmp/swing_watch.json
       - name: 抓資料並計算
         env:
           TZ: Asia/Taipei
+          SWING_WATCH: /tmp/swing_watch.json
         run: python screener.py --site --no-open --sleep 2.5
       - name: 存回資料快取
         run: |

@@ -395,6 +395,7 @@ def metrics_frame(g):
     m["xago"] = xago.where(xago < 10)
     # ---- 起漲點（打底完成 / 帶量突破）用的指標 ----
     m["dd60"] = (c / h.rolling(60).max() - 1) * 100                      # 距 60 日最高價
+    m["up60"] = (c / l.rolling(60).min() - 1) * 100                      # 距 60 日最低價（低檔爆量用）
     m["hl"] = (l.rolling(5).min() / l.shift(5).rolling(20).min() - 1) * 100  # 近 5 日低點 vs 前 20 日低點（>0 = 底部墊高）
     m["a20"] = run_count(c > ma20)                                        # 連續站上 MA20 天數
     m["ma20s_prev"] = (ma20.shift(5) / ma20.shift(10) - 1) * 100         # 前一段 MA20 5 日變化
@@ -574,6 +575,29 @@ BASE_RULES = {
 }
 
 
+# 低檔爆量（波段名單用）：跌深、股價還在 60 日低點附近，今天爆出大量並收紅、收在當天上半部
+LOWVOL_RULES = {
+    "成交量>1000張": lambda r: r["vol"] > 1000,
+    "成交值≥1億": lambda r: r["val"] >= 1,
+    "前段跌深(距60日高≥20%)": lambda r: r["dd60"] <= -20,
+    "低檔(距60日低≤15%)": lambda r: r["up60"] <= 15,
+    "爆量(≥20日均量2.5倍)": lambda r: r["r20"] >= 2.5,
+    "收紅且收在上半部": lambda r: r["chg"] > 0 and r["pos"] >= 50,
+}
+SWING_TYPES = {"打底完成": BASE_RULES, "低檔爆量": LOWVOL_RULES}
+
+
+def swing_types(r):
+    out = []
+    for name, rules in SWING_TYPES.items():
+        try:
+            if all(f(r) for f in rules.values()):
+                out.append(name)
+        except (TypeError, KeyError):
+            pass
+    return out
+
+
 # 外資逆勢：今天收跌停但外資買超／收漲停但外資賣超（網頁「策略」選單裡也有）
 CONTRA_RULES = {
     "外資買跌停": lambda r: r["lim"] == -1 and not pd.isna(r["f1"]) and r["f1"] > 0,
@@ -626,6 +650,57 @@ def write_daytrade_json(dts, trade_date, n=15):
     with open(os.path.join(d, "daytrade.json"), "w", encoding="utf-8") as f:
         json.dump(out, f, ensure_ascii=False, indent=1)
     print(f"  當沖候選 {len(dts)} 檔 → data/premarket/daytrade.json")
+
+
+def _swing_row(r, num):
+    """波段名單／追蹤股的一列：最近 3 天 K 線、均線、法人、支撐壓力（各 3 個，[價位, 強度1~3, 依據]）"""
+    s = r.get("_series") or {}
+    k3 = [{"date": t, "open": o, "high": h, "low": l, "close": c}
+          for t, o, h, l, c in list(zip(*(s.get(x) or [] for x in ("t", "o", "h", "l", "c"))))[-3:]]
+    lows = [x for x in (s.get("l") or [])[-10:] if x is not None]
+    sr = s.get("sr") or {}
+    ma = lambda key: (s.get(key) or [None])[-1]
+    return {"code": r["code"], "name": r["name"], "market": r["market"],
+            "close": num(r["close"]), "chg_pct": num(r["chg"]), "k3": k3,
+            "vol_lots": int(r["vol"]), "value_yi": num(r["val"], 1), "vol_vs_20d": num(r["r20"]),
+            "ma20": ma("ma20"), "ma60": ma("ma60"), "low10": min(lows) if lows else None,
+            "from_60d_high_pct": num(r.get("dd60")), "from_60d_low_pct": num(r.get("up60")),
+            "foreign_lots": num(r.get("f1"), 0), "insti_lots": num(r.get("i1"), 0),
+            "foreign_5d_lots": num(r.get("f5"), 0), "trust_5d_lots": num(r.get("t5"), 0),
+            "support": sr.get("s", []), "resistance": sr.get("r", [])}
+
+
+def write_swing_json(results, trade_date, n=20):
+    """盤前分析用：波段名單（打底完成 或 低檔爆量）＋追蹤中股票的最新狀態 → data/premarket/swing.json
+    追蹤清單（環境變數 SWING_WATCH 或 data/premarket/swing_watch.json）由排程從 premarket-ai 分支下載（沒有就略過）"""
+    def num(x, p=2):
+        return None if x is None or pd.isna(x) else round(float(x), p)
+    hits = []
+    for r in results:
+        t = swing_types(r)
+        if t:
+            hits.append((r, t))
+    hits.sort(key=lambda z: -z[0]["val"])
+    rows = [dict(_swing_row(r, num), types=t) for r, t in hits[:n]]
+    watch, wpath = [], os.environ.get("SWING_WATCH") or os.path.join(DATA_DIR, "premarket", "swing_watch.json")
+    if os.path.exists(wpath):
+        try:
+            with open(wpath, encoding="utf-8") as f:
+                wl = json.load(f).get("rows") or []
+            by = {r["code"]: r for r in results}
+            for w in wl:
+                r = by.get(str(w.get("code")))
+                watch.append(dict(_swing_row(r, num), types=swing_types(r)) if r else {"code": w.get("code"), "missing": True})
+        except Exception as e:  # noqa
+            print("  追蹤清單讀取失敗：", e)
+    out = {"date": f"{trade_date:%Y-%m-%d}",
+           "rules": {k: list(v) for k, v in SWING_TYPES.items()},
+           "count": len(hits), "rows": rows, "watch": watch}
+    d = os.path.join(DATA_DIR, "premarket")
+    os.makedirs(d, exist_ok=True)
+    with open(os.path.join(d, "swing.json"), "w", encoding="utf-8") as f:
+        json.dump(out, f, ensure_ascii=False, indent=1)
+    print(f"  波段名單 {len(hits)} 檔、追蹤 {len(watch)} 檔 → data/premarket/swing.json")
 
 
 def check_base(r):
@@ -864,6 +939,10 @@ def main():
         write_daytrade_json(dts, last_date)
     except Exception as e:  # noqa
         print("  當沖候選 JSON 輸出失敗：", e)
+    try:
+        write_swing_json(results, last_date)
+    except Exception as e:  # noqa
+        print("  波段名單 JSON 輸出失敗：", e)
     for label, fn in CONTRA_RULES.items():
         hit = [r for r in results if fn(r)]
         print(f"【{label}】{len(hit)} 檔：" + ("、".join(f"{r['code']} {r['name']}" for r in hit) if hit else "無"))

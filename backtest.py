@@ -72,8 +72,12 @@ def strategies(T):
     base = base & (T["i1"] > 0)
     brk = (liq & (T["r20"] >= 2) & (T["brk"] > 0) & (T["chg"] >= 4) & (T["pos"] >= 80)
            & (T["dd60"] <= -15) & (T["hl"] > 0))
+    # 與 screener.LOWVOL_RULES 相同：低檔爆量（波段名單）
+    lowvol = ((T["vol"] > 1000) & (T["val"] >= 1) & (T["dd60"] <= -20) & (T["up60"] <= 15)
+              & (T["r20"] >= 2.5) & (T["chg"] > 0) & (T["pos"] >= 50))
     return {"全市場（量>500張）": liq, "原始條件（不含大戶）": orig, "起漲點（只看技術面）": base_tech,
-            "起漲點（打底完成，含法人買超）": base, "帶量突破": brk}
+            "起漲點（打底完成，含法人買超）": base, "帶量突破": brk, "低檔爆量": lowvol,
+            "波段名單（打底完成或低檔爆量）": base | lowvol}
 
 
 def main():

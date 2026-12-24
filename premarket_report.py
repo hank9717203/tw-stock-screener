@@ -212,6 +212,141 @@ def daytrade_section(D):
 
 
 # ----------------------------------------------------------------------------
+# 波段名單（打底完成 或 低檔爆量）＋追蹤清單
+# ----------------------------------------------------------------------------
+SWING_RULES_TEXT = [
+    "買法：到了「等的價位」先不買，等一天；隔天收盤沒有再跌破前一天的低點，才買進。",
+    "部位：加權指數站回月線之前，最多先買 1 檔、約 5 萬元（零股）；同一個題材只選 1 檔；總共最多 2 檔。",
+    "出場：收盤跌破停損價就賣；買進後約 20 個交易日還沒漲，也先出場。",
+]
+SWING_NOTE = ("回測（2026/7～12，扣掉同期全市場平均）：打底完成訊號 20 日後平均多 1.3 個百分點、勝率約 47%；"
+              "低檔爆量 20 日後平均少 4.0 個百分點、勝率約 38%，樣本少且期間短，價位沒有證明會賺，只當觀察名單。")
+
+
+def _lv(xs, n=3):
+    return [x[0] if isinstance(x, (list, tuple)) else x for x in (xs or [])][:n]
+
+
+def swing_plan(r):
+    """新名單的等待價位與停損：低檔爆量＝回到爆量 K 的下半部；打底完成＝拉回月線附近"""
+    k = (r.get("k3") or [{}])[-1]
+    c = r["close"]
+    if "低檔爆量" in (r.get("types") or []) and k.get("low"):
+        lo, hi = k["low"], (k["high"] + k["low"]) / 2
+        stop = k["low"] * 0.97
+        why = "回到爆量那根 K 棒的下半部（不破當天低點）"
+    else:
+        ma20 = r.get("ma20") or c
+        lo, hi = ma20, min(c, ma20 * 1.03)
+        stop = min(r.get("low10") or ma20, ma20 * 0.95)
+        why = "拉回月線附近"
+    lo, hi = tround(min(lo, hi)), tround(max(lo, hi), up=True)
+    return {"zone": [lo, hi], "stop": tround(min(stop, lo * 0.98)), "why": why}
+
+
+def swing_status(w, r):
+    """追蹤股的今天狀態。w：追蹤清單一列（zone、stop）；r：swing.json 的最新 K 線"""
+    if not r or r.get("missing") or not r.get("k3"):
+        return {"state": "nodata", "text": "還沒有最新收盤資料（下一個交易日收盤後才會更新）"}
+    lo, hi = w["zone"]
+    stop = w["stop"]
+    k = r["k3"]
+    t = k[-1]
+    pv = k[-2] if len(k) >= 2 else None
+    c = t["close"]
+    if c < stop:
+        return {"state": "stopped", "text": f"收盤 {f(c, 2)} 跌破停損 {f(stop, 2)}，出場／移出名單"}
+    added = w.get("added") or ""
+    # 只算加入名單「之後」的到價（加入當天的 K 棒是訂價位時已經看到的）
+    if pv and pv["date"] > added and pv["low"] <= hi and c >= pv["low"]:
+        return {"state": "buy", "text": f"買進條件成立：前一天到價（低點 {f(pv['low'], 2)}），今天收盤 {f(c, 2)} 沒有跌破，"
+                                       f"可以照部位規則買進，停損 {f(stop, 2)}"}
+    if t["date"] > added and t["low"] <= hi:
+        return {"state": "touched", "text": f"今天到價（低點 {f(t['low'], 2)}，收盤 {f(c, 2)}），先不買；"
+                                           f"下一個交易日收盤沒跌破 {f(t['low'], 2)} 才買"}
+    return {"state": "waiting", "text": f"還沒到價：收盤 {f(c, 2)}，離等的價位上緣 {f(hi, 2)} 還有 {f((c / hi - 1) * 100, 1)}%"}
+
+
+def pick_swing(D, n=5):
+    """回傳 (新名單 n 檔含價位, 追蹤清單含狀態)；swing.json 日期要等於最新收盤日"""
+    sj = D.get("swing") or {}
+    fresh = sj.get("date") and sj.get("date") == D.get("session_date")
+    new = []
+    if fresh:
+        watched = {str(w.get("code")) for w in (D.get("swing_watch") or {}).get("rows", [])}
+        for r in (sj.get("rows") or []):
+            if r["code"] in watched:
+                continue
+            new.append(dict(r, plan=swing_plan(r)))
+            if len(new) >= n:
+                break
+    latest = {r.get("code"): r for r in (sj.get("watch") or [])} if fresh else {}
+    watch = []
+    for w in (D.get("swing_watch") or {}).get("rows", []):
+        r = latest.get(str(w["code"]))
+        watch.append(dict(w, latest=r, status=swing_status(w, r)))
+    return sj, new, watch
+
+
+def update_watch(D, today, max_rows=12, max_days=28):
+    """新的追蹤清單：移除跌破停損、加入超過 max_days 天還沒買的；新名單補進來（總數上限 max_rows）"""
+    sj, new, watch = pick_swing(D)
+    keep = []
+    for w in watch:
+        st = w["status"]["state"]
+        age = (dt.date.fromisoformat(today) - dt.date.fromisoformat(w.get("added", today))).days
+        if st == "stopped" or (age > max_days and st in ("waiting", "nodata")):
+            continue
+        keep.append({k: v for k, v in w.items() if k not in ("latest", "status")})
+    for r in new:
+        if len(keep) >= max_rows:
+            break
+        keep.append({"code": r["code"], "name": r["name"], "zone": r["plan"]["zone"], "stop": r["plan"]["stop"],
+                     "added": today, "src": "、".join(r.get("types") or []) + f"（{sj.get('date')}）"})
+    return {"updated": today, "note": "波段追蹤清單：zone 等的價位、stop 收盤跌破就停損。由每日盤前分析維護。", "rows": keep}
+
+
+def _sr_text(r):
+    s, res = _lv(r.get("support")), _lv(r.get("resistance"))
+    return (f"支撐 {'、'.join(f(x, 2) for x in s) if s else '近期沒有明顯支撐（用停損控制）'}；"
+            f"壓力 {'、'.join(f(x, 2) for x in res) if res else '上方沒有明顯壓力'}")
+
+
+def swing_section(D):
+    sj, new, watch = pick_swing(D)
+    if not sj and not watch:
+        return None
+    tw = g(D, "market", "twse") or {}
+    p = [f"選股條件（符合任一種）：①打底完成：{'、'.join((sj.get('rules') or {}).get('打底完成', [])) or '跌深後量縮打底、長紅站回月線'}；"
+         f"②低檔爆量：{'、'.join((sj.get('rules') or {}).get('低檔爆量', [])) or '跌深、在 60 日低點附近爆量收紅'}。"]
+    if tw.get("ma20"):
+        above = tw["close"] >= tw["ma20"]
+        p.append(f"加權指數收 {f(tw['close'], 0)}，{'在' if above else '還在'}月線 {f(tw['ma20'], 0)} {'之上' if above else '之下'}，"
+                 + ("最多買 2 檔。" if above else "最多先買 1 檔、約 5 萬元。"))
+    if sj.get("date") != D.get("session_date"):
+        p.append("今天沒有最新的波段名單（選股程式還沒跑完）。")
+    elif not new:
+        p.append(f"{sj['date']} 沒有新的股票符合條件。")
+    else:
+        p.append(f"新名單（{sj['date']} 共 {sj.get('count')} 檔符合，依成交值列前 {len(new)} 檔）：")
+        for r in new:
+            o = r["plan"]
+            p.append(f"{r['code']} {r['name']}【{'、'.join(r.get('types') or [])}】收盤 {f(r['close'], 2)}（{f(r.get('chg_pct'), 2, True)}%），"
+                     f"成交值 {f(r.get('value_yi'), 1)} 億、量為 20 日均量 {f(r.get('vol_vs_20d'), 1)} 倍，"
+                     f"外資近 5 日 {f(r.get('foreign_5d_lots'), 0, True)} 張、投信近 5 日 {f(r.get('trust_5d_lots'), 0, True)} 張；"
+                     f"{_sr_text(r)}。等的價位 {f(o['zone'][0], 2)}～{f(o['zone'][1], 2)}（{o['why']}），收盤跌破 {f(o['stop'], 2)} 停損。")
+    if watch:
+        p.append("追蹤中：")
+        for w in watch:
+            r = w.get("latest") or {}
+            p.append(f"{w['code']} {w.get('name', '')}（等 {f(w['zone'][0], 2)}～{f(w['zone'][1], 2)}，停損 {f(w['stop'], 2)}）："
+                     f"{w['status']['text']}" + (f"；{_sr_text(r)}" if r.get("close") else "") + "。")
+    p.extend(SWING_RULES_TEXT)
+    p.append(SWING_NOTE)
+    return {"h": "八、波段觀察名單", "p": p}
+
+
+# ----------------------------------------------------------------------------
 # 規則版
 # ----------------------------------------------------------------------------
 def rule_report(D):
@@ -414,6 +549,9 @@ def rule_report(D):
     sec.append({"h": "六、今日展望與操作策略", "p": p})
     if dt_sec:
         sec.append(dt_sec)
+    sw_sec = swing_section(D)
+    if sw_sec:
+        sec.append(sw_sec)
 
     head = f"盤勢{bias}"
     if tw:
@@ -506,6 +644,12 @@ def main():
     if os.path.exists(dpath):
         with open(dpath, encoding="utf-8") as fh:
             D["daytrade"] = json.load(fh)
+    # 波段名單（選股程式產生）與追蹤清單（環境變數 SWING_WATCH 或 data/premarket/swing_watch.json）
+    for key, path in (("swing", os.path.join(P_DIR, "swing.json")),
+                      ("swing_watch", os.environ.get("SWING_WATCH") or os.path.join(P_DIR, "swing_watch.json"))):
+        if os.path.exists(path):
+            with open(path, encoding="utf-8") as fh:
+                D[key] = json.load(fh)
     rule = rule_report(D)
     rep, by = rule, "rule"
     if os.environ.get("ANTHROPIC_API_KEY") and "--rule" not in sys.argv:
@@ -533,12 +677,18 @@ def main():
                     for k, v in (D.get("fut") or {}).items()},
             "pcr": g(D, "pcr", "latest"),
             "daytrade_date": g(D, "daytrade", "date"), "daytrade": pick_daytrade(D)[1],
+            "swing_date": g(D, "swing", "date"), "swing_new": pick_swing(D)[1], "swing_watch": pick_swing(D)[2],
         },
         "disclaimer": DISCLAIMER,
     }
     with open(os.path.join(P_DIR, "report.json"), "w", encoding="utf-8") as fh:
         json.dump(out, fh, ensure_ascii=False, indent=1)
     print(f"輸出 data/premarket/report.json（{by}）：{out['headline']}")
+    if "--watch-out" in sys.argv:  # 產生新的追蹤清單（排程推到 premarket-ai 分支）
+        wpath = sys.argv[sys.argv.index("--watch-out") + 1]
+        with open(wpath, "w", encoding="utf-8") as fh:
+            json.dump(update_watch(D, cal.get("today") or dt.date.today().isoformat()), fh, ensure_ascii=False, indent=1)
+        print("輸出追蹤清單", wpath)
     if "--print" in sys.argv:
         for s in out["sections"]:
             print("\n" + s["h"])
