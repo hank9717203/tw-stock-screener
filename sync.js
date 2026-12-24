@@ -1,9 +1,9 @@
 /* 跨裝置同步：Google 登入 + Firebase Firestore
  * 未設定 firebase-config.js 或未登入時，資料只存在本機瀏覽器（localStorage），功能照常。
- * 登入後，自選股、選股條件、模擬下單會存到 users/{uid} 這份文件，任何裝置登入同一個 Google 帳號就會同步。
+ * 登入後，自選股、選股條件、我的組合、模擬下單會存到 users/{uid} 這份文件，任何裝置登入同一個 Google 帳號就會同步。
  */
 (function () {
-  const KEYS = ["twscreen-pins", "twscreen-v2", "twscreen-trade-v1", "twscreen-live-v1"];
+  const KEYS = ["twscreen-pins", "twscreen-v2", "twscreen-combos", "twscreen-trade-v1", "twscreen-live-v1"];
   const SDK = "https://www.gstatic.com/firebasejs/10.12.2/";
   const listeners = [];
   let db = null, user = null, ready = false, applying = false, timer = null, lastSent = "";
@@ -21,7 +21,7 @@
 
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const local = () => { const o = {}; for (const k of KEYS) { try { const v = localStorage.getItem(k); if (v != null) o[k] = v; } catch (e) {} } return o; };
-  const hasData = o => { try { return (o["twscreen-pins"] && JSON.parse(o["twscreen-pins"]).length > 0) || (o["twscreen-trade-v1"] && JSON.parse(o["twscreen-trade-v1"]).trades.length > 0); } catch (e) { return false; } };
+  const hasData = o => { try { return (o["twscreen-pins"] && JSON.parse(o["twscreen-pins"]).length > 0) || (o["twscreen-combos"] && JSON.parse(o["twscreen-combos"]).length > 0) || (o["twscreen-trade-v1"] && JSON.parse(o["twscreen-trade-v1"]).trades.length > 0); } catch (e) { return false; } };
   function applyRemote(data) {
     applying = true;
     try { for (const k of KEYS) { if (typeof data[k] === "string") localStorage.setItem(k, data[k]); } } catch (e) {}
@@ -71,7 +71,11 @@
     else {
       const remote = snap.data();
       const same = KEYS.every(k => (remote[k] || null) === (mine[k] || null));
-      if (!same && hasData(mine)) {
+      const conflict = KEYS.some(k => remote[k] && mine[k] && remote[k] !== mine[k]);
+      if (!same && !conflict) {
+        // 只是其中一邊沒有某項資料（例如剛新增的功能）：互相補齊，不用問
+        applyRemote(remote); push();
+      } else if (!same && hasData(mine)) {
         const useLocal = await alertBox("這台裝置和雲端的資料不同。要用哪一份？", [["用雲端的資料", false], ["用這台裝置的資料覆蓋雲端", true]]);
         if (useLocal) push(); else { lastSent = JSON.stringify(KEYS.reduce((o, k) => (typeof remote[k] === "string" && (o[k] = remote[k]), o), {})); applyRemote(remote); }
       } else if (!same) { applyRemote(remote); }

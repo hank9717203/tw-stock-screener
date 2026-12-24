@@ -46,6 +46,12 @@ button:hover{border-color:var(--acc)}button:focus-visible,input:focus-visible,se
 .pl{display:block;font-size:13px;color:var(--mute);margin-bottom:4px}
 .psel{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font-size:16px;min-height:42px;margin-bottom:6px}
 .cond.off{opacity:.55}
+.cmb{border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:10px 12px;margin:10px 0 14px}
+.cmb h3{margin:0 0 8px;font-size:15px}.cmb .pins{margin-bottom:8px}.cmb .note{margin:0 0 8px}
+.cmb .tools{margin-bottom:0}.cmb .tools+.tools{margin-top:8px}.cmb [hidden]{display:none}
+.cmb .pri{background:var(--head);color:#fff;border-color:var(--head)}
+.cmb input{flex:1 1 140px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font-size:16px;min-height:40px}
+.cmb .chip{max-width:100%;text-align:left}.cmb .chip span:first-child{overflow-wrap:anywhere}
 .row1{display:flex;align-items:center;gap:10px}
 .row1 label{flex:1;font-weight:500;cursor:pointer;display:flex;align-items:center;gap:10px}
 input[type=checkbox]{width:20px;height:20px;accent-color:var(--head);flex:none}
@@ -165,6 +171,13 @@ td.n{text-align:right}th.n{text-align:right}
     <label class="pl" for="preset">策略</label>
     <select id="preset" class="psel"><option value="">自訂</option></select>
     <p class="note" id="pnote"></p>
+    <section class="cmb" aria-label="我的組合">
+      <h3>我的組合</h3>
+      <div class="pins" id="cbList"></div>
+      <p class="note" id="cbMsg" role="status"></p>
+      <div class="tools" id="cbAct"><button id="cbUpd">更新組合</button><button id="cbNew">儲存目前條件</button><button id="cbRen">改名</button><button id="cbDel">刪除</button></div>
+      <form class="tools" id="cbForm" hidden><input id="cbName" maxlength="20" placeholder="組合名稱，例如：低檔量增" aria-label="組合名稱" autocomplete="off"><button class="pri" type="submit">儲存</button><button type="button" id="cbCancel">取消</button></form>
+    </section>
     <div class="tools"><button id="bAll">全部勾選</button><button id="bNone">全部取消</button><button id="bDef">恢復預設</button></div>
     <div id="conds"></div>
     <p class="note">每列右側是「只套用這一個條件」時通過的檔數。改數值或勾選，右邊名單即時更新，不用重跑程式。</p>
@@ -258,8 +271,9 @@ const DEF_P={...D0,macdG:true,minVal:3,nh20:8,amp:5,dd60:20,a20:3,dry:.8,sq:1,di
 const DEF_ON=Object.fromEntries(DEFS.map(d=>[d.id,ORIG.includes(d.id)]));
 let P={...DEF_P},ON={...DEF_ON},sortK="r20",sortAsc=false;
 const KEY="twscreen-v2";
-try{const s=JSON.parse(localStorage.getItem(KEY)||"null");if(s){Object.assign(P,s.P||{});Object.assign(ON,s.ON||{})}}catch(e){}
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({P,ON}))}catch(e){}window.twSync&&twSync.changed()};
+let comboId=""; // 目前套用的「我的組合」；調整條件後仍保留，才能按「更新組合」
+try{const s=JSON.parse(localStorage.getItem(KEY)||"null");if(s){Object.assign(P,s.P||{});Object.assign(ON,s.ON||{});comboId=s.combo||""}}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({P,ON,combo:comboId}))}catch(e){}window.twSync&&twSync.changed()};
 
 document.getElementById("sub").textContent=`上市＋上櫃　·　基準日 ${cfg.date}　·　集保 ${cfg.tdcc||"—"}（比較 ${cfg.tdccPrev||"無"}）`;
 document.getElementById("k2").textContent=R.length.toLocaleString();
@@ -283,17 +297,70 @@ condsEl.addEventListener("input",e=>{
   const t=e.target;
   if(t.dataset.on){ON[t.dataset.on]=t.checked}
   else if(t.dataset.p){P[t.dataset.p]=t.type==="checkbox"?t.checked:(t.value===""?0:parseFloat(t.value))}
-  syncInputs();save();render();
+  cbNote="";syncInputs();save();render();
 });
-document.getElementById("bAll").onclick=()=>{DEFS.forEach(d=>ON[d.id]=true);syncInputs();save();render()};
-document.getElementById("bNone").onclick=()=>{DEFS.forEach(d=>ON[d.id]=false);syncInputs();save();render()};
+document.getElementById("bAll").onclick=()=>{comboId="";DEFS.forEach(d=>ON[d.id]=true);syncInputs();save();render()};
+document.getElementById("bNone").onclick=()=>{comboId="";DEFS.forEach(d=>ON[d.id]=false);syncInputs();save();render()};
 const pSel=document.getElementById("preset");
-pSel.innerHTML+=Object.entries(PRESETS).map(([k,v])=>`<option value="${k}">${esc(v.name)}</option>`).join("");
-function applyPreset(k){const pr=PRESETS[k];if(!pr)return;P={...DEF_P,...pr.p};DEFS.forEach(d=>ON[d.id]=pr.on.includes(d.id));syncInputs();save();render()}
-function showPreset(){const k=Object.keys(PRESETS).find(k=>{const pr=PRESETS[k];return DEFS.every(d=>!!ON[d.id]===pr.on.includes(d.id))&&Object.entries({...DEF_P,...pr.p}).every(([a,b])=>P[a]===b)})||"";
-  pSel.value=k;document.getElementById("pnote").textContent=k&&PRESETS[k].note?PRESETS[k].note:""}
-pSel.addEventListener("change",()=>applyPreset(pSel.value));
-document.getElementById("bDef").onclick=()=>{P={...DEF_P};ON={...DEF_ON};syncInputs();save();render()};
+pSel.innerHTML+=`<optgroup label="內建策略">${Object.entries(PRESETS).map(([k,v])=>`<option value="${k}">${esc(v.name)}</option>`).join("")}</optgroup><optgroup label="我的組合" id="pMine"></optgroup>`;
+function applyPreset(k){const pr=PRESETS[k];if(!pr)return;comboId="";P={...DEF_P,...pr.p};DEFS.forEach(d=>ON[d.id]=pr.on.includes(d.id));syncInputs();save();render()}
+
+// ---- 我的組合：使用者自己存的條件與數值，存在 localStorage（登入後跨裝置同步）----
+// 格式：[{id,name,on:[條件 id],p:{已勾選條件的數值}}]
+const CKEY="twscreen-combos",$c=id=>document.getElementById(id);
+let COMBOS=[],cbMode="",cbNote="",delT=null;
+function loadCombos(){COMBOS=[];try{const a=JSON.parse(localStorage.getItem(CKEY)||"[]");
+  if(Array.isArray(a))COMBOS=a.filter(c=>c&&c.id&&c.name&&Array.isArray(c.on)).map(c=>({...c,p:c.p||{}}))}catch(e){}}
+function saveCombos(){let ok=true;try{localStorage.setItem(CKEY,JSON.stringify(COMBOS))}catch(e){ok=false}window.twSync&&twSync.changed();return ok}
+const comboDefs=c=>DEFS.filter(d=>c.on.includes(d.id));
+const comboP=c=>({...DEF_P,...c.p});
+function snapshot(){const on=DEFS.filter(d=>ON[d.id]),p={};on.forEach(d=>d.params.forEach(x=>{if(x.k)p[x.k]=P[x.k]}));return {on:on.map(d=>d.id),p}}
+// 只比對已勾選條件的數值；沒勾選的條件數值不影響選股結果
+function comboMatch(c){const cp=comboP(c);return DEFS.every(d=>!!ON[d.id]===c.on.includes(d.id))&&comboDefs(c).every(d=>d.params.every(x=>!x.k||P[x.k]===cp[x.k]))}
+function applyCombo(id){const c=COMBOS.find(c=>c.id===id);if(!c)return;comboId=id;cbMode="";cbNote="";P=comboP(c);DEFS.forEach(d=>ON[d.id]=c.on.includes(d.id));syncInputs();save();render()}
+function renderCombos(){
+  $c("cbList").innerHTML=COMBOS.map(c=>{const ds=comboDefs(c),cp=comboP(c),n=R.filter(r=>ds.every(d=>d.test(r,cp))).length;
+    return `<button type="button" class="chip" data-id="${esc(c.id)}" title="${esc(ds.map(d=>d.name).join("、"))}"><span>${esc(c.name)}</span><span class="num">${n.toLocaleString()} 檔</span></button>`}).join("");
+  $c("pMine").innerHTML=COMBOS.map(c=>`<option value="u:${esc(c.id)}">${esc(c.name)}</option>`).join("");
+  $c("pMine").hidden=!COMBOS.length;
+}
+function showCombo(){
+  const c=COMBOS.find(c=>c.id===comboId),dirty=!!c&&!comboMatch(c);
+  $c("cbList").querySelectorAll("[data-id]").forEach(b=>{const on=!!c&&b.dataset.id===c.id;b.classList.toggle("full",on);b.setAttribute("aria-pressed",on)});
+  $c("cbMsg").textContent=cbNote||(dirty?`「${c.name}」的條件已調整，還沒儲存。`:c?"":COMBOS.length?"點組合即可套用。":"在下方勾選條件、調好數值，再存成自己的組合。");
+  $c("cbMsg").hidden=!$c("cbMsg").textContent;
+  $c("cbAct").hidden=!!cbMode;$c("cbForm").hidden=!cbMode;
+  $c("cbUpd").hidden=!dirty;$c("cbUpd").classList.toggle("pri",dirty);
+  $c("cbNew").textContent=c?"另存新組合":"儲存目前條件";
+  $c("cbRen").hidden=$c("cbDel").hidden=!c;
+  if(delT){clearTimeout(delT);delT=null}$c("cbDel").textContent="刪除";
+}
+function openForm(mode,name){cbMode=mode;cbNote="";showCombo();$c("cbName").value=name;$c("cbName").focus();$c("cbName").select()}
+function commitCombos(note){cbMode="";cbNote=saveCombos()?note:"瀏覽器不允許儲存，重新整理後組合會消失。";save();renderCombos();render()}
+$c("cbList").addEventListener("click",e=>{const b=e.target.closest("[data-id]");if(b)applyCombo(b.dataset.id)});
+$c("cbNew").onclick=()=>{if(!DEFS.some(d=>ON[d.id])){cbNote="請先勾選至少一個條件。";showCombo();return}openForm("new","")};
+$c("cbRen").onclick=()=>{const c=COMBOS.find(c=>c.id===comboId);if(c)openForm("ren",c.name)};
+$c("cbCancel").onclick=()=>{cbMode="";cbNote="";showCombo()};
+$c("cbUpd").onclick=()=>{const c=COMBOS.find(c=>c.id===comboId);if(!c)return;
+  if(!DEFS.some(d=>ON[d.id])){cbNote="請先勾選至少一個條件。";showCombo();return}
+  Object.assign(c,snapshot());commitCombos(`已更新「${c.name}」。`)};
+$c("cbDel").onclick=()=>{const c=COMBOS.find(c=>c.id===comboId);if(!c)return;
+  if(!delT){$c("cbDel").textContent="再按一次刪除";delT=setTimeout(()=>{delT=null;$c("cbDel").textContent="刪除"},4000);return}
+  COMBOS=COMBOS.filter(x=>x!==c);comboId="";commitCombos(`已刪除「${c.name}」，勾選的條件保留不變。`)};
+$c("cbForm").addEventListener("submit",e=>{e.preventDefault();
+  const name=$c("cbName").value.trim(),c=cbMode==="ren"?COMBOS.find(c=>c.id===comboId):null;
+  cbNote=!name?"請輸入組合名稱。":COMBOS.some(x=>x!==c&&x.name===name)?`已經有「${name}」，請換一個名稱。`:"";
+  if(cbNote){showCombo();$c("cbName").focus();return}
+  if(c)c.name=name;else{const n={id:Date.now().toString(36),name,...snapshot()};COMBOS.push(n);comboId=n.id}
+  commitCombos(c?`已改名為「${name}」。`:`已儲存「${name}」。`)});
+
+function showPreset(){
+  const c=COMBOS.find(c=>c.id===comboId&&comboMatch(c));
+  const k=c?"":Object.keys(PRESETS).find(k=>{const pr=PRESETS[k];return DEFS.every(d=>!!ON[d.id]===pr.on.includes(d.id))&&Object.entries({...DEF_P,...pr.p}).every(([a,b])=>P[a]===b)})||"";
+  pSel.value=c?"u:"+c.id:k;document.getElementById("pnote").textContent=k&&PRESETS[k].note?PRESETS[k].note:"";showCombo()}
+pSel.addEventListener("change",()=>{const v=pSel.value;cbMode="";cbNote="";v.startsWith("u:")?applyCombo(v.slice(2)):applyPreset(v)});
+loadCombos();renderCombos();
+document.getElementById("bDef").onclick=()=>{comboId="";P={...DEF_P};ON={...DEF_ON};syncInputs();save();render()};
 ["mode","mkt","q"].forEach(id=>document.getElementById(id).addEventListener("input",render));
 
 const COLS=[
@@ -349,7 +416,8 @@ const BY=Object.fromEntries(R.map(r=>[r[C.code],r]));
 let PINS=[];try{PINS=JSON.parse(localStorage.getItem("twscreen-pins")||"[]")}catch(e){}
 const savePins=()=>{try{localStorage.setItem("twscreen-pins",JSON.stringify(PINS))}catch(e){}window.twSync&&twSync.changed()};
 const onRemoteIdx=()=>{try{PINS=JSON.parse(localStorage.getItem("twscreen-pins")||"[]")}catch(e){}
-  try{const s=JSON.parse(localStorage.getItem(KEY)||"null");if(s){P={...DEF_P,...(s.P||{})};ON={...DEF_ON,...(s.ON||{})}}}catch(e){}
+  try{const s=JSON.parse(localStorage.getItem(KEY)||"null");if(s){P={...DEF_P,...(s.P||{})};ON={...DEF_ON,...(s.ON||{})};comboId=s.combo||""}}catch(e){}
+  cbMode="";cbNote="";loadCombos();renderCombos();
   syncInputs();render();if(cur)pinLabel()};
 function renderPins(){
   const el=document.getElementById("pins");
