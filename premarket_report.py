@@ -218,6 +218,7 @@ SWING_RULES_TEXT = [
     "買法：到了「等的價位」先不買，等一天；隔天收盤沒有再跌破前一天的低點，才買進。",
     "部位：加權指數站回月線之前，最多先買 1 檔、約 5 萬元（零股）；同一個題材只選 1 檔；總共最多 2 檔。",
     "出場：收盤跌破停損價就賣；買進後約 20 個交易日還沒漲，也先出場。",
+    "優先看「打底完成」；「低檔爆量」回測表現較差，先只觀察、不用真錢買。",
 ]
 SWING_NOTE = ("回測（2026/7～12，扣掉同期全市場平均）：打底完成訊號 20 日後平均多 1.3 個百分點、勝率約 47%；"
               "低檔爆量 20 日後平均少 4.0 個百分點、勝率約 38%，樣本少且期間短，價位沒有證明會賺，只當觀察名單。")
@@ -331,7 +332,8 @@ def swing_section(D):
         p.append(f"新名單（{sj['date']} 共 {sj.get('count')} 檔符合，依成交值列前 {len(new)} 檔）：")
         for r in new:
             o = r["plan"]
-            p.append(f"{r['code']} {r['name']}【{'、'.join(r.get('types') or [])}】收盤 {f(r['close'], 2)}（{f(r.get('chg_pct'), 2, True)}%），"
+            lv_only = "打底完成" not in (r.get("types") or [])
+            p.append(f"{r['code']} {r['name']}【{'、'.join(r.get('types') or [])}】" + ("（只觀察，先不用真錢買）" if lv_only else "") + f"收盤 {f(r['close'], 2)}（{f(r.get('chg_pct'), 2, True)}%），"
                      f"成交值 {f(r.get('value_yi'), 1)} 億、量為 20 日均量 {f(r.get('vol_vs_20d'), 1)} 倍，"
                      f"外資近 5 日 {f(r.get('foreign_5d_lots'), 0, True)} 張、投信近 5 日 {f(r.get('trust_5d_lots'), 0, True)} 張；"
                      f"{_sr_text(r)}。等的價位 {f(o['zone'][0], 2)}～{f(o['zone'][1], 2)}（{o['why']}），收盤跌破 {f(o['stop'], 2)} 停損。")
@@ -339,7 +341,8 @@ def swing_section(D):
         p.append("追蹤中：")
         for w in watch:
             r = w.get("latest") or {}
-            p.append(f"{w['code']} {w.get('name', '')}（等 {f(w['zone'][0], 2)}～{f(w['zone'][1], 2)}，停損 {f(w['stop'], 2)}）："
+            obs = "（只觀察，先不用真錢買）" if str(w.get("src", "")).startswith("低檔爆量") else ""
+            p.append(f"{w['code']} {w.get('name', '')}{obs}（等 {f(w['zone'][0], 2)}～{f(w['zone'][1], 2)}，停損 {f(w['stop'], 2)}）："
                      f"{w['status']['text']}" + (f"；{_sr_text(r)}" if r.get("close") else "") + "。")
     p.extend(SWING_RULES_TEXT)
     p.append(SWING_NOTE)
