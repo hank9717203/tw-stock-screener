@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-28 09:09",
+ "generated_at": "2026-12-28 16:48",
  "timezone": "Asia/Taipei",
  "calendar": {
   "today": "2026-12-28",
@@ -11,28 +11,22 @@
  "market": {
   "twse": {
    "name": "加權指數",
-   "date": "2026-12-24",
-   "open": 37460.48,
-   "high": 38215.63,
-   "low": 37460.48,
-   "close": 38040.02,
-   "change": 768.89,
-   "change_pct": 2.06,
-   "value_yi": 5882.95,
-   "value_prev_yi": 7329.87,
-   "value_avg5_yi": 8085.2,
-   "ma5": 38387.34,
-   "ma10": 37701.51,
-   "ma20": 38930.89,
+   "date": "2026-12-28",
+   "open": 37965.71,
+   "high": 38220.84,
+   "low": 37208.29,
+   "close": 37870.34,
+   "change": -169.68,
+   "change_pct": -0.45,
+   "value_yi": 5406.28,
+   "value_prev_yi": 5882.95,
+   "value_avg5_yi": 7732.06,
+   "ma5": 38273.93,
+   "ma10": 37807.1,
+   "ma20": 38859.0,
    "high20": 42043.09,
    "low20": 36102.06,
    "recent": [
-    {
-     "date": "2026-12-11",
-     "close": 36814.39,
-     "change": -2065.73,
-     "value_yi": 6196.79
-    },
     {
      "date": "2026-12-14",
      "close": 37028.17,
@@ -86,33 +80,33 @@
      "close": 38040.02,
      "change": 768.89,
      "value_yi": 5882.95
+    },
+    {
+     "date": "2026-12-28",
+     "close": 37870.34,
+     "change": -169.68,
+     "value_yi": 5406.28
     }
    ]
   },
   "tpex": {
    "name": "櫃買指數",
-   "date": "2026-12-24",
-   "open": 290.96,
-   "high": 293.91,
-   "low": 286.76,
-   "close": 290.22,
-   "change": 0.28,
-   "change_pct": 0.1,
-   "value_yi": 1407.91,
-   "value_prev_yi": 1533.23,
-   "value_avg5_yi": 1626.48,
-   "ma5": 297.83,
-   "ma10": 294.21,
-   "ma20": 300.96,
+   "date": "2026-12-28",
+   "open": 289.2,
+   "high": 291.97,
+   "low": 280.22,
+   "close": 288.87,
+   "change": -1.35,
+   "change_pct": -0.47,
+   "value_yi": 1188.97,
+   "value_prev_yi": 1407.91,
+   "value_avg5_yi": 1640.3,
+   "ma5": 295.57,
+   "ma10": 294.03,
+   "ma20": 301.11,
    "high20": 324.92,
    "low20": 280.77,
    "recent": [
-    {
-     "date": "2026-12-11",
-     "close": 290.7,
-     "change": -19.57,
-     "value_yi": 848.7
-    },
     {
      "date": "2026-12-14",
      "close": 286.98,
@@ -166,37 +160,43 @@
      "close": 290.22,
      "change": 0.28,
      "value_yi": 1407.91
+    },
+    {
+     "date": "2026-12-28",
+     "close": 288.87,
+     "change": -1.35,
+     "value_yi": 1188.97
     }
    ]
   }
  },
  "insti": {
-  "date": "2026-12-24",
+  "date": "2026-12-28",
   "unit": "億元",
   "rows": [
    {
     "name": "自營商(自行買賣)",
-    "buy_yi": 63.56,
-    "sell_yi": 49.06,
-    "net_yi": 14.51
+    "buy_yi": 33.63,
+    "sell_yi": 37.1,
+    "net_yi": -3.47
    },
    {
     "name": "自營商(避險)",
-    "buy_yi": 25.21,
-    "sell_yi": 19.03,
-    "net_yi": 6.18
+    "buy_yi": 21.15,
+    "sell_yi": 23.95,
+    "net_yi": -2.81
    },
    {
     "name": "投信",
-    "buy_yi": 456.57,
-    "sell_yi": 506.47,
-    "net_yi": -49.9
+    "buy_yi": 350.49,
+    "sell_yi": 332.57,
+    "net_yi": 17.93
    },
    {
     "name": "外資及陸資(不含外資自營商)",
-    "buy_yi": 2313.8,
-    "sell_yi": 2060.8,
-    "net_yi": 253.0
+    "buy_yi": 2057.81,
+    "sell_yi": 2043.15,
+    "net_yi": 14.66
    },
    {
     "name": "外資自營商",
@@ -206,16 +206,16 @@
    },
    {
     "name": "合計",
-    "buy_yi": 2859.14,
-    "sell_yi": 2635.35,
-    "net_yi": 223.79
+    "buy_yi": 2463.08,
+    "sell_yi": 2436.77,
+    "net_yi": 26.31
    }
   ],
-  "title": "115年12月24日 三大法人買賣金額統計表"
+  "title": "115年12月28日 三大法人買賣金額統計表"
  },
  "opt": {
-  "date": "2026-12-24",
-  "prev_date": "2026-12-23",
+  "date": "2026-12-28",
+  "prev_date": "2026-12-24",
   "product": "臺指選擇權 TXO",
   "unit": "口、億元",
   "fields": [
@@ -239,6 +239,162 @@
   "latest": {
    "call": {
     "dealer": {
+     "buy_lots": 65449.0,
+     "buy_amt_yi": 5.56,
+     "sell_lots": 71981.0,
+     "sell_amt_yi": 3.8,
+     "net_lots": -6532.0,
+     "net_amt_yi": 1.76,
+     "oi_buy_lots": 24133.0,
+     "oi_buy_amt_yi": 8.71,
+     "oi_sell_lots": 17216.0,
+     "oi_sell_amt_yi": 3.15,
+     "oi_net_lots": 6917.0,
+     "oi_net_amt_yi": 5.57,
+     "buy_amt_k": 555556.0,
+     "sell_amt_k": 380011.0,
+     "net_amt_k": 175544.0,
+     "oi_buy_amt_k": 871479.0,
+     "oi_sell_amt_k": 314928.0,
+     "oi_net_amt_k": 556551.0,
+     "oi_net_lots_chg": 1120.0,
+     "oi_net_amt_yi_chg": -0.15,
+     "oi_net_amt_k_chg": -15682.0,
+     "oi_buy_lots_chg": -4005.0,
+     "oi_sell_lots_chg": -5125.0
+    },
+    "trust": {
+     "buy_lots": 240.0,
+     "buy_amt_yi": 0.0,
+     "sell_lots": 13427.0,
+     "sell_amt_yi": 5.56,
+     "net_lots": -13187.0,
+     "net_amt_yi": -5.55,
+     "oi_buy_lots": 135.0,
+     "oi_buy_amt_yi": 0.06,
+     "oi_sell_lots": 21635.0,
+     "oi_sell_amt_yi": 10.48,
+     "oi_net_lots": -21500.0,
+     "oi_net_amt_yi": -10.42,
+     "buy_amt_k": 476.0,
+     "sell_amt_k": 555756.0,
+     "net_amt_k": -555279.0,
+     "oi_buy_amt_k": 6443.0,
+     "oi_sell_amt_k": 1047963.0,
+     "oi_net_amt_k": -1041520.0,
+     "oi_net_lots_chg": 3855.0,
+     "oi_net_amt_yi_chg": 3.2,
+     "oi_net_amt_k_chg": 320197.0,
+     "oi_buy_lots_chg": -80.0,
+     "oi_sell_lots_chg": -3935.0
+    },
+    "foreign": {
+     "buy_lots": 99629.0,
+     "buy_amt_yi": 8.63,
+     "sell_lots": 92426.0,
+     "sell_amt_yi": 5.13,
+     "net_lots": 7203.0,
+     "net_amt_yi": 3.5,
+     "oi_buy_lots": 26829.0,
+     "oi_buy_amt_yi": 7.62,
+     "oi_sell_lots": 17080.0,
+     "oi_sell_amt_yi": 3.43,
+     "oi_net_lots": 9749.0,
+     "oi_net_amt_yi": 4.2,
+     "buy_amt_k": 862677.0,
+     "sell_amt_k": 512621.0,
+     "net_amt_k": 350056.0,
+     "oi_buy_amt_k": 762266.0,
+     "oi_sell_amt_k": 342569.0,
+     "oi_net_amt_k": 419697.0,
+     "oi_net_lots_chg": -3493.0,
+     "oi_net_amt_yi_chg": -2.67,
+     "oi_net_amt_k_chg": -267326.0,
+     "oi_buy_lots_chg": -7738.0,
+     "oi_sell_lots_chg": -4245.0
+    }
+   },
+   "put": {
+    "dealer": {
+     "buy_lots": 54086.0,
+     "buy_amt_yi": 3.36,
+     "sell_lots": 64477.0,
+     "sell_amt_yi": 4.2,
+     "net_lots": -10391.0,
+     "net_amt_yi": -0.84,
+     "oi_buy_lots": 10860.0,
+     "oi_buy_amt_yi": 7.48,
+     "oi_sell_lots": 14279.0,
+     "oi_sell_amt_yi": 5.96,
+     "oi_net_lots": -3419.0,
+     "oi_net_amt_yi": 1.52,
+     "buy_amt_k": 335757.0,
+     "sell_amt_k": 419800.0,
+     "net_amt_k": -84042.0,
+     "oi_buy_amt_k": 747768.0,
+     "oi_sell_amt_k": 595616.0,
+     "oi_net_amt_k": 152152.0,
+     "oi_net_lots_chg": 152.0,
+     "oi_net_amt_yi_chg": -0.15,
+     "oi_net_amt_k_chg": -14448.0,
+     "oi_buy_lots_chg": -3341.0,
+     "oi_sell_lots_chg": -3493.0
+    },
+    "trust": {
+     "buy_lots": 160.0,
+     "buy_amt_yi": 0.01,
+     "sell_lots": 0.0,
+     "sell_amt_yi": 0.0,
+     "net_lots": 160.0,
+     "net_amt_yi": 0.01,
+     "oi_buy_lots": 14.0,
+     "oi_buy_amt_yi": 0.01,
+     "oi_sell_lots": 0.0,
+     "oi_sell_amt_yi": 0.0,
+     "oi_net_lots": 14.0,
+     "oi_net_amt_yi": 0.01,
+     "buy_amt_k": 903.0,
+     "sell_amt_k": 0.0,
+     "net_amt_k": 903.0,
+     "oi_buy_amt_k": 546.0,
+     "oi_sell_amt_k": 0.0,
+     "oi_net_amt_k": 546.0,
+     "oi_net_lots_chg": -240.0,
+     "oi_net_amt_yi_chg": 0.0,
+     "oi_net_amt_k_chg": -117.0,
+     "oi_buy_lots_chg": -240.0,
+     "oi_sell_lots_chg": 0.0
+    },
+    "foreign": {
+     "buy_lots": 79675.0,
+     "buy_amt_yi": 4.81,
+     "sell_lots": 80573.0,
+     "sell_amt_yi": 4.62,
+     "net_lots": -898.0,
+     "net_amt_yi": 0.19,
+     "oi_buy_lots": 7509.0,
+     "oi_buy_amt_yi": 5.17,
+     "oi_sell_lots": 7534.0,
+     "oi_sell_amt_yi": 4.95,
+     "oi_net_lots": -25.0,
+     "oi_net_amt_yi": 0.22,
+     "buy_amt_k": 481367.0,
+     "sell_amt_k": 462381.0,
+     "net_amt_k": 18986.0,
+     "oi_buy_amt_k": 516774.0,
+     "oi_sell_amt_k": 495269.0,
+     "oi_net_amt_k": 21505.0,
+     "oi_net_lots_chg": 236.0,
+     "oi_net_amt_yi_chg": 0.09,
+     "oi_net_amt_k_chg": 8591.0,
+     "oi_buy_lots_chg": -10615.0,
+     "oi_sell_lots_chg": -10851.0
+    }
+   }
+  },
+  "prev": {
+   "call": {
+    "dealer": {
      "buy_lots": 21677.0,
      "buy_amt_yi": 3.04,
      "sell_lots": 20767.0,
@@ -256,12 +412,7 @@
      "net_amt_k": 50616.0,
      "oi_buy_amt_k": 961132.0,
      "oi_sell_amt_k": 388899.0,
-     "oi_net_amt_k": 572233.0,
-     "oi_net_lots_chg": 910.0,
-     "oi_net_amt_yi_chg": 2.42,
-     "oi_net_amt_k_chg": 242339.0,
-     "oi_buy_lots_chg": 6518.0,
-     "oi_sell_lots_chg": 5608.0
+     "oi_net_amt_k": 572233.0
     },
     "trust": {
      "buy_lots": 615.0,
@@ -281,12 +432,7 @@
      "net_amt_k": -30337.0,
      "oi_buy_amt_k": 7742.0,
      "oi_sell_amt_k": 1369459.0,
-     "oi_net_amt_k": -1361717.0,
-     "oi_net_lots_chg": -1883.0,
-     "oi_net_amt_yi_chg": -5.57,
-     "oi_net_amt_k_chg": -556380.0,
-     "oi_buy_lots_chg": 160.0,
-     "oi_sell_lots_chg": 2043.0
+     "oi_net_amt_k": -1361717.0
     },
     "foreign": {
      "buy_lots": 34427.0,
@@ -306,12 +452,7 @@
      "net_amt_k": -33716.0,
      "oi_buy_amt_k": 1151362.0,
      "oi_sell_amt_k": 464339.0,
-     "oi_net_amt_k": 687023.0,
-     "oi_net_lots_chg": -251.0,
-     "oi_net_amt_yi_chg": 2.63,
-     "oi_net_amt_k_chg": 263522.0,
-     "oi_buy_lots_chg": 4781.0,
-     "oi_sell_lots_chg": 5032.0
+     "oi_net_amt_k": 687023.0
     }
    },
    "put": {
@@ -333,12 +474,7 @@
      "net_amt_k": -91335.0,
      "oi_buy_amt_k": 704177.0,
      "oi_sell_amt_k": 537577.0,
-     "oi_net_amt_k": 166600.0,
-     "oi_net_lots_chg": -2927.0,
-     "oi_net_amt_yi_chg": -0.44,
-     "oi_net_amt_k_chg": -44061.0,
-     "oi_buy_lots_chg": 4360.0,
-     "oi_sell_lots_chg": 7287.0
+     "oi_net_amt_k": 166600.0
     },
     "trust": {
      "buy_lots": 240.0,
@@ -358,12 +494,7 @@
      "net_amt_k": 663.0,
      "oi_buy_amt_k": 663.0,
      "oi_sell_amt_k": 0.0,
-     "oi_net_amt_k": 663.0,
-     "oi_net_lots_chg": 240.0,
-     "oi_net_amt_yi_chg": 0.0,
-     "oi_net_amt_k_chg": -66.0,
-     "oi_buy_lots_chg": 240.0,
-     "oi_sell_lots_chg": 0.0
+     "oi_net_amt_k": 663.0
     },
     "foreign": {
      "buy_lots": 57265.0,
@@ -383,268 +514,11 @@
      "net_amt_k": 14462.0,
      "oi_buy_amt_k": 545047.0,
      "oi_sell_amt_k": 532133.0,
-     "oi_net_amt_k": 12914.0,
-     "oi_net_lots_chg": 1.0,
-     "oi_net_amt_yi_chg": 0.35,
-     "oi_net_amt_k_chg": 34883.0,
-     "oi_buy_lots_chg": 6365.0,
-     "oi_sell_lots_chg": 6364.0
-    }
-   }
-  },
-  "prev": {
-   "call": {
-    "dealer": {
-     "buy_lots": 80099.0,
-     "buy_amt_yi": 6.75,
-     "sell_lots": 105219.0,
-     "sell_amt_yi": 5.77,
-     "net_lots": -25120.0,
-     "net_amt_yi": 0.98,
-     "oi_buy_lots": 21620.0,
-     "oi_buy_amt_yi": 5.88,
-     "oi_sell_lots": 16733.0,
-     "oi_sell_amt_yi": 2.59,
-     "oi_net_lots": 4887.0,
-     "oi_net_amt_yi": 3.3,
-     "buy_amt_k": 674642.0,
-     "sell_amt_k": 576623.0,
-     "net_amt_k": 98019.0,
-     "oi_buy_amt_k": 588395.0,
-     "oi_sell_amt_k": 258501.0,
-     "oi_net_amt_k": 329894.0
-    },
-    "trust": {
-     "buy_lots": 0.0,
-     "buy_amt_yi": 0.0,
-     "sell_lots": 15322.0,
-     "sell_amt_yi": 6.72,
-     "net_lots": -15322.0,
-     "net_amt_yi": -6.72,
-     "oi_buy_lots": 55.0,
-     "oi_buy_amt_yi": 0.05,
-     "oi_sell_lots": 23527.0,
-     "oi_sell_amt_yi": 8.1,
-     "oi_net_lots": -23472.0,
-     "oi_net_amt_yi": -8.05,
-     "buy_amt_k": 0.0,
-     "sell_amt_k": 671700.0,
-     "net_amt_k": -671700.0,
-     "oi_buy_amt_k": 4813.0,
-     "oi_sell_amt_k": 810150.0,
-     "oi_net_amt_k": -805337.0
-    },
-    "foreign": {
-     "buy_lots": 142997.0,
-     "buy_amt_yi": 10.82,
-     "sell_lots": 137096.0,
-     "sell_amt_yi": 7.21,
-     "net_lots": 5901.0,
-     "net_amt_yi": 3.61,
-     "oi_buy_lots": 29786.0,
-     "oi_buy_amt_yi": 6.87,
-     "oi_sell_lots": 16293.0,
-     "oi_sell_amt_yi": 2.63,
-     "oi_net_lots": 13493.0,
-     "oi_net_amt_yi": 4.24,
-     "buy_amt_k": 1082344.0,
-     "sell_amt_k": 721390.0,
-     "net_amt_k": 360955.0,
-     "oi_buy_amt_k": 686983.0,
-     "oi_sell_amt_k": 263482.0,
-     "oi_net_amt_k": 423501.0
-    }
-   },
-   "put": {
-    "dealer": {
-     "buy_lots": 57695.0,
-     "buy_amt_yi": 5.87,
-     "sell_lots": 59228.0,
-     "sell_amt_yi": 4.95,
-     "net_lots": -1533.0,
-     "net_amt_yi": 0.92,
-     "oi_buy_lots": 9841.0,
-     "oi_buy_amt_yi": 8.56,
-     "oi_sell_lots": 10485.0,
-     "oi_sell_amt_yi": 6.45,
-     "oi_net_lots": -644.0,
-     "oi_net_amt_yi": 2.11,
-     "buy_amt_k": 587435.0,
-     "sell_amt_k": 495065.0,
-     "net_amt_k": 92370.0,
-     "oi_buy_amt_k": 855511.0,
-     "oi_sell_amt_k": 644850.0,
-     "oi_net_amt_k": 210661.0
-    },
-    "trust": {
-     "buy_lots": 0.0,
-     "buy_amt_yi": 0.0,
-     "sell_lots": 0.0,
-     "sell_amt_yi": 0.0,
-     "net_lots": 0.0,
-     "net_amt_yi": 0.0,
-     "oi_buy_lots": 14.0,
-     "oi_buy_amt_yi": 0.01,
-     "oi_sell_lots": 0.0,
-     "oi_sell_amt_yi": 0.0,
-     "oi_net_lots": 14.0,
-     "oi_net_amt_yi": 0.01,
-     "buy_amt_k": 0.0,
-     "sell_amt_k": 0.0,
-     "net_amt_k": 0.0,
-     "oi_buy_amt_k": 729.0,
-     "oi_sell_amt_k": 0.0,
-     "oi_net_amt_k": 729.0
-    },
-    "foreign": {
-     "buy_lots": 133445.0,
-     "buy_amt_yi": 11.89,
-     "sell_lots": 131867.0,
-     "sell_amt_yi": 11.28,
-     "net_lots": 1578.0,
-     "net_amt_yi": 0.61,
-     "oi_buy_lots": 11759.0,
-     "oi_buy_amt_yi": 6.98,
-     "oi_sell_lots": 12021.0,
-     "oi_sell_amt_yi": 7.2,
-     "oi_net_lots": -262.0,
-     "oi_net_amt_yi": -0.22,
-     "buy_amt_k": 1189403.0,
-     "sell_amt_k": 1128057.0,
-     "net_amt_k": 61346.0,
-     "oi_buy_amt_k": 698411.0,
-     "oi_sell_amt_k": 720380.0,
-     "oi_net_amt_k": -21969.0
+     "oi_net_amt_k": 12914.0
     }
    }
   },
   "history": {
-   "2026-12-18": {
-    "call": {
-     "dealer": {
-      "buy_lots": 98851.0,
-      "buy_amt_yi": 10.94,
-      "sell_lots": 111371.0,
-      "sell_amt_yi": 7.06,
-      "net_lots": -12520.0,
-      "net_amt_yi": 3.88,
-      "oi_buy_lots": 25740.0,
-      "oi_buy_amt_yi": 11.54,
-      "oi_sell_lots": 17846.0,
-      "oi_sell_amt_yi": 4.83,
-      "oi_net_lots": 7894.0,
-      "oi_net_amt_yi": 6.71,
-      "buy_amt_k": 1093759.0,
-      "sell_amt_k": 706028.0,
-      "net_amt_k": 387731.0,
-      "oi_buy_amt_k": 1154051.0,
-      "oi_sell_amt_k": 482851.0,
-      "oi_net_amt_k": 671200.0
-     },
-     "trust": {
-      "buy_lots": 320.0,
-      "buy_amt_yi": 0.01,
-      "sell_lots": 18580.0,
-      "sell_amt_yi": 9.32,
-      "net_lots": -18260.0,
-      "net_amt_yi": -9.31,
-      "oi_buy_lots": 135.0,
-      "oi_buy_amt_yi": 0.08,
-      "oi_sell_lots": 25005.0,
-      "oi_sell_amt_yi": 18.96,
-      "oi_net_lots": -24870.0,
-      "oi_net_amt_yi": -18.88,
-      "buy_amt_k": 1432.0,
-      "sell_amt_k": 932133.0,
-      "net_amt_k": -930701.0,
-      "oi_buy_amt_k": 8092.0,
-      "oi_sell_amt_k": 1895890.0,
-      "oi_net_amt_k": -1887798.0
-     },
-     "foreign": {
-      "buy_lots": 132810.0,
-      "buy_amt_yi": 14.29,
-      "sell_lots": 124991.0,
-      "sell_amt_yi": 8.18,
-      "net_lots": 7819.0,
-      "net_amt_yi": 6.11,
-      "oi_buy_lots": 31145.0,
-      "oi_buy_amt_yi": 14.81,
-      "oi_sell_lots": 15042.0,
-      "oi_sell_amt_yi": 3.66,
-      "oi_net_lots": 16103.0,
-      "oi_net_amt_yi": 11.15,
-      "buy_amt_k": 1429031.0,
-      "sell_amt_k": 818456.0,
-      "net_amt_k": 610574.0,
-      "oi_buy_amt_k": 1480669.0,
-      "oi_sell_amt_k": 365585.0,
-      "oi_net_amt_k": 1115084.0
-     }
-    },
-    "put": {
-     "dealer": {
-      "buy_lots": 77225.0,
-      "buy_amt_yi": 5.86,
-      "sell_lots": 92230.0,
-      "sell_amt_yi": 6.51,
-      "net_lots": -15005.0,
-      "net_amt_yi": -0.65,
-      "oi_buy_lots": 8141.0,
-      "oi_buy_amt_yi": 6.32,
-      "oi_sell_lots": 8233.0,
-      "oi_sell_amt_yi": 3.69,
-      "oi_net_lots": -92.0,
-      "oi_net_amt_yi": 2.63,
-      "buy_amt_k": 585914.0,
-      "sell_amt_k": 651312.0,
-      "net_amt_k": -65398.0,
-      "oi_buy_amt_k": 632219.0,
-      "oi_sell_amt_k": 368955.0,
-      "oi_net_amt_k": 263264.0
-     },
-     "trust": {
-      "buy_lots": 440.0,
-      "buy_amt_yi": 0.03,
-      "sell_lots": 0.0,
-      "sell_amt_yi": 0.0,
-      "net_lots": 440.0,
-      "net_amt_yi": 0.03,
-      "oi_buy_lots": 254.0,
-      "oi_buy_amt_yi": 0.01,
-      "oi_sell_lots": 0.0,
-      "oi_sell_amt_yi": 0.0,
-      "oi_net_lots": 254.0,
-      "oi_net_amt_yi": 0.01,
-      "buy_amt_k": 2636.0,
-      "sell_amt_k": 0.0,
-      "net_amt_k": 2636.0,
-      "oi_buy_amt_k": 1394.0,
-      "oi_sell_amt_k": 0.0,
-      "oi_net_amt_k": 1394.0
-     },
-     "foreign": {
-      "buy_lots": 150574.0,
-      "buy_amt_yi": 10.28,
-      "sell_lots": 152423.0,
-      "sell_amt_yi": 10.3,
-      "net_lots": -1849.0,
-      "net_amt_yi": -0.02,
-      "oi_buy_lots": 11259.0,
-      "oi_buy_amt_yi": 3.68,
-      "oi_sell_lots": 13252.0,
-      "oi_sell_amt_yi": 4.44,
-      "oi_net_lots": -1993.0,
-      "oi_net_amt_yi": -0.77,
-      "buy_amt_k": 1027889.0,
-      "sell_amt_k": 1030259.0,
-      "net_amt_k": -2371.0,
-      "oi_buy_amt_k": 367704.0,
-      "oi_sell_amt_k": 444331.0,
-      "oi_net_amt_k": -76627.0
-     }
-    }
-   },
    "2026-12-21": {
     "call": {
      "dealer": {
@@ -1043,12 +917,7 @@
       "net_amt_k": 50616.0,
       "oi_buy_amt_k": 961132.0,
       "oi_sell_amt_k": 388899.0,
-      "oi_net_amt_k": 572233.0,
-      "oi_net_lots_chg": 910.0,
-      "oi_net_amt_yi_chg": 2.42,
-      "oi_net_amt_k_chg": 242339.0,
-      "oi_buy_lots_chg": 6518.0,
-      "oi_sell_lots_chg": 5608.0
+      "oi_net_amt_k": 572233.0
      },
      "trust": {
       "buy_lots": 615.0,
@@ -1068,12 +937,7 @@
       "net_amt_k": -30337.0,
       "oi_buy_amt_k": 7742.0,
       "oi_sell_amt_k": 1369459.0,
-      "oi_net_amt_k": -1361717.0,
-      "oi_net_lots_chg": -1883.0,
-      "oi_net_amt_yi_chg": -5.57,
-      "oi_net_amt_k_chg": -556380.0,
-      "oi_buy_lots_chg": 160.0,
-      "oi_sell_lots_chg": 2043.0
+      "oi_net_amt_k": -1361717.0
      },
      "foreign": {
       "buy_lots": 34427.0,
@@ -1093,12 +957,7 @@
       "net_amt_k": -33716.0,
       "oi_buy_amt_k": 1151362.0,
       "oi_sell_amt_k": 464339.0,
-      "oi_net_amt_k": 687023.0,
-      "oi_net_lots_chg": -251.0,
-      "oi_net_amt_yi_chg": 2.63,
-      "oi_net_amt_k_chg": 263522.0,
-      "oi_buy_lots_chg": 4781.0,
-      "oi_sell_lots_chg": 5032.0
+      "oi_net_amt_k": 687023.0
      }
     },
     "put": {
@@ -1120,12 +979,7 @@
       "net_amt_k": -91335.0,
       "oi_buy_amt_k": 704177.0,
       "oi_sell_amt_k": 537577.0,
-      "oi_net_amt_k": 166600.0,
-      "oi_net_lots_chg": -2927.0,
-      "oi_net_amt_yi_chg": -0.44,
-      "oi_net_amt_k_chg": -44061.0,
-      "oi_buy_lots_chg": 4360.0,
-      "oi_sell_lots_chg": 7287.0
+      "oi_net_amt_k": 166600.0
      },
      "trust": {
       "buy_lots": 240.0,
@@ -1145,12 +999,7 @@
       "net_amt_k": 663.0,
       "oi_buy_amt_k": 663.0,
       "oi_sell_amt_k": 0.0,
-      "oi_net_amt_k": 663.0,
-      "oi_net_lots_chg": 240.0,
-      "oi_net_amt_yi_chg": 0.0,
-      "oi_net_amt_k_chg": -66.0,
-      "oi_buy_lots_chg": 240.0,
-      "oi_sell_lots_chg": 0.0
+      "oi_net_amt_k": 663.0
      },
      "foreign": {
       "buy_lots": 57265.0,
@@ -1170,12 +1019,163 @@
       "net_amt_k": 14462.0,
       "oi_buy_amt_k": 545047.0,
       "oi_sell_amt_k": 532133.0,
-      "oi_net_amt_k": 12914.0,
-      "oi_net_lots_chg": 1.0,
-      "oi_net_amt_yi_chg": 0.35,
-      "oi_net_amt_k_chg": 34883.0,
-      "oi_buy_lots_chg": 6365.0,
-      "oi_sell_lots_chg": 6364.0
+      "oi_net_amt_k": 12914.0
+     }
+    }
+   },
+   "2026-12-28": {
+    "call": {
+     "dealer": {
+      "buy_lots": 65449.0,
+      "buy_amt_yi": 5.56,
+      "sell_lots": 71981.0,
+      "sell_amt_yi": 3.8,
+      "net_lots": -6532.0,
+      "net_amt_yi": 1.76,
+      "oi_buy_lots": 24133.0,
+      "oi_buy_amt_yi": 8.71,
+      "oi_sell_lots": 17216.0,
+      "oi_sell_amt_yi": 3.15,
+      "oi_net_lots": 6917.0,
+      "oi_net_amt_yi": 5.57,
+      "buy_amt_k": 555556.0,
+      "sell_amt_k": 380011.0,
+      "net_amt_k": 175544.0,
+      "oi_buy_amt_k": 871479.0,
+      "oi_sell_amt_k": 314928.0,
+      "oi_net_amt_k": 556551.0,
+      "oi_net_lots_chg": 1120.0,
+      "oi_net_amt_yi_chg": -0.15,
+      "oi_net_amt_k_chg": -15682.0,
+      "oi_buy_lots_chg": -4005.0,
+      "oi_sell_lots_chg": -5125.0
+     },
+     "trust": {
+      "buy_lots": 240.0,
+      "buy_amt_yi": 0.0,
+      "sell_lots": 13427.0,
+      "sell_amt_yi": 5.56,
+      "net_lots": -13187.0,
+      "net_amt_yi": -5.55,
+      "oi_buy_lots": 135.0,
+      "oi_buy_amt_yi": 0.06,
+      "oi_sell_lots": 21635.0,
+      "oi_sell_amt_yi": 10.48,
+      "oi_net_lots": -21500.0,
+      "oi_net_amt_yi": -10.42,
+      "buy_amt_k": 476.0,
+      "sell_amt_k": 555756.0,
+      "net_amt_k": -555279.0,
+      "oi_buy_amt_k": 6443.0,
+      "oi_sell_amt_k": 1047963.0,
+      "oi_net_amt_k": -1041520.0,
+      "oi_net_lots_chg": 3855.0,
+      "oi_net_amt_yi_chg": 3.2,
+      "oi_net_amt_k_chg": 320197.0,
+      "oi_buy_lots_chg": -80.0,
+      "oi_sell_lots_chg": -3935.0
+     },
+     "foreign": {
+      "buy_lots": 99629.0,
+      "buy_amt_yi": 8.63,
+      "sell_lots": 92426.0,
+      "sell_amt_yi": 5.13,
+      "net_lots": 7203.0,
+      "net_amt_yi": 3.5,
+      "oi_buy_lots": 26829.0,
+      "oi_buy_amt_yi": 7.62,
+      "oi_sell_lots": 17080.0,
+      "oi_sell_amt_yi": 3.43,
+      "oi_net_lots": 9749.0,
+      "oi_net_amt_yi": 4.2,
+      "buy_amt_k": 862677.0,
+      "sell_amt_k": 512621.0,
+      "net_amt_k": 350056.0,
+      "oi_buy_amt_k": 762266.0,
+      "oi_sell_amt_k": 342569.0,
+      "oi_net_amt_k": 419697.0,
+      "oi_net_lots_chg": -3493.0,
+      "oi_net_amt_yi_chg": -2.67,
+      "oi_net_amt_k_chg": -267326.0,
+      "oi_buy_lots_chg": -7738.0,
+      "oi_sell_lots_chg": -4245.0
+     }
+    },
+    "put": {
+     "dealer": {
+      "buy_lots": 54086.0,
+      "buy_amt_yi": 3.36,
+      "sell_lots": 64477.0,
+      "sell_amt_yi": 4.2,
+      "net_lots": -10391.0,
+      "net_amt_yi": -0.84,
+      "oi_buy_lots": 10860.0,
+      "oi_buy_amt_yi": 7.48,
+      "oi_sell_lots": 14279.0,
+      "oi_sell_amt_yi": 5.96,
+      "oi_net_lots": -3419.0,
+      "oi_net_amt_yi": 1.52,
+      "buy_amt_k": 335757.0,
+      "sell_amt_k": 419800.0,
+      "net_amt_k": -84042.0,
+      "oi_buy_amt_k": 747768.0,
+      "oi_sell_amt_k": 595616.0,
+      "oi_net_amt_k": 152152.0,
+      "oi_net_lots_chg": 152.0,
+      "oi_net_amt_yi_chg": -0.15,
+      "oi_net_amt_k_chg": -14448.0,
+      "oi_buy_lots_chg": -3341.0,
+      "oi_sell_lots_chg": -3493.0
+     },
+     "trust": {
+      "buy_lots": 160.0,
+      "buy_amt_yi": 0.01,
+      "sell_lots": 0.0,
+      "sell_amt_yi": 0.0,
+      "net_lots": 160.0,
+      "net_amt_yi": 0.01,
+      "oi_buy_lots": 14.0,
+      "oi_buy_amt_yi": 0.01,
+      "oi_sell_lots": 0.0,
+      "oi_sell_amt_yi": 0.0,
+      "oi_net_lots": 14.0,
+      "oi_net_amt_yi": 0.01,
+      "buy_amt_k": 903.0,
+      "sell_amt_k": 0.0,
+      "net_amt_k": 903.0,
+      "oi_buy_amt_k": 546.0,
+      "oi_sell_amt_k": 0.0,
+      "oi_net_amt_k": 546.0,
+      "oi_net_lots_chg": -240.0,
+      "oi_net_amt_yi_chg": 0.0,
+      "oi_net_amt_k_chg": -117.0,
+      "oi_buy_lots_chg": -240.0,
+      "oi_sell_lots_chg": 0.0
+     },
+     "foreign": {
+      "buy_lots": 79675.0,
+      "buy_amt_yi": 4.81,
+      "sell_lots": 80573.0,
+      "sell_amt_yi": 4.62,
+      "net_lots": -898.0,
+      "net_amt_yi": 0.19,
+      "oi_buy_lots": 7509.0,
+      "oi_buy_amt_yi": 5.17,
+      "oi_sell_lots": 7534.0,
+      "oi_sell_amt_yi": 4.95,
+      "oi_net_lots": -25.0,
+      "oi_net_amt_yi": 0.22,
+      "buy_amt_k": 481367.0,
+      "sell_amt_k": 462381.0,
+      "net_amt_k": 18986.0,
+      "oi_buy_amt_k": 516774.0,
+      "oi_sell_amt_k": 495269.0,
+      "oi_net_amt_k": 21505.0,
+      "oi_net_lots_chg": 236.0,
+      "oi_net_amt_yi_chg": 0.09,
+      "oi_net_amt_k_chg": 8591.0,
+      "oi_buy_lots_chg": -10615.0,
+      "oi_sell_lots_chg": -10851.0
      }
     }
    }
@@ -1184,41 +1184,41 @@
  "fut": {
   "TXF": {
    "name": "臺股期貨",
-   "date": "2026-12-24",
-   "prev_date": "2026-12-23",
+   "date": "2026-12-28",
+   "prev_date": "2026-12-24",
    "latest": {
     "dealer": {
-     "long_lots": 1875.0,
-     "short_lots": 2521.0,
-     "net_lots": -646.0,
-     "net_amt_yi": -49.18,
-     "oi_long_lots": 1749.0,
-     "oi_short_lots": 4420.0,
-     "oi_net_lots": -2671.0,
-     "oi_net_amt_yi": -204.53,
-     "oi_net_lots_chg": -588.0
+     "long_lots": 2678.0,
+     "short_lots": 3345.0,
+     "net_lots": -667.0,
+     "net_amt_yi": -51.14,
+     "oi_long_lots": 1675.0,
+     "oi_short_lots": 5015.0,
+     "oi_net_lots": -3340.0,
+     "oi_net_amt_yi": -253.7,
+     "oi_net_lots_chg": -669.0
     },
     "trust": {
-     "long_lots": 2283.0,
-     "short_lots": 31.0,
-     "net_lots": 2252.0,
-     "net_amt_yi": 172.35,
-     "oi_long_lots": 102353.0,
-     "oi_short_lots": 3736.0,
-     "oi_net_lots": 98617.0,
-     "oi_net_amt_yi": 7551.5,
-     "oi_net_lots_chg": 2252.0
+     "long_lots": 379.0,
+     "short_lots": 679.0,
+     "net_lots": -300.0,
+     "net_amt_yi": -22.78,
+     "oi_long_lots": 102145.0,
+     "oi_short_lots": 3828.0,
+     "oi_net_lots": 98317.0,
+     "oi_net_amt_yi": 7468.75,
+     "oi_net_lots_chg": -300.0
     },
     "foreign": {
-     "long_lots": 50158.0,
-     "short_lots": 51625.0,
-     "net_lots": -1467.0,
-     "net_amt_yi": -113.54,
-     "oi_long_lots": 6071.0,
-     "oi_short_lots": 105555.0,
-     "oi_net_lots": -99484.0,
-     "oi_net_amt_yi": -7618.27,
-     "oi_net_lots_chg": -881.0
+     "long_lots": 46839.0,
+     "short_lots": 46123.0,
+     "net_lots": 716.0,
+     "net_amt_yi": 54.09,
+     "oi_long_lots": 6590.0,
+     "oi_short_lots": 105222.0,
+     "oi_net_lots": -98632.0,
+     "oi_net_amt_yi": -7493.1,
+     "oi_net_lots_chg": 852.0
     }
    },
    "fields": [
@@ -1239,11 +1239,6 @@
     "多空未平倉契約金額淨額(千元)"
    ],
    "history": {
-    "2026-12-18": {
-     "dealer": -2171.0,
-     "trust": 100549.0,
-     "foreign": -104631.0
-    },
     "2026-12-21": {
      "dealer": -3280.0,
      "trust": 102386.0,
@@ -1263,46 +1258,51 @@
      "dealer": -2671.0,
      "trust": 98617.0,
      "foreign": -99484.0
+    },
+    "2026-12-28": {
+     "dealer": -3340.0,
+     "trust": 98317.0,
+     "foreign": -98632.0
     }
    }
   },
   "MXF": {
    "name": "小型臺指期貨",
-   "date": "2026-12-24",
-   "prev_date": "2026-12-23",
+   "date": "2026-12-28",
+   "prev_date": "2026-12-24",
    "latest": {
     "dealer": {
-     "long_lots": 3496.0,
-     "short_lots": 4635.0,
-     "net_lots": -1139.0,
-     "net_amt_yi": -21.61,
-     "oi_long_lots": 850.0,
-     "oi_short_lots": 7300.0,
-     "oi_net_lots": -6450.0,
-     "oi_net_amt_yi": -123.5,
-     "oi_net_lots_chg": -1294.0
+     "long_lots": 7961.0,
+     "short_lots": 6999.0,
+     "net_lots": 962.0,
+     "net_amt_yi": 17.99,
+     "oi_long_lots": 803.0,
+     "oi_short_lots": 6324.0,
+     "oi_net_lots": -5521.0,
+     "oi_net_amt_yi": -104.87,
+     "oi_net_lots_chg": 929.0
     },
     "trust": {
-     "long_lots": 7.0,
-     "short_lots": 0.0,
-     "net_lots": 7.0,
-     "net_amt_yi": 0.13,
+     "long_lots": 0.0,
+     "short_lots": 2.0,
+     "net_lots": -2.0,
+     "net_amt_yi": -0.04,
      "oi_long_lots": 106.0,
-     "oi_short_lots": 142.0,
-     "oi_net_lots": -36.0,
-     "oi_net_amt_yi": -0.69,
-     "oi_net_lots_chg": 7.0
+     "oi_short_lots": 144.0,
+     "oi_net_lots": -38.0,
+     "oi_net_amt_yi": -0.72,
+     "oi_net_lots_chg": -2.0
     },
     "foreign": {
-     "long_lots": 117036.0,
-     "short_lots": 115797.0,
-     "net_lots": 1239.0,
-     "net_amt_yi": 23.14,
-     "oi_long_lots": 3641.0,
-     "oi_short_lots": 2254.0,
-     "oi_net_lots": 1387.0,
-     "oi_net_amt_yi": 26.45,
-     "oi_net_lots_chg": -716.0
+     "long_lots": 115327.0,
+     "short_lots": 116354.0,
+     "net_lots": -1027.0,
+     "net_amt_yi": -20.06,
+     "oi_long_lots": 4188.0,
+     "oi_short_lots": 3924.0,
+     "oi_net_lots": 264.0,
+     "oi_net_amt_yi": 4.92,
+     "oi_net_lots_chg": -1123.0
     }
    },
    "fields": [
@@ -1323,11 +1323,6 @@
     "多空未平倉契約金額淨額(千元)"
    ],
    "history": {
-    "2026-12-18": {
-     "dealer": -6479.0,
-     "trust": -34.0,
-     "foreign": 936.0
-    },
     "2026-12-21": {
      "dealer": -7805.0,
      "trust": -25.0,
@@ -1347,30 +1342,26 @@
      "dealer": -6450.0,
      "trust": -36.0,
      "foreign": 1387.0
+    },
+    "2026-12-28": {
+     "dealer": -5521.0,
+     "trust": -38.0,
+     "foreign": 264.0
     }
    }
   }
  },
  "pcr": {
   "latest": {
-   "date": "2026-12-24",
-   "put_vol": 133483.0,
-   "call_vol": 106583.0,
-   "vol_ratio_pct": 125.24,
-   "put_oi": 57700.0,
-   "call_oi": 96253.0,
-   "oi_ratio_pct": 59.95
+   "date": "2026-12-28",
+   "put_vol": 245422.0,
+   "call_vol": 298610.0,
+   "vol_ratio_pct": 82.19,
+   "put_oi": 32233.0,
+   "call_oi": 72925.0,
+   "oi_ratio_pct": 44.2
   },
   "history": [
-   {
-    "date": "2026-12-18",
-    "put_vol": 406742.0,
-    "call_vol": 456156.0,
-    "vol_ratio_pct": 89.17,
-    "put_oi": 30645.0,
-    "call_oi": 80626.0,
-    "oi_ratio_pct": 38.01
-   },
    {
     "date": "2026-12-21",
     "put_vol": 113093.0,
@@ -1406,20 +1397,29 @@
     "put_oi": 57700.0,
     "call_oi": 96253.0,
     "oi_ratio_pct": 59.95
+   },
+   {
+    "date": "2026-12-28",
+    "put_vol": 245422.0,
+    "call_vol": 298610.0,
+    "vol_ratio_pct": 82.19,
+    "put_oi": 32233.0,
+    "call_oi": 72925.0,
+    "oi_ratio_pct": 44.2
    }
   ]
  },
  "tx": {
   "day": {
-   "date": "2026-12-24",
+   "date": "2026-12-28",
    "month": "202701",
-   "open": 37935.0,
-   "high": 38471.0,
-   "low": 37777.0,
-   "close": 38306.0,
-   "change": 942.0,
-   "volume": 46609.0,
-   "oi": 119912.0
+   "open": 37966.0,
+   "high": 38500.0,
+   "low": 37309.0,
+   "close": 37980.0,
+   "change": -307.0,
+   "volume": 58185.0,
+   "oi": 120707.0
   },
   "night": {
    "date": "2026-12-28",
@@ -1478,18 +1478,18 @@
   {
    "symbol": "^VIX",
    "name": "VIX恐慌指數",
-   "date": "2026-12-24",
-   "close": 14.82,
-   "change": -0.86,
-   "change_pct": -5.48
+   "date": "2026-12-28",
+   "close": 17.13,
+   "change": 2.31,
+   "change_pct": 15.59
   },
   {
    "symbol": "TWD=X",
    "name": "美元兌台幣",
    "date": "2026-12-28",
    "close": 33.04,
-   "change": -0.02,
-   "change_pct": -0.05
+   "change": -0.01,
+   "change_pct": -0.03
   },
   {
    "symbol": "^TNX",
@@ -1501,5 +1501,5 @@
   }
  ],
  "errors": {},
- "session_date": "2026-12-24"
+ "session_date": "2026-12-28"
 }
