@@ -2,11 +2,11 @@
  "date": "2026-12-28",
  "for_trading_day": "2026-12-28",
  "session_date": "2026-12-24",
- "generated_at": "2026-12-28 06:51",
- "data_generated_at": "2026-12-28 06:44",
+ "generated_at": "2026-12-28 09:21",
+ "data_generated_at": "2026-12-28 09:09",
  "by": "claude",
  "bias": "區間震盪",
- "score": -1,
+ "score": 0,
  "headline": "量縮反彈收38,040仍在月線下，夜盤跌318點；守37,263、壓力38,387",
  "sections": [
   {
@@ -60,7 +60,7 @@
   {
    "h": "七、今日當沖觀察名單",
    "p": [
-    "今天沒有最新名單：12/24 收盤後的選股排程因為設定檔錯誤沒有跑（修正在 PR 31，等你說「合併」），所以沒有 12/24 的當沖候選。今天的當沖請暫停，或只用看盤頁的即時提示模擬練習。",
+    "今天沒有當沖名單：12/24 的選股是開盤後（約 09:20）才補跑完成，來不及在開盤前給掛單價，今天當沖請暫停或只用看盤頁的即時提示模擬練習。明天起恢復正常。",
     "規則①：開盤 5 分鐘站穩平盤（昨收）之上才考慮；開在平盤下或跌破平盤就放棄。",
     "規則②：開盤漲超過 3% 不追；等 9:15～9:30 隔日沖賣壓倒完，拉回不破平盤或開盤價、出現第一根帶量紅 K 再進場。",
     "規則③：停損放開盤價或當天低點下方，跌破就走；10:00 前沒發動、或拉高後量縮跌回進場價先出場；當天一定平倉。大盤偏空時部位縮小。"
@@ -69,17 +69,20 @@
   {
    "h": "八、波段觀察名單",
    "p": [
-    "加權指數收 38,040，還在月線 38,931 之下，最多先買 1 檔、約 5 萬元。",
-    "今天沒有最新的波段名單（12/24 收盤後的選股沒跑，PR 31 合併後補上），追蹤股的今天狀態也還沒有，請自己對照 12/24 收盤價：",
-    "3227 原相：等 194～198，收盤跌破 185 停損。",
-    "3029 零壹：等 155～158，收盤跌破 145 停損。",
-    "6271 同欣電：等 196～200，收盤跌破 185 停損。",
-    "2480 敦陽科：等 188～192，收盤跌破 178 停損。",
-    "4916 事欣科：等 103～106，收盤跌破 99.5 停損。",
-    "2453 凌群：等 62～63，收盤跌破 58 停損。",
-    "6183 關貿：等 118～122，收盤跌破 104 停損。",
-    "8234 新漢：等 72～75，收盤跌破 66 停損。",
-    "2880 華南金（低檔爆量，只觀察，先不用真錢買）：等 34.6～35.25，收盤跌破 33.55 停損。",
+    "（09:20 補上 12/24 收盤後的資料）加權指數 12/24 收 38,040，還在月線 38,931 之下，今天最多先買 1 檔、約 5 萬元零股。",
+    "追蹤中，今天沒有「買進條件成立」的；有 3 檔 12/24 到價，今天收盤是關鍵：",
+    "★ 4916 事欣科：12/24 到價（低點 103.0，收盤 104.5）。今天收盤沒跌破 103.0 就符合買進條件；等的價位 103～106，收盤跌破 99.5 停損。支撐 99.3、89.8、80.7；壓力 109.5、116.0、122.0。",
+    "★ 6183 關貿：12/24 到價（低點 115.5，收盤 119.0）。今天收盤沒跌破 115.5 就符合買進條件；等的價位 118～122，收盤跌破 104 停損（停損距離約 12%，偏遠，部位要更小）。支撐 115.5、101.5、91.0；壓力 127.0。",
+    "★ 2453 凌群：12/24 到價（低點 60.0，收盤 62.0）。今天收盤沒跌破 60.0 就符合買進條件；等的價位 62～63，收盤跌破 58 停損。支撐 59.1、54.6、50.4；壓力 63.4、68.9。凌群和關貿、敦陽科同屬系統整合／資安，同題材只選 1 檔。",
+    "6271 同欣電：還沒到價，收盤 202.0，離等的價位上緣 200 只差 1.0%；等 196～200，停損 185。支撐 189.5、167.0、154.5；壓力 208.5、223.0、234.5。",
+    "3227 原相：還沒到價，收盤 204.0（差 3.0%）；等 194～198，停損 185。支撐 203.0、192.5、184.5；壓力 213.5。",
+    "3029 零壹：還沒到價，收盤 165.5（差 4.7%）；等 155～158，停損 145。支撐 158.0、149.0、142.0；壓力 179.5。",
+    "2480 敦陽科：還沒到價，收盤 203.0（差 5.7%）；等 188～192，停損 178。支撐 197.5、189.5、180.5；壓力 213.0。",
+    "8234 新漢：還沒到價，收盤 83.0（差 10.7%）；等 72～75，停損 66。支撐 81.0、76.1、66.3；上方沒有明顯壓力。",
+    "新名單（12/24 共 2 檔符合）：",
+    "1314 中石化【打底完成】收盤 6.93（+2.67%），成交值 0.6 億、量為 20 日均量 0.9 倍，外資近 5 日 +520 張、投信近 5 日 +10 張；支撐 6.83、6.42；壓力 6.99、7.34、7.62。等的價位 6.83～6.93（拉回月線附近），收盤跌破 6.39 停損。成交值很小、量也沒放大，屬於訊號偏弱的打底，排在追蹤股之後。",
+    "2880 華南金【低檔爆量】（只觀察，先不用真錢買）收盤 36.65（+3.39%），成交值 58.1 億、量為 20 日均量 2.9 倍，外資近 5 日 +643,912 張、投信近 5 日 -701,921 張；支撐 35.60、34.50；壓力 38.00、39.85、43.90。等的價位 35.05～35.85，收盤跌破 33.95 停損。",
+    "今天的重點：事欣科、關貿、凌群三檔，今天收盤沒破前一天低點就可以考慮，但大盤在月線下最多只買 1 檔；關貿和凌群同題材只能二選一。",
     "規則①：到價先不買，等一天收盤沒再跌破前一天低點才買。",
     "規則②：加權站回月線前最多 1 檔、約 5 萬元零股；同題材只選 1 檔；總共最多 2 檔。",
     "規則③：收盤跌破停損就賣；買進約 20 個交易日沒漲先出場。",
@@ -92,10 +95,1594 @@
   "support": 37263,
   "resistance": 38387
  },
- "missing": [
-  "當沖名單",
-  "波段名單（12/24 選股排程沒跑）"
- ],
- "tables": {},
+ "missing": [],
+ "tables": {
+  "opt_date": "2026-12-24",
+  "opt": {
+   "call": {
+    "dealer": {
+     "buy_lots": 21677.0,
+     "buy_amt_yi": 3.04,
+     "sell_lots": 20767.0,
+     "sell_amt_yi": 2.53,
+     "net_lots": 910.0,
+     "net_amt_yi": 0.51,
+     "oi_buy_lots": 28138.0,
+     "oi_buy_amt_yi": 9.61,
+     "oi_sell_lots": 22341.0,
+     "oi_sell_amt_yi": 3.89,
+     "oi_net_lots": 5797.0,
+     "oi_net_amt_yi": 5.72,
+     "buy_amt_k": 303564.0,
+     "sell_amt_k": 252948.0,
+     "net_amt_k": 50616.0,
+     "oi_buy_amt_k": 961132.0,
+     "oi_sell_amt_k": 388899.0,
+     "oi_net_amt_k": 572233.0,
+     "oi_net_lots_chg": 910.0,
+     "oi_net_amt_yi_chg": 2.42,
+     "oi_net_amt_k_chg": 242339.0,
+     "oi_buy_lots_chg": 6518.0,
+     "oi_sell_lots_chg": 5608.0
+    },
+    "trust": {
+     "buy_lots": 615.0,
+     "buy_amt_yi": 0.24,
+     "sell_lots": 2498.0,
+     "sell_amt_yi": 0.54,
+     "net_lots": -1883.0,
+     "net_amt_yi": -0.3,
+     "oi_buy_lots": 215.0,
+     "oi_buy_amt_yi": 0.08,
+     "oi_sell_lots": 25570.0,
+     "oi_sell_amt_yi": 13.69,
+     "oi_net_lots": -25355.0,
+     "oi_net_amt_yi": -13.62,
+     "buy_amt_k": 23842.0,
+     "sell_amt_k": 54178.0,
+     "net_amt_k": -30337.0,
+     "oi_buy_amt_k": 7742.0,
+     "oi_sell_amt_k": 1369459.0,
+     "oi_net_amt_k": -1361717.0,
+     "oi_net_lots_chg": -1883.0,
+     "oi_net_amt_yi_chg": -5.57,
+     "oi_net_amt_k_chg": -556380.0,
+     "oi_buy_lots_chg": 160.0,
+     "oi_sell_lots_chg": 2043.0
+    },
+    "foreign": {
+     "buy_lots": 34427.0,
+     "buy_amt_yi": 4.2,
+     "sell_lots": 34678.0,
+     "sell_amt_yi": 4.54,
+     "net_lots": -251.0,
+     "net_amt_yi": -0.34,
+     "oi_buy_lots": 34567.0,
+     "oi_buy_amt_yi": 11.51,
+     "oi_sell_lots": 21325.0,
+     "oi_sell_amt_yi": 4.64,
+     "oi_net_lots": 13242.0,
+     "oi_net_amt_yi": 6.87,
+     "buy_amt_k": 420069.0,
+     "sell_amt_k": 453785.0,
+     "net_amt_k": -33716.0,
+     "oi_buy_amt_k": 1151362.0,
+     "oi_sell_amt_k": 464339.0,
+     "oi_net_amt_k": 687023.0,
+     "oi_net_lots_chg": -251.0,
+     "oi_net_amt_yi_chg": 2.63,
+     "oi_net_amt_k_chg": 263522.0,
+     "oi_buy_lots_chg": 4781.0,
+     "oi_sell_lots_chg": 5032.0
+    }
+   },
+   "put": {
+    "dealer": {
+     "buy_lots": 28247.0,
+     "buy_amt_yi": 3.31,
+     "sell_lots": 31174.0,
+     "sell_amt_yi": 4.22,
+     "net_lots": -2927.0,
+     "net_amt_yi": -0.91,
+     "oi_buy_lots": 14201.0,
+     "oi_buy_amt_yi": 7.04,
+     "oi_sell_lots": 17772.0,
+     "oi_sell_amt_yi": 5.38,
+     "oi_net_lots": -3571.0,
+     "oi_net_amt_yi": 1.67,
+     "buy_amt_k": 330635.0,
+     "sell_amt_k": 421970.0,
+     "net_amt_k": -91335.0,
+     "oi_buy_amt_k": 704177.0,
+     "oi_sell_amt_k": 537577.0,
+     "oi_net_amt_k": 166600.0,
+     "oi_net_lots_chg": -2927.0,
+     "oi_net_amt_yi_chg": -0.44,
+     "oi_net_amt_k_chg": -44061.0,
+     "oi_buy_lots_chg": 4360.0,
+     "oi_sell_lots_chg": 7287.0
+    },
+    "trust": {
+     "buy_lots": 240.0,
+     "buy_amt_yi": 0.01,
+     "sell_lots": 0.0,
+     "sell_amt_yi": 0.0,
+     "net_lots": 240.0,
+     "net_amt_yi": 0.01,
+     "oi_buy_lots": 254.0,
+     "oi_buy_amt_yi": 0.01,
+     "oi_sell_lots": 0.0,
+     "oi_sell_amt_yi": 0.0,
+     "oi_net_lots": 254.0,
+     "oi_net_amt_yi": 0.01,
+     "buy_amt_k": 663.0,
+     "sell_amt_k": 0.0,
+     "net_amt_k": 663.0,
+     "oi_buy_amt_k": 663.0,
+     "oi_sell_amt_k": 0.0,
+     "oi_net_amt_k": 663.0,
+     "oi_net_lots_chg": 240.0,
+     "oi_net_amt_yi_chg": 0.0,
+     "oi_net_amt_k_chg": -66.0,
+     "oi_buy_lots_chg": 240.0,
+     "oi_sell_lots_chg": 0.0
+    },
+    "foreign": {
+     "buy_lots": 57265.0,
+     "buy_amt_yi": 7.38,
+     "sell_lots": 57264.0,
+     "sell_amt_yi": 7.23,
+     "net_lots": 1.0,
+     "net_amt_yi": 0.14,
+     "oi_buy_lots": 18124.0,
+     "oi_buy_amt_yi": 5.45,
+     "oi_sell_lots": 18385.0,
+     "oi_sell_amt_yi": 5.32,
+     "oi_net_lots": -261.0,
+     "oi_net_amt_yi": 0.13,
+     "buy_amt_k": 737833.0,
+     "sell_amt_k": 723370.0,
+     "net_amt_k": 14462.0,
+     "oi_buy_amt_k": 545047.0,
+     "oi_sell_amt_k": 532133.0,
+     "oi_net_amt_k": 12914.0,
+     "oi_net_lots_chg": 1.0,
+     "oi_net_amt_yi_chg": 0.35,
+     "oi_net_amt_k_chg": 34883.0,
+     "oi_buy_lots_chg": 6365.0,
+     "oi_sell_lots_chg": 6364.0
+    }
+   }
+  },
+  "opt_prev_date": "2026-12-23",
+  "opt_signal": {
+   "foreign": {
+    "call": {
+     "buy_lots": 34427.0,
+     "buy_amt_yi": 4.2,
+     "sell_lots": 34678.0,
+     "sell_amt_yi": 4.54,
+     "net_lots": -251.0,
+     "net_amt_yi": -0.34,
+     "oi_buy_lots": 34567.0,
+     "oi_buy_amt_yi": 11.51,
+     "oi_sell_lots": 21325.0,
+     "oi_sell_amt_yi": 4.64,
+     "oi_net_lots": 13242.0,
+     "oi_net_amt_yi": 6.87,
+     "buy_amt_k": 420069.0,
+     "sell_amt_k": 453785.0,
+     "net_amt_k": -33716.0,
+     "oi_buy_amt_k": 1151362.0,
+     "oi_sell_amt_k": 464339.0,
+     "oi_net_amt_k": 687023.0,
+     "oi_net_lots_chg": -251.0,
+     "oi_net_amt_yi_chg": 2.63,
+     "oi_net_amt_k_chg": 263522.0,
+     "oi_buy_lots_chg": 4781.0,
+     "oi_sell_lots_chg": 5032.0
+    },
+    "put": {
+     "buy_lots": 57265.0,
+     "buy_amt_yi": 7.38,
+     "sell_lots": 57264.0,
+     "sell_amt_yi": 7.23,
+     "net_lots": 1.0,
+     "net_amt_yi": 0.14,
+     "oi_buy_lots": 18124.0,
+     "oi_buy_amt_yi": 5.45,
+     "oi_sell_lots": 18385.0,
+     "oi_sell_amt_yi": 5.32,
+     "oi_net_lots": -261.0,
+     "oi_net_amt_yi": 0.13,
+     "buy_amt_k": 737833.0,
+     "sell_amt_k": 723370.0,
+     "net_amt_k": 14462.0,
+     "oi_buy_amt_k": 545047.0,
+     "oi_sell_amt_k": 532133.0,
+     "oi_net_amt_k": 12914.0,
+     "oi_net_lots_chg": 1.0,
+     "oi_net_amt_yi_chg": 0.35,
+     "oi_net_amt_k_chg": 34883.0,
+     "oi_buy_lots_chg": 6365.0,
+     "oi_sell_lots_chg": 6364.0
+    },
+    "trade_force_k": -48178.0,
+    "oi_force_k": 674109.0,
+    "oi_force_lots": 13503.0,
+    "oi_force_chg_k": 228639.0,
+    "gross_lots": 13503.0,
+    "gross_lots_prev": 13755.0,
+    "converge": "持平",
+    "direction": "偏多",
+    "shape": "買權、賣權都淨買（押波動）",
+    "text": "未平倉多空力道 +674,109 千元，偏多；買權、賣權都淨買（押波動）；較前日 +228,639，往多方加碼；今日交易力道 -48,178（偏空）；淨部位 13,755 → 13,503 口，持平。"
+   },
+   "dealer": {
+    "call": {
+     "buy_lots": 21677.0,
+     "buy_amt_yi": 3.04,
+     "sell_lots": 20767.0,
+     "sell_amt_yi": 2.53,
+     "net_lots": 910.0,
+     "net_amt_yi": 0.51,
+     "oi_buy_lots": 28138.0,
+     "oi_buy_amt_yi": 9.61,
+     "oi_sell_lots": 22341.0,
+     "oi_sell_amt_yi": 3.89,
+     "oi_net_lots": 5797.0,
+     "oi_net_amt_yi": 5.72,
+     "buy_amt_k": 303564.0,
+     "sell_amt_k": 252948.0,
+     "net_amt_k": 50616.0,
+     "oi_buy_amt_k": 961132.0,
+     "oi_sell_amt_k": 388899.0,
+     "oi_net_amt_k": 572233.0,
+     "oi_net_lots_chg": 910.0,
+     "oi_net_amt_yi_chg": 2.42,
+     "oi_net_amt_k_chg": 242339.0,
+     "oi_buy_lots_chg": 6518.0,
+     "oi_sell_lots_chg": 5608.0
+    },
+    "put": {
+     "buy_lots": 28247.0,
+     "buy_amt_yi": 3.31,
+     "sell_lots": 31174.0,
+     "sell_amt_yi": 4.22,
+     "net_lots": -2927.0,
+     "net_amt_yi": -0.91,
+     "oi_buy_lots": 14201.0,
+     "oi_buy_amt_yi": 7.04,
+     "oi_sell_lots": 17772.0,
+     "oi_sell_amt_yi": 5.38,
+     "oi_net_lots": -3571.0,
+     "oi_net_amt_yi": 1.67,
+     "buy_amt_k": 330635.0,
+     "sell_amt_k": 421970.0,
+     "net_amt_k": -91335.0,
+     "oi_buy_amt_k": 704177.0,
+     "oi_sell_amt_k": 537577.0,
+     "oi_net_amt_k": 166600.0,
+     "oi_net_lots_chg": -2927.0,
+     "oi_net_amt_yi_chg": -0.44,
+     "oi_net_amt_k_chg": -44061.0,
+     "oi_buy_lots_chg": 4360.0,
+     "oi_sell_lots_chg": 7287.0
+    },
+    "trade_force_k": 141951.0,
+    "oi_force_k": 405633.0,
+    "oi_force_lots": 9368.0,
+    "oi_force_chg_k": 286400.0,
+    "gross_lots": 9368.0,
+    "gross_lots_prev": 5531.0,
+    "converge": "擴大",
+    "direction": "偏多",
+    "shape": "買權、賣權都淨買（押波動）",
+    "text": "未平倉多空力道 +405,633 千元，偏多；買權、賣權都淨買（押波動）；較前日 +286,400，往多方加碼；今日交易力道 +141,951（買多）；淨部位 5,531 → 9,368 口，擴大。"
+   },
+   "trust": {
+    "call": {
+     "buy_lots": 615.0,
+     "buy_amt_yi": 0.24,
+     "sell_lots": 2498.0,
+     "sell_amt_yi": 0.54,
+     "net_lots": -1883.0,
+     "net_amt_yi": -0.3,
+     "oi_buy_lots": 215.0,
+     "oi_buy_amt_yi": 0.08,
+     "oi_sell_lots": 25570.0,
+     "oi_sell_amt_yi": 13.69,
+     "oi_net_lots": -25355.0,
+     "oi_net_amt_yi": -13.62,
+     "buy_amt_k": 23842.0,
+     "sell_amt_k": 54178.0,
+     "net_amt_k": -30337.0,
+     "oi_buy_amt_k": 7742.0,
+     "oi_sell_amt_k": 1369459.0,
+     "oi_net_amt_k": -1361717.0,
+     "oi_net_lots_chg": -1883.0,
+     "oi_net_amt_yi_chg": -5.57,
+     "oi_net_amt_k_chg": -556380.0,
+     "oi_buy_lots_chg": 160.0,
+     "oi_sell_lots_chg": 2043.0
+    },
+    "put": {
+     "buy_lots": 240.0,
+     "buy_amt_yi": 0.01,
+     "sell_lots": 0.0,
+     "sell_amt_yi": 0.0,
+     "net_lots": 240.0,
+     "net_amt_yi": 0.01,
+     "oi_buy_lots": 254.0,
+     "oi_buy_amt_yi": 0.01,
+     "oi_sell_lots": 0.0,
+     "oi_sell_amt_yi": 0.0,
+     "oi_net_lots": 254.0,
+     "oi_net_amt_yi": 0.01,
+     "buy_amt_k": 663.0,
+     "sell_amt_k": 0.0,
+     "net_amt_k": 663.0,
+     "oi_buy_amt_k": 663.0,
+     "oi_sell_amt_k": 0.0,
+     "oi_net_amt_k": 663.0,
+     "oi_net_lots_chg": 240.0,
+     "oi_net_amt_yi_chg": 0.0,
+     "oi_net_amt_k_chg": -66.0,
+     "oi_buy_lots_chg": 240.0,
+     "oi_sell_lots_chg": 0.0
+    },
+    "trade_force_k": -31000.0,
+    "oi_force_k": -1362380.0,
+    "oi_force_lots": -25609.0,
+    "oi_force_chg_k": -556314.0,
+    "gross_lots": 25609.0,
+    "gross_lots_prev": 23486.0,
+    "converge": "擴大",
+    "direction": "偏空",
+    "shape": "賣買權、買賣權（空方結構）",
+    "text": "未平倉多空力道 -1,362,380 千元，偏空；賣買權、買賣權（空方結構）；較前日 -556,314，往空方調整；今日交易力道 -31,000（偏空）；淨部位 23,486 → 25,609 口，擴大。"
+   }
+  },
+  "opt_hist": [
+   {
+    "date": "2026-12-18",
+    "foreign": {
+     "call_k": 1115084.0,
+     "put_k": -76627.0,
+     "force_k": 1191711.0,
+     "call_lots": 16103.0,
+     "put_lots": -1993.0
+    },
+    "dealer": {
+     "call_k": 671200.0,
+     "put_k": 263264.0,
+     "force_k": 407936.0,
+     "call_lots": 7894.0,
+     "put_lots": -92.0
+    },
+    "trust": {
+     "call_k": -1887798.0,
+     "put_k": 1394.0,
+     "force_k": -1889192.0,
+     "call_lots": -24870.0,
+     "put_lots": 254.0
+    }
+   },
+   {
+    "date": "2026-12-21",
+    "foreign": {
+     "call_k": 1708514.0,
+     "put_k": -13208.0,
+     "force_k": 1721722.0,
+     "call_lots": 15138.0,
+     "put_lots": -2743.0
+    },
+    "dealer": {
+     "call_k": 1046969.0,
+     "put_k": 157454.0,
+     "force_k": 889515.0,
+     "call_lots": 8003.0,
+     "put_lots": -3695.0
+    },
+    "trust": {
+     "call_k": -2936377.0,
+     "put_k": 456.0,
+     "force_k": -2936833.0,
+     "call_lots": -26070.0,
+     "put_lots": 254.0
+    }
+   },
+   {
+    "date": "2026-12-22",
+    "foreign": {
+     "call_k": 1054672.0,
+     "put_k": 44914.0,
+     "force_k": 1009758.0,
+     "call_lots": 14333.0,
+     "put_lots": -2852.0
+    },
+    "dealer": {
+     "call_k": 694143.0,
+     "put_k": 76373.0,
+     "force_k": 617770.0,
+     "call_lots": 4073.0,
+     "put_lots": -3788.0
+    },
+    "trust": {
+     "call_k": -1824803.0,
+     "put_k": 522.0,
+     "force_k": -1825325.0,
+     "call_lots": -25150.0,
+     "put_lots": 254.0
+    }
+   },
+   {
+    "date": "2026-12-23",
+    "foreign": {
+     "call_k": 423501.0,
+     "put_k": -21969.0,
+     "force_k": 445470.0,
+     "call_lots": 13493.0,
+     "put_lots": -262.0
+    },
+    "dealer": {
+     "call_k": 329894.0,
+     "put_k": 210661.0,
+     "force_k": 119233.0,
+     "call_lots": 4887.0,
+     "put_lots": -644.0
+    },
+    "trust": {
+     "call_k": -805337.0,
+     "put_k": 729.0,
+     "force_k": -806066.0,
+     "call_lots": -23472.0,
+     "put_lots": 14.0
+    }
+   },
+   {
+    "date": "2026-12-24",
+    "foreign": {
+     "call_k": 687023.0,
+     "put_k": 12914.0,
+     "force_k": 674109.0,
+     "call_lots": 13242.0,
+     "put_lots": -261.0
+    },
+    "dealer": {
+     "call_k": 572233.0,
+     "put_k": 166600.0,
+     "force_k": 405633.0,
+     "call_lots": 5797.0,
+     "put_lots": -3571.0
+    },
+    "trust": {
+     "call_k": -1361717.0,
+     "put_k": 663.0,
+     "force_k": -1362380.0,
+     "call_lots": -25355.0,
+     "put_lots": 254.0
+    }
+   }
+  ],
+  "fut": {
+   "TXF": {
+    "name": "臺股期貨",
+    "date": "2026-12-24",
+    "latest": {
+     "dealer": {
+      "long_lots": 1875.0,
+      "short_lots": 2521.0,
+      "net_lots": -646.0,
+      "net_amt_yi": -49.18,
+      "oi_long_lots": 1749.0,
+      "oi_short_lots": 4420.0,
+      "oi_net_lots": -2671.0,
+      "oi_net_amt_yi": -204.53,
+      "oi_net_lots_chg": -588.0
+     },
+     "trust": {
+      "long_lots": 2283.0,
+      "short_lots": 31.0,
+      "net_lots": 2252.0,
+      "net_amt_yi": 172.35,
+      "oi_long_lots": 102353.0,
+      "oi_short_lots": 3736.0,
+      "oi_net_lots": 98617.0,
+      "oi_net_amt_yi": 7551.5,
+      "oi_net_lots_chg": 2252.0
+     },
+     "foreign": {
+      "long_lots": 50158.0,
+      "short_lots": 51625.0,
+      "net_lots": -1467.0,
+      "net_amt_yi": -113.54,
+      "oi_long_lots": 6071.0,
+      "oi_short_lots": 105555.0,
+      "oi_net_lots": -99484.0,
+      "oi_net_amt_yi": -7618.27,
+      "oi_net_lots_chg": -881.0
+     }
+    }
+   },
+   "MXF": {
+    "name": "小型臺指期貨",
+    "date": "2026-12-24",
+    "latest": {
+     "dealer": {
+      "long_lots": 3496.0,
+      "short_lots": 4635.0,
+      "net_lots": -1139.0,
+      "net_amt_yi": -21.61,
+      "oi_long_lots": 850.0,
+      "oi_short_lots": 7300.0,
+      "oi_net_lots": -6450.0,
+      "oi_net_amt_yi": -123.5,
+      "oi_net_lots_chg": -1294.0
+     },
+     "trust": {
+      "long_lots": 7.0,
+      "short_lots": 0.0,
+      "net_lots": 7.0,
+      "net_amt_yi": 0.13,
+      "oi_long_lots": 106.0,
+      "oi_short_lots": 142.0,
+      "oi_net_lots": -36.0,
+      "oi_net_amt_yi": -0.69,
+      "oi_net_lots_chg": 7.0
+     },
+     "foreign": {
+      "long_lots": 117036.0,
+      "short_lots": 115797.0,
+      "net_lots": 1239.0,
+      "net_amt_yi": 23.14,
+      "oi_long_lots": 3641.0,
+      "oi_short_lots": 2254.0,
+      "oi_net_lots": 1387.0,
+      "oi_net_amt_yi": 26.45,
+      "oi_net_lots_chg": -716.0
+     }
+    }
+   }
+  },
+  "pcr": {
+   "date": "2026-12-24",
+   "put_vol": 133483.0,
+   "call_vol": 106583.0,
+   "vol_ratio_pct": 125.24,
+   "put_oi": 57700.0,
+   "call_oi": 96253.0,
+   "oi_ratio_pct": 59.95
+  },
+  "daytrade_date": "2026-12-24",
+  "daytrade": [
+   {
+    "code": "7765",
+    "name": "中華資安",
+    "market": "上市",
+    "close": 688.0,
+    "chg_pct": 1.93,
+    "open": 714.0,
+    "high": 730.0,
+    "low": 668.0,
+    "vol_lots": 14298,
+    "value_yi": 98.4,
+    "vol_vs_20d": 1.25,
+    "ma5": 612.0,
+    "from_20d_high_pct": -5.75,
+    "amp10_pct": 9.94,
+    "limit_up": false,
+    "foreign_lots": 68.0,
+    "insti_lots": 73.0,
+    "foreign_5d_lots": -446.0,
+    "support": [],
+    "resistance": [],
+    "stop": 668.0,
+    "plan": {
+     "trigger": 708,
+     "add": 697,
+     "stop": 674,
+     "target": 736,
+     "limit_up": 756,
+     "skip_if_open_above": 708,
+     "risk_pct": 4.8,
+     "reward_pct": 4.0
+    }
+   },
+   {
+    "code": "6446",
+    "name": "藥華藥",
+    "market": "上市",
+    "close": 1440.0,
+    "chg_pct": -0.35,
+    "open": 1455.0,
+    "high": 1475.0,
+    "low": 1395.0,
+    "vol_lots": 6180,
+    "value_yi": 89.0,
+    "vol_vs_20d": 2.23,
+    "ma5": 1345.0,
+    "from_20d_high_pct": -2.37,
+    "amp10_pct": 6.06,
+    "limit_up": false,
+    "foreign_lots": 184.0,
+    "insti_lots": 461.0,
+    "foreign_5d_lots": 2280.0,
+    "support": [
+     1430,
+     1350
+    ],
+    "resistance": [
+     1550,
+     1645
+    ],
+    "stop": 1395.0,
+    "plan": {
+     "trigger": 1480,
+     "add": 1455,
+     "stop": 1410,
+     "target": 1550,
+     "limit_up": 1580,
+     "skip_if_open_above": 1480,
+     "risk_pct": 4.7,
+     "reward_pct": 4.7
+    }
+   },
+   {
+    "code": "5388",
+    "name": "中磊",
+    "market": "上市",
+    "close": 109.5,
+    "chg_pct": 7.35,
+    "open": 102.0,
+    "high": 109.5,
+    "low": 99.2,
+    "vol_lots": 77545,
+    "value_yi": 84.9,
+    "vol_vs_20d": 7.74,
+    "ma5": 93.32,
+    "from_20d_high_pct": 0.0,
+    "amp10_pct": 5.31,
+    "limit_up": false,
+    "foreign_lots": 3041.0,
+    "insti_lots": 3255.0,
+    "foreign_5d_lots": 34460.0,
+    "support": [
+     102.5,
+     99.2
+    ],
+    "resistance": [],
+    "stop": 99.2,
+    "plan": {
+     "trigger": 110.5,
+     "add": 109.5,
+     "stop": 107.0,
+     "target": 114.5,
+     "limit_up": 120.0,
+     "skip_if_open_above": 112.5,
+     "risk_pct": 3.2,
+     "reward_pct": 3.6
+    }
+   },
+   {
+    "code": "3596",
+    "name": "智易",
+    "market": "上市",
+    "close": 208.0,
+    "chg_pct": 0.0,
+    "open": 216.0,
+    "high": 216.0,
+    "low": 201.0,
+    "vol_lots": 16781,
+    "value_yi": 34.9,
+    "vol_vs_20d": 5.09,
+    "ma5": 187.0,
+    "from_20d_high_pct": -3.7,
+    "amp10_pct": 6.14,
+    "limit_up": false,
+    "foreign_lots": 646.0,
+    "insti_lots": 1727.0,
+    "foreign_5d_lots": 3689.0,
+    "support": [
+     204.5,
+     189.5
+    ],
+    "resistance": [],
+    "stop": 201.0,
+    "plan": {
+     "trigger": 214.0,
+     "add": 210.5,
+     "stop": 203.5,
+     "target": 222.5,
+     "limit_up": 228.5,
+     "skip_if_open_above": 214.0,
+     "risk_pct": 4.9,
+     "reward_pct": 4.0
+    }
+   },
+   {
+    "code": "6416",
+    "name": "瑞祺電通",
+    "market": "上市",
+    "close": 177.0,
+    "chg_pct": 4.42,
+    "open": 171.0,
+    "high": 186.0,
+    "low": 169.5,
+    "vol_lots": 15873,
+    "value_yi": 28.1,
+    "vol_vs_20d": 2.7,
+    "ma5": 168.9,
+    "from_20d_high_pct": -4.84,
+    "amp10_pct": 9.57,
+    "limit_up": false,
+    "foreign_lots": 1087.0,
+    "insti_lots": 1061.0,
+    "foreign_5d_lots": 2196.0,
+    "support": [
+     138.0
+    ],
+    "resistance": [],
+    "stop": 169.5,
+    "plan": {
+     "trigger": 182.0,
+     "add": 179.0,
+     "stop": 173.0,
+     "target": 189.0,
+     "limit_up": 194.5,
+     "skip_if_open_above": 182.0,
+     "risk_pct": 4.9,
+     "reward_pct": 3.8
+    }
+   }
+  ],
+  "swing_date": "2026-12-24",
+  "swing_new": [
+   {
+    "code": "2880",
+    "name": "華南金",
+    "market": "上市",
+    "close": 36.65,
+    "chg_pct": 3.39,
+    "k3": [
+     {
+      "date": "2026-12-22",
+      "open": 36.4,
+      "high": 36.45,
+      "low": 34.5,
+      "close": 34.8
+     },
+     {
+      "date": "2026-12-23",
+      "open": 34.9,
+      "high": 35.85,
+      "low": 34.6,
+      "close": 35.45
+     },
+     {
+      "date": "2026-12-24",
+      "open": 36.0,
+      "high": 36.65,
+      "low": 35.05,
+      "close": 36.65
+     }
+    ],
+    "vol_lots": 158509,
+    "value_yi": 58.1,
+    "vol_vs_20d": 2.88,
+    "ma20": 40.07,
+    "ma60": 45.48,
+    "low10": 34.5,
+    "from_60d_high_pct": -30.19,
+    "from_60d_low_pct": 6.23,
+    "foreign_lots": 127256.0,
+    "insti_lots": 3170.0,
+    "foreign_5d_lots": 643912.0,
+    "trust_5d_lots": -701921.0,
+    "support": [
+     [
+      35.6,
+      2,
+      "大量成交區"
+     ],
+     [
+      34.5,
+      2,
+      "前波低點 12/22"
+     ]
+    ],
+    "resistance": [
+     [
+      38.0,
+      2,
+      "前波低點 08/14 等 2 次"
+     ],
+     [
+      39.85,
+      2,
+      "前波低點 12/07、月線 MA20"
+     ],
+     [
+      43.9,
+      2,
+      "半年線 MA120、前波低點 10/01"
+     ]
+    ],
+    "types": [
+     "低檔爆量"
+    ],
+    "plan": {
+     "zone": [
+      35.05,
+      35.85
+     ],
+     "stop": 33.95,
+     "why": "回到爆量那根 K 棒的下半部（不破當天低點）"
+    }
+   },
+   {
+    "code": "1314",
+    "name": "中石化",
+    "market": "上市",
+    "close": 6.93,
+    "chg_pct": 2.67,
+    "k3": [
+     {
+      "date": "2026-12-22",
+      "open": 6.86,
+      "high": 6.92,
+      "low": 6.82,
+      "close": 6.83
+     },
+     {
+      "date": "2026-12-23",
+      "open": 6.8,
+      "high": 6.88,
+      "low": 6.72,
+      "close": 6.75
+     },
+     {
+      "date": "2026-12-24",
+      "open": 6.75,
+      "high": 7.0,
+      "low": 6.71,
+      "close": 6.93
+     }
+    ],
+    "vol_lots": 9077,
+    "value_yi": 0.6,
+    "vol_vs_20d": 0.86,
+    "ma20": 6.83,
+    "ma60": 7.65,
+    "low10": 6.39,
+    "from_60d_high_pct": -26.67,
+    "from_60d_low_pct": 8.45,
+    "foreign_lots": -51.0,
+    "insti_lots": 165.0,
+    "foreign_5d_lots": 520.0,
+    "trust_5d_lots": 10.0,
+    "support": [
+     [
+      6.83,
+      2,
+      "月線 MA20、大量成交區"
+     ],
+     [
+      6.42,
+      2,
+      "前波低點 12/16 等 2 次"
+     ]
+    ],
+    "resistance": [
+     [
+      6.99,
+      1,
+      "前波低點 11/06"
+     ],
+     [
+      7.34,
+      2,
+      "前波高點 12/09、前波低點 07/30"
+     ],
+     [
+      7.62,
+      2,
+      "前波低點 08/17、季線 MA60"
+     ]
+    ],
+    "types": [
+     "打底完成"
+    ],
+    "plan": {
+     "zone": [
+      6.83,
+      6.93
+     ],
+     "stop": 6.39,
+     "why": "拉回月線附近"
+    }
+   }
+  ],
+  "swing_watch": [
+   {
+    "code": "3227",
+    "name": "原相",
+    "zone": [
+     194,
+     198
+    ],
+    "stop": 185,
+    "added": "2026-12-23",
+    "src": "討論串",
+    "latest": {
+     "code": "3227",
+     "name": "原相",
+     "market": "上櫃",
+     "close": 204.0,
+     "chg_pct": -0.97,
+     "k3": [
+      {
+       "date": "2026-12-22",
+       "open": 207.0,
+       "high": 213.0,
+       "low": 203.5,
+       "close": 209.5
+      },
+      {
+       "date": "2026-12-23",
+       "open": 209.0,
+       "high": 211.0,
+       "low": 202.0,
+       "close": 206.0
+      },
+      {
+       "date": "2026-12-24",
+       "open": 209.5,
+       "high": 210.0,
+       "low": 202.5,
+       "close": 204.0
+      }
+     ],
+     "vol_lots": 1321,
+     "value_yi": 2.7,
+     "vol_vs_20d": 0.99,
+     "ma20": 191.72,
+     "ma60": 185.3,
+     "low10": 175.5,
+     "from_60d_high_pct": -4.23,
+     "from_60d_low_pct": 29.94,
+     "foreign_lots": -265.0,
+     "insti_lots": -294.0,
+     "foreign_5d_lots": 1351.0,
+     "trust_5d_lots": 184.0,
+     "support": [
+      [
+       203.0,
+       3,
+       "前波高點 08/28 等 3 次"
+      ],
+      [
+       192.5,
+       3,
+       "前波高點 10/05 等 4 次、半年線 MA120、月線 MA20"
+      ],
+      [
+       184.5,
+       3,
+       "前波低點 10/19 等 3 次、季線 MA60、大量成交區"
+      ]
+     ],
+     "resistance": [
+      [
+       213.5,
+       3,
+       "前波高點 12/22 等 2 次"
+      ]
+     ],
+     "types": []
+    },
+    "status": {
+     "state": "waiting",
+     "text": "還沒到價：收盤 204.00，離等的價位上緣 198.00 還有 3.0%"
+    }
+   },
+   {
+    "code": "3029",
+    "name": "零壹",
+    "zone": [
+     155,
+     158
+    ],
+    "stop": 145,
+    "added": "2026-12-23",
+    "src": "討論串",
+    "latest": {
+     "code": "3029",
+     "name": "零壹",
+     "market": "上市",
+     "close": 165.5,
+     "chg_pct": 0.61,
+     "k3": [
+      {
+       "date": "2026-12-22",
+       "open": 169.0,
+       "high": 179.5,
+       "low": 167.0,
+       "close": 172.5
+      },
+      {
+       "date": "2026-12-23",
+       "open": 172.5,
+       "high": 177.5,
+       "low": 161.0,
+       "close": 164.5
+      },
+      {
+       "date": "2026-12-24",
+       "open": 168.5,
+       "high": 170.5,
+       "low": 161.0,
+       "close": 165.5
+      }
+     ],
+     "vol_lots": 7961,
+     "value_yi": 13.2,
+     "vol_vs_20d": 0.66,
+     "ma20": 148.85,
+     "ma60": 129.44,
+     "low10": 140.0,
+     "from_60d_high_pct": -7.8,
+     "from_60d_low_pct": 60.68,
+     "foreign_lots": 691.0,
+     "insti_lots": 827.0,
+     "foreign_5d_lots": 2678.0,
+     "trust_5d_lots": 220.0,
+     "support": [
+      [
+       158.0,
+       2,
+       "前波高點 12/07"
+      ],
+      [
+       149.0,
+       2,
+       "月線 MA20、大量成交區"
+      ],
+      [
+       142.0,
+       3,
+       "前波低點 12/16、前波高點 11/13、大量成交區"
+      ]
+     ],
+     "resistance": [
+      [
+       179.5,
+       2,
+       "前波高點 12/22"
+      ]
+     ],
+     "types": []
+    },
+    "status": {
+     "state": "waiting",
+     "text": "還沒到價：收盤 165.50，離等的價位上緣 158.00 還有 4.7%"
+    }
+   },
+   {
+    "code": "6271",
+    "name": "同欣電",
+    "zone": [
+     196,
+     200
+    ],
+    "stop": 185,
+    "added": "2026-12-23",
+    "src": "討論串",
+    "theme": "衛星、光通訊",
+    "latest": {
+     "code": "6271",
+     "name": "同欣電",
+     "market": "上市",
+     "close": 202.0,
+     "chg_pct": -1.22,
+     "k3": [
+      {
+       "date": "2026-12-22",
+       "open": 203.5,
+       "high": 224.5,
+       "low": 201.5,
+       "close": 218.5
+      },
+      {
+       "date": "2026-12-23",
+       "open": 215.5,
+       "high": 220.5,
+       "low": 202.0,
+       "close": 204.5
+      },
+      {
+       "date": "2026-12-24",
+       "open": 210.0,
+       "high": 211.0,
+       "low": 200.5,
+       "close": 202.0
+      }
+     ],
+     "vol_lots": 3151,
+     "value_yi": 6.4,
+     "vol_vs_20d": 0.67,
+     "ma20": 205.5,
+     "ma60": 209.06,
+     "low10": 170.0,
+     "from_60d_high_pct": -19.2,
+     "from_60d_low_pct": 30.74,
+     "foreign_lots": -441.0,
+     "insti_lots": -634.0,
+     "foreign_5d_lots": -2603.0,
+     "trust_5d_lots": 693.0,
+     "support": [
+      [
+       189.5,
+       1,
+       "前波低點 08/19"
+      ],
+      [
+       167.0,
+       2,
+       "前波低點 11/06 等 2 次"
+      ],
+      [
+       154.5,
+       1,
+       "前波低點 11/23"
+      ]
+     ],
+     "resistance": [
+      [
+       208.5,
+       3,
+       "大量成交區、前波高點 08/13、月線 MA20、季線 MA60、半年線 MA120、大量成交區、前波低點 09/14"
+      ],
+      [
+       223.0,
+       3,
+       "前波高點 11/03 等 2 次、前波低點 10/01"
+      ],
+      [
+       234.5,
+       3,
+       "前波高點 11/12 等 6 次"
+      ]
+     ],
+     "types": []
+    },
+    "status": {
+     "state": "waiting",
+     "text": "還沒到價：收盤 202.00，離等的價位上緣 200.00 還有 1.0%"
+    }
+   },
+   {
+    "code": "2480",
+    "name": "敦陽科",
+    "zone": [
+     188,
+     192
+    ],
+    "stop": 178,
+    "added": "2026-12-23",
+    "src": "討論串",
+    "theme": "資安、系統整合",
+    "latest": {
+     "code": "2480",
+     "name": "敦陽科",
+     "market": "上市",
+     "close": 203.0,
+     "chg_pct": 1.25,
+     "k3": [
+      {
+       "date": "2026-12-22",
+       "open": 208.0,
+       "high": 210.0,
+       "low": 199.0,
+       "close": 206.0
+      },
+      {
+       "date": "2026-12-23",
+       "open": 206.5,
+       "high": 211.5,
+       "low": 198.5,
+       "close": 200.5
+      },
+      {
+       "date": "2026-12-24",
+       "open": 204.5,
+       "high": 209.5,
+       "low": 197.5,
+       "close": 203.0
+      }
+     ],
+     "vol_lots": 1393,
+     "value_yi": 2.8,
+     "vol_vs_20d": 0.93,
+     "ma20": 191.78,
+     "ma60": 181.93,
+     "low10": 179.5,
+     "from_60d_high_pct": -4.69,
+     "from_60d_low_pct": 31.39,
+     "foreign_lots": 53.0,
+     "insti_lots": 126.0,
+     "foreign_5d_lots": 202.0,
+     "trust_5d_lots": 63.0,
+     "support": [
+      [
+       197.5,
+       3,
+       "前波高點 10/16 等 3 次"
+      ],
+      [
+       189.5,
+       3,
+       "大量成交區、前波高點 10/28、月線 MA20"
+      ],
+      [
+       180.5,
+       2,
+       "前波低點 12/16、季線 MA60"
+      ]
+     ],
+     "resistance": [
+      [
+       213.0,
+       2,
+       "前波高點 12/04"
+      ]
+     ],
+     "types": []
+    },
+    "status": {
+     "state": "waiting",
+     "text": "還沒到價：收盤 203.00，離等的價位上緣 192.00 還有 5.7%"
+    }
+   },
+   {
+    "code": "4916",
+    "name": "事欣科",
+    "zone": [
+     103,
+     106
+    ],
+    "stop": 99.5,
+    "added": "2026-12-23",
+    "src": "討論串",
+    "latest": {
+     "code": "4916",
+     "name": "事欣科",
+     "market": "上市",
+     "close": 104.5,
+     "chg_pct": -1.88,
+     "k3": [
+      {
+       "date": "2026-12-22",
+       "open": 111.5,
+       "high": 121.5,
+       "low": 110.5,
+       "close": 112.5
+      },
+      {
+       "date": "2026-12-23",
+       "open": 112.5,
+       "high": 116.5,
+       "low": 105.5,
+       "close": 106.5
+      },
+      {
+       "date": "2026-12-24",
+       "open": 109.0,
+       "high": 110.0,
+       "low": 103.0,
+       "close": 104.5
+      }
+     ],
+     "vol_lots": 12001,
+     "value_yi": 12.5,
+     "vol_vs_20d": 0.43,
+     "ma20": 108.52,
+     "ma60": 102.43,
+     "low10": 100.0,
+     "from_60d_high_pct": -15.73,
+     "from_60d_low_pct": 30.14,
+     "foreign_lots": -402.0,
+     "insti_lots": -484.0,
+     "foreign_5d_lots": -4579.0,
+     "trust_5d_lots": 0.0,
+     "support": [
+      [
+       99.3,
+       3,
+       "前波低點 08/25 等 5 次、半年線 MA120、季線 MA60"
+      ],
+      [
+       89.8,
+       2,
+       "前波低點 07/29 等 2 次"
+      ],
+      [
+       80.7,
+       2,
+       "前波低點 11/06 等 2 次"
+      ]
+     ],
+     "resistance": [
+      [
+       109.5,
+       3,
+       "前波高點 08/27 等 6 次、大量成交區、月線 MA20、大量成交區"
+      ],
+      [
+       116.0,
+       2,
+       "前波高點 12/10"
+      ],
+      [
+       122.0,
+       3,
+       "前波高點 11/16 等 3 次"
+      ]
+     ],
+     "types": []
+    },
+    "status": {
+     "state": "touched",
+     "text": "今天到價（低點 103.00，收盤 104.50），先不買；下一個交易日收盤沒跌破 103.00 才買"
+    }
+   },
+   {
+    "code": "2453",
+    "name": "凌群",
+    "zone": [
+     62,
+     63
+    ],
+    "stop": 58,
+    "added": "2026-12-23",
+    "src": "討論串",
+    "theme": "資安、系統整合",
+    "latest": {
+     "code": "2453",
+     "name": "凌群",
+     "market": "上市",
+     "close": 62.0,
+     "chg_pct": -4.32,
+     "k3": [
+      {
+       "date": "2026-12-22",
+       "open": 67.4,
+       "high": 68.2,
+       "low": 65.0,
+       "close": 66.1
+      },
+      {
+       "date": "2026-12-23",
+       "open": 66.6,
+       "high": 67.5,
+       "low": 62.4,
+       "close": 64.8
+      },
+      {
+       "date": "2026-12-24",
+       "open": 66.3,
+       "high": 66.7,
+       "low": 60.0,
+       "close": 62.0
+      }
+     ],
+     "vol_lots": 3102,
+     "value_yi": 1.9,
+     "vol_vs_20d": 0.63,
+     "ma20": 63.29,
+     "ma60": 57.35,
+     "low10": 60.0,
+     "from_60d_high_pct": -10.92,
+     "from_60d_low_pct": 28.23,
+     "foreign_lots": 95.0,
+     "insti_lots": 95.0,
+     "foreign_5d_lots": 185.0,
+     "trust_5d_lots": 0.0,
+     "support": [
+      [
+       59.1,
+       3,
+       "季線 MA60、前波低點 12/08 等 2 次"
+      ],
+      [
+       54.6,
+       3,
+       "前波高點 08/24 等 5 次、半年線 MA120"
+      ],
+      [
+       50.4,
+       3,
+       "前波低點 11/06 等 8 次"
+      ]
+     ],
+     "resistance": [
+      [
+       63.4,
+       3,
+       "前波高點 11/16、大量成交區、月線 MA20、大量成交區"
+      ],
+      [
+       68.9,
+       3,
+       "前波高點 12/22 等 2 次"
+      ]
+     ],
+     "types": []
+    },
+    "status": {
+     "state": "touched",
+     "text": "今天到價（低點 60.00，收盤 62.00），先不買；下一個交易日收盤沒跌破 60.00 才買"
+    }
+   },
+   {
+    "code": "6183",
+    "name": "關貿",
+    "zone": [
+     118,
+     122
+    ],
+    "stop": 104,
+    "added": "2026-12-23",
+    "src": "討論串",
+    "latest": {
+     "code": "6183",
+     "name": "關貿",
+     "market": "上市",
+     "close": 119.0,
+     "chg_pct": -7.03,
+     "k3": [
+      {
+       "date": "2026-12-22",
+       "open": 122.0,
+       "high": 127.0,
+       "low": 114.0,
+       "close": 127.0
+      },
+      {
+       "date": "2026-12-23",
+       "open": 132.0,
+       "high": 139.5,
+       "low": 127.5,
+       "close": 128.0
+      },
+      {
+       "date": "2026-12-24",
+       "open": 129.0,
+       "high": 133.5,
+       "low": 115.5,
+       "close": 119.0
+      }
+     ],
+     "vol_lots": 4356,
+     "value_yi": 5.2,
+     "vol_vs_20d": 3.51,
+     "ma20": 101.38,
+     "ma60": 93.88,
+     "low10": 90.1,
+     "from_60d_high_pct": -14.7,
+     "from_60d_low_pct": 40.33,
+     "foreign_lots": 235.0,
+     "insti_lots": 235.0,
+     "foreign_5d_lots": 170.0,
+     "trust_5d_lots": 0.0,
+     "support": [
+      [
+       115.5,
+       1,
+       "大量成交區"
+      ],
+      [
+       101.5,
+       1,
+       "月線 MA20"
+      ],
+      [
+       91.0,
+       3,
+       "前波低點 11/23 等 10 次、前波高點 10/16 等 8 次、半年線 MA120、季線 MA60"
+      ]
+     ],
+     "resistance": [
+      [
+       127.0,
+       1,
+       "大量成交區"
+      ]
+     ],
+     "types": []
+    },
+    "status": {
+     "state": "touched",
+     "text": "今天到價（低點 115.50，收盤 119.00），先不買；下一個交易日收盤沒跌破 115.50 才買"
+    }
+   },
+   {
+    "code": "8234",
+    "name": "新漢",
+    "zone": [
+     72,
+     75
+    ],
+    "stop": 66,
+    "added": "2026-12-23",
+    "src": "討論串",
+    "latest": {
+     "code": "8234",
+     "name": "新漢",
+     "market": "上櫃",
+     "close": 83.0,
+     "chg_pct": 4.93,
+     "k3": [
+      {
+       "date": "2026-12-22",
+       "open": 82.7,
+       "high": 83.8,
+       "low": 79.1,
+       "close": 80.8
+      },
+      {
+       "date": "2026-12-23",
+       "open": 81.7,
+       "high": 82.7,
+       "low": 77.6,
+       "close": 79.1
+      },
+      {
+       "date": "2026-12-24",
+       "open": 81.9,
+       "high": 84.8,
+       "low": 79.7,
+       "close": 83.0
+      }
+     ],
+     "vol_lots": 16210,
+     "value_yi": 13.5,
+     "vol_vs_20d": 2.89,
+     "ma20": 64.38,
+     "ma60": 58.76,
+     "low10": 61.3,
+     "from_60d_high_pct": -2.12,
+     "from_60d_low_pct": 112.82,
+     "foreign_lots": -768.0,
+     "insti_lots": -770.0,
+     "foreign_5d_lots": 329.0,
+     "trust_5d_lots": 0.0,
+     "support": [
+      [
+       81.0,
+       3,
+       "大量成交區、大量成交區"
+      ],
+      [
+       76.1,
+       2,
+       "前波高點 08/10 等 2 次"
+      ],
+      [
+       66.3,
+       3,
+       "前波高點 10/12 等 2 次、前波低點 08/25、大量成交區"
+      ]
+     ],
+     "resistance": [],
+     "types": []
+    },
+    "status": {
+     "state": "waiting",
+     "text": "還沒到價：收盤 83.00，離等的價位上緣 75.00 還有 10.7%"
+    }
+   }
+  ]
+ },
  "disclaimer": "以上為公開資料整理與個人觀點，僅供參考，不構成投資建議；進出場請自行判斷並控制風險。"
 }
