@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-29 05:43",
+ "generated_at": "2026-12-29 06:25",
  "timezone": "Asia/Taipei",
  "calendar": {
   "today": "2026-12-29",
@@ -1488,8 +1488,8 @@
    "name": "美元兌台幣",
    "date": "2026-12-28",
    "close": 33.06,
-   "change": 0.0,
-   "change_pct": 0.01
+   "change": 0.01,
+   "change_pct": 0.02
   },
   {
    "symbol": "^TNX",
