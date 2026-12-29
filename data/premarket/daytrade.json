@@ -19,9 +19,9 @@
    "from_20d_high_pct": -4.29,
    "amp10_pct": 9.69,
    "limit_up": false,
-   "foreign_lots": null,
-   "insti_lots": null,
-   "foreign_5d_lots": -7438.0,
+   "foreign_lots": -226.0,
+   "insti_lots": 423.0,
+   "foreign_5d_lots": -7664.0,
    "support": [
     196.0,
     182.0
@@ -47,9 +47,9 @@
    "from_20d_high_pct": -5.24,
    "amp10_pct": 8.61,
    "limit_up": false,
-   "foreign_lots": null,
-   "insti_lots": null,
-   "foreign_5d_lots": -6632.0,
+   "foreign_lots": 582.0,
+   "insti_lots": 470.0,
+   "foreign_5d_lots": -6050.0,
    "support": [
     383.5,
     352.0
@@ -75,9 +75,9 @@
    "from_20d_high_pct": -1.31,
    "amp10_pct": 6.21,
    "limit_up": false,
-   "foreign_lots": null,
-   "insti_lots": null,
-   "foreign_5d_lots": 35192.0,
+   "foreign_lots": 4434.0,
+   "insti_lots": 4427.0,
+   "foreign_5d_lots": 39626.0,
    "support": [
     107.5,
     101.0
@@ -100,9 +100,9 @@
    "from_20d_high_pct": -3.5,
    "amp10_pct": 9.72,
    "limit_up": false,
-   "foreign_lots": null,
-   "insti_lots": null,
-   "foreign_5d_lots": -2671.0,
+   "foreign_lots": -57.0,
+   "insti_lots": -89.0,
+   "foreign_5d_lots": -2728.0,
    "support": [
     152.5,
     121.0
@@ -127,9 +127,9 @@
    "from_20d_high_pct": 0.0,
    "amp10_pct": 10.78,
    "limit_up": false,
-   "foreign_lots": null,
-   "insti_lots": null,
-   "foreign_5d_lots": 2197.0,
+   "foreign_lots": 379.0,
+   "insti_lots": 425.0,
+   "foreign_5d_lots": 2576.0,
    "support": [
     168.0,
     147.0
@@ -152,9 +152,9 @@
    "from_20d_high_pct": -6.07,
    "amp10_pct": 8.43,
    "limit_up": false,
-   "foreign_lots": null,
-   "insti_lots": null,
-   "foreign_5d_lots": -2506.0,
+   "foreign_lots": -559.0,
+   "insti_lots": -567.0,
+   "foreign_5d_lots": -3065.0,
    "support": [
     295.0,
     257.0
@@ -179,9 +179,9 @@
    "from_20d_high_pct": -4.33,
    "amp10_pct": 8.34,
    "limit_up": false,
-   "foreign_lots": null,
-   "insti_lots": null,
-   "foreign_5d_lots": -1852.0,
+   "foreign_lots": 6179.0,
+   "insti_lots": 6157.0,
+   "foreign_5d_lots": 4326.0,
    "support": [
     72.4,
     68.0
@@ -204,9 +204,9 @@
    "from_20d_high_pct": -4.55,
    "amp10_pct": 7.27,
    "limit_up": false,
-   "foreign_lots": null,
-   "insti_lots": null,
-   "foreign_5d_lots": 2825.0,
+   "foreign_lots": 1564.0,
+   "insti_lots": 878.0,
+   "foreign_5d_lots": 4389.0,
    "support": [
     204.0,
     189.5
@@ -229,9 +229,9 @@
    "from_20d_high_pct": -2.95,
    "amp10_pct": 8.93,
    "limit_up": false,
-   "foreign_lots": null,
-   "insti_lots": null,
-   "foreign_5d_lots": 10040.0,
+   "foreign_lots": 1137.0,
+   "insti_lots": 1482.0,
+   "foreign_5d_lots": 11177.0,
    "support": [
     53.8,
     50.3
@@ -256,9 +256,9 @@
    "from_20d_high_pct": -1.26,
    "amp10_pct": 7.95,
    "limit_up": false,
-   "foreign_lots": null,
-   "insti_lots": null,
-   "foreign_5d_lots": 2343.0,
+   "foreign_lots": 3760.0,
+   "insti_lots": 4005.0,
+   "foreign_5d_lots": 6103.0,
    "support": [
     74.5,
     69.5
@@ -281,9 +281,9 @@
    "from_20d_high_pct": -6.64,
    "amp10_pct": 7.53,
    "limit_up": false,
-   "foreign_lots": null,
-   "insti_lots": null,
-   "foreign_5d_lots": 1544.0,
+   "foreign_lots": 855.0,
+   "insti_lots": 120.0,
+   "foreign_5d_lots": 2399.0,
    "support": [
     304.0,
     286.5
@@ -309,9 +309,9 @@
    "from_20d_high_pct": -3.26,
    "amp10_pct": 7.55,
    "limit_up": false,
-   "foreign_lots": null,
-   "insti_lots": null,
-   "foreign_5d_lots": 109.0,
+   "foreign_lots": 2153.0,
+   "insti_lots": 2165.0,
+   "foreign_5d_lots": 2262.0,
    "support": [
     82.0,
     75.5
@@ -334,9 +334,9 @@
    "from_20d_high_pct": -1.75,
    "amp10_pct": 7.95,
    "limit_up": true,
-   "foreign_lots": null,
-   "insti_lots": null,
-   "foreign_5d_lots": 1560.0,
+   "foreign_lots": -345.0,
+   "insti_lots": -179.0,
+   "foreign_5d_lots": 1215.0,
    "support": [
     132.5,
     123.0
@@ -362,9 +362,9 @@
    "from_20d_high_pct": -6.28,
    "amp10_pct": 10.17,
    "limit_up": false,
-   "foreign_lots": null,
-   "insti_lots": null,
-   "foreign_5d_lots": -76.0,
+   "foreign_lots": 402.0,
+   "insti_lots": 1082.0,
+   "foreign_5d_lots": 326.0,
    "support": [],
    "resistance": []
   },
@@ -384,9 +384,9 @@
    "from_20d_high_pct": -0.49,
    "amp10_pct": 6.47,
    "limit_up": false,
-   "foreign_lots": null,
-   "insti_lots": null,
-   "foreign_5d_lots": 2165.0,
+   "foreign_lots": 977.0,
+   "insti_lots": 1114.0,
+   "foreign_5d_lots": 3143.0,
    "support": [
     98.6,
     95.5
