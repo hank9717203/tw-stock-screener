@@ -126,7 +126,7 @@ def update(market=None):
     recent = sorted(closes)[-DAYS:]
     rows = dict(old)
     for d in recent:
-        rows[d] = {**{k: None for k in FIELDS}, **old.get(d, {}), "d": d, "c": closes[d]}
+        rows[d] = {"d": d, "c": closes[d], **{k: (old.get(d) or {}).get(k) for k in FIELDS}}
 
     def fill(d, vals):
         if d in rows:
