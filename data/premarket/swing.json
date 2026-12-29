@@ -1,5 +1,5 @@
 {
- "date": "2026-12-28",
+ "date": "2026-12-29",
  "rules": {
   "打底完成": [
    "成交量>500張",
@@ -24,77 +24,56 @@
  "count": 1,
  "rows": [
   {
-   "code": "6994",
-   "name": "富威電力",
-   "market": "上市",
-   "close": 15.05,
-   "chg_pct": 9.85,
+   "code": "6870",
+   "name": "騰雲*",
+   "market": "上櫃",
+   "close": 124.5,
+   "chg_pct": 4.18,
    "k3": [
     {
-     "date": "2026-12-23",
-     "open": 13.75,
-     "high": 14.25,
-     "low": 13.55,
-     "close": 13.65
-    },
-    {
-     "date": "2026-12-24",
-     "open": 13.85,
-     "high": 14.2,
-     "low": 13.5,
-     "close": 13.7
+     "date": "2026-12-16",
+     "open": 592.0,
+     "high": 595.0,
+     "low": 531.0,
+     "close": 531.0
     },
     {
      "date": "2026-12-28",
-     "open": 13.85,
-     "high": 15.05,
-     "low": 13.85,
-     "close": 15.05
+     "open": 121.5,
+     "high": 125.0,
+     "low": 119.5,
+     "close": 119.5
+    },
+    {
+     "date": "2026-12-29",
+     "open": 113.5,
+     "high": 126.5,
+     "low": 108.5,
+     "close": 124.5
     }
    ],
-   "vol_lots": 936,
-   "value_yi": 0.1,
-   "vol_vs_20d": 0.78,
-   "ma20": 14.66,
-   "ma60": 20.32,
-   "low10": 12.0,
-   "from_60d_high_pct": -54.74,
-   "from_60d_low_pct": 25.42,
-   "foreign_lots": 325.0,
-   "insti_lots": 325.0,
-   "foreign_5d_lots": 189.0,
+   "vol_lots": 2197,
+   "value_yi": 2.7,
+   "vol_vs_20d": 4.34,
+   "ma20": 509.52,
+   "ma60": 415.0,
+   "low10": 108.5,
+   "from_60d_high_pct": -81.93,
+   "from_60d_low_pct": 14.75,
+   "foreign_lots": null,
+   "insti_lots": null,
+   "foreign_5d_lots": 95.0,
    "trust_5d_lots": 0.0,
    "support": [
     [
-     14.65,
-     1,
-     "月線 MA20"
-    ],
-    [
-     14.1,
-     1,
-     "前波低點 11/23"
-    ],
-    [
-     12.0,
-     1,
-     "前波低點 12/16"
-    ]
-   ],
-   "resistance": [
-    [
-     16.0,
+     120.5,
      2,
      "大量成交區"
-    ],
-    [
-     17.95,
-     2,
-     "前波高點 12/04"
     ]
    ],
+   "resistance": [],
    "types": [
-    "打底完成"
+    "低檔爆量"
    ]
   }
  ],
@@ -103,16 +82,9 @@
    "code": "3227",
    "name": "原相",
    "market": "上櫃",
-   "close": 203.0,
-   "chg_pct": -0.49,
+   "close": 202.5,
+   "chg_pct": -0.25,
    "k3": [
-    {
-     "date": "2026-12-23",
-     "open": 209.0,
-     "high": 211.0,
-     "low": 202.0,
-     "close": 206.0
-    },
     {
      "date": "2026-12-24",
      "open": 209.5,
@@ -126,38 +98,50 @@
      "high": 204.0,
      "low": 194.0,
      "close": 203.0
+    },
+    {
+     "date": "2026-12-29",
+     "open": 202.5,
+     "high": 204.5,
+     "low": 198.5,
+     "close": 202.5
     }
    ],
-   "vol_lots": 1753,
-   "value_yi": 3.6,
-   "vol_vs_20d": 1.3,
-   "ma20": 192.55,
-   "ma60": 185.59,
+   "vol_lots": 1875,
+   "value_yi": 3.8,
+   "vol_vs_20d": 1.36,
+   "ma20": 193.28,
+   "ma60": 185.88,
    "low10": 175.5,
-   "from_60d_high_pct": -4.69,
-   "from_60d_low_pct": 29.3,
-   "foreign_lots": 517.0,
-   "insti_lots": 427.0,
-   "foreign_5d_lots": 1571.0,
-   "trust_5d_lots": 120.0,
+   "from_60d_high_pct": -4.93,
+   "from_60d_low_pct": 28.98,
+   "foreign_lots": null,
+   "insti_lots": null,
+   "foreign_5d_lots": 783.0,
+   "trust_5d_lots": -6.0,
    "support": [
+    [
+     194.0,
+     3,
+     "月線 MA20、前波高點 12/10 等 2 次"
+    ],
+    [
+     188.5,
+     3,
+     "季線 MA60、大量成交區、前波低點 08/25、前波高點 10/05 等 2 次、半年線 MA120"
+    ],
+    [
+     181.5,
+     2,
+     "前波低點 10/19 等 2 次"
+    ]
+   ],
+   "resistance": [
     [
      203.0,
      3,
      "前波高點 08/28 等 3 次"
     ],
-    [
-     192.5,
-     3,
-     "前波高點 10/05 等 4 次、半年線 MA120、月線 MA20"
-    ],
-    [
-     184.5,
-     3,
-     "前波低點 10/19 等 3 次、季線 MA60、大量成交區"
-    ]
-   ],
-   "resistance": [
     [
      213.5,
      3,
@@ -170,16 +154,9 @@
    "code": "3029",
    "name": "零壹",
    "market": "上市",
-   "close": 164.0,
-   "chg_pct": -0.91,
+   "close": 170.5,
+   "chg_pct": 3.96,
    "k3": [
-    {
-     "date": "2026-12-23",
-     "open": 172.5,
-     "high": 177.5,
-     "low": 161.0,
-     "close": 164.5
-    },
     {
      "date": "2026-12-24",
      "open": 168.5,
@@ -193,19 +170,26 @@
      "high": 169.0,
      "low": 158.0,
      "close": 164.0
+    },
+    {
+     "date": "2026-12-29",
+     "open": 164.0,
+     "high": 171.5,
+     "low": 161.5,
+     "close": 170.5
     }
    ],
-   "vol_lots": 7070,
-   "value_yi": 11.6,
-   "vol_vs_20d": 0.57,
-   "ma20": 151.45,
-   "ma60": 130.22,
+   "vol_lots": 7605,
+   "value_yi": 13.0,
+   "vol_vs_20d": 0.61,
+   "ma20": 153.82,
+   "ma60": 131.06,
    "low10": 140.0,
-   "from_60d_high_pct": -8.64,
-   "from_60d_low_pct": 59.22,
-   "foreign_lots": 710.0,
-   "insti_lots": 545.0,
-   "foreign_5d_lots": 1257.0,
+   "from_60d_high_pct": -5.01,
+   "from_60d_low_pct": 65.53,
+   "foreign_lots": null,
+   "insti_lots": null,
+   "foreign_5d_lots": 2549.0,
    "trust_5d_lots": 175.0,
    "support": [
     [
@@ -214,7 +198,7 @@
      "前波高點 12/07"
     ],
     [
-     150.0,
+     151.0,
      2,
      "大量成交區、月線 MA20"
     ],
@@ -237,16 +221,9 @@
    "code": "6271",
    "name": "同欣電",
    "market": "上市",
-   "close": 196.0,
-   "chg_pct": -2.97,
+   "close": 207.0,
+   "chg_pct": 5.61,
    "k3": [
-    {
-     "date": "2026-12-23",
-     "open": 215.5,
-     "high": 220.5,
-     "low": 202.0,
-     "close": 204.5
-    },
     {
      "date": "2026-12-24",
      "open": 210.0,
@@ -260,19 +237,26 @@
      "high": 202.5,
      "low": 189.0,
      "close": 196.0
+    },
+    {
+     "date": "2026-12-29",
+     "open": 201.0,
+     "high": 209.0,
+     "low": 197.5,
+     "close": 207.0
     }
    ],
-   "vol_lots": 2450,
-   "value_yi": 4.8,
-   "vol_vs_20d": 0.53,
-   "ma20": 206.03,
-   "ma60": 208.54,
+   "vol_lots": 1948,
+   "value_yi": 4.0,
+   "vol_vs_20d": 0.44,
+   "ma20": 206.18,
+   "ma60": 208.22,
    "low10": 170.0,
-   "from_60d_high_pct": -21.6,
-   "from_60d_low_pct": 26.86,
-   "foreign_lots": -5.0,
-   "insti_lots": -71.0,
-   "foreign_5d_lots": -2230.0,
+   "from_60d_high_pct": -17.2,
+   "from_60d_low_pct": 33.98,
+   "foreign_lots": null,
+   "insti_lots": null,
+   "foreign_5d_lots": -1945.0,
    "trust_5d_lots": 691.0,
    "support": [
     [
@@ -314,16 +298,9 @@
    "code": "2480",
    "name": "敦陽科",
    "market": "上市",
-   "close": 201.0,
-   "chg_pct": -0.99,
+   "close": 211.5,
+   "chg_pct": 5.22,
    "k3": [
-    {
-     "date": "2026-12-23",
-     "open": 206.5,
-     "high": 211.5,
-     "low": 198.5,
-     "close": 200.5
-    },
     {
      "date": "2026-12-24",
      "open": 204.5,
@@ -337,114 +314,49 @@
      "high": 207.0,
      "low": 194.5,
      "close": 201.0
+    },
+    {
+     "date": "2026-12-29",
+     "open": 203.0,
+     "high": 214.0,
+     "low": 201.5,
+     "close": 211.5
     }
    ],
-   "vol_lots": 1050,
-   "value_yi": 2.1,
-   "vol_vs_20d": 0.68,
-   "ma20": 193.07,
-   "ma60": 182.62,
+   "vol_lots": 1656,
+   "value_yi": 3.5,
+   "vol_vs_20d": 1.04,
+   "ma20": 194.75,
+   "ma60": 183.48,
    "low10": 179.5,
-   "from_60d_high_pct": -5.63,
-   "from_60d_low_pct": 30.1,
-   "foreign_lots": 271.0,
-   "insti_lots": 249.0,
-   "foreign_5d_lots": 221.0,
+   "from_60d_high_pct": -1.17,
+   "from_60d_low_pct": 36.89,
+   "foreign_lots": null,
+   "insti_lots": null,
+   "foreign_5d_lots": 281.0,
    "trust_5d_lots": 60.0,
    "support": [
     [
-     197.5,
+     196.0,
      3,
-     "前波高點 10/16 等 3 次"
+     "前波高點 10/28 等 4 次、大量成交區、月線 MA20、大量成交區"
     ],
     [
-     189.5,
+     182.5,
      3,
-     "大量成交區、前波高點 10/28、月線 MA20"
+     "前波低點 12/16、季線 MA60、大量成交區"
     ],
     [
-     180.5,
-     2,
-     "前波低點 12/16、季線 MA60"
+     168.0,
+     3,
+     "前波高點 07/31 等 2 次、半年線 MA120"
     ]
    ],
    "resistance": [
     [
-     212.5,
-     3,
-     "前波高點 12/23 等 2 次"
-    ]
-   ],
-   "types": []
-  },
-  {
-   "code": "4916",
-   "name": "事欣科",
-   "market": "上市",
-   "close": 94.1,
-   "chg_pct": -9.95,
-   "k3": [
-    {
-     "date": "2026-12-23",
-     "open": 112.5,
-     "high": 116.5,
-     "low": 105.5,
-     "close": 106.5
-    },
-    {
-     "date": "2026-12-24",
-     "open": 109.0,
-     "high": 110.0,
-     "low": 103.0,
-     "close": 104.5
-    },
-    {
-     "date": "2026-12-28",
-     "open": 102.0,
-     "high": 104.0,
-     "low": 94.1,
-     "close": 94.1
-    }
-   ],
-   "vol_lots": 16518,
-   "value_yi": 15.5,
-   "vol_vs_20d": 0.59,
-   "ma20": 108.23,
-   "ma60": 102.3,
-   "low10": 94.1,
-   "from_60d_high_pct": -24.11,
-   "from_60d_low_pct": 17.19,
-   "foreign_lots": -9.0,
-   "insti_lots": -237.0,
-   "foreign_5d_lots": -6887.0,
-   "trust_5d_lots": 0.0,
-   "support": [
-    [
-     89.8,
+     213.0,
      2,
-     "前波低點 07/29 等 2 次"
-    ],
-    [
-     80.7,
-     2,
-     "前波低點 11/06 等 2 次"
-    ]
-   ],
-   "resistance": [
-    [
-     99.2,
-     3,
-     "前波低點 08/25 等 5 次、半年線 MA120、季線 MA60"
-    ],
-    [
-     108.5,
-     3,
-     "大量成交區、前波高點 08/27 等 5 次、月線 MA20、大量成交區"
-    ],
-    [
-     115.0,
-     3,
-     "前波高點 10/07 等 2 次"
+     "前波高點 12/04"
     ]
    ],
    "types": []
@@ -453,16 +365,9 @@
    "code": "2453",
    "name": "凌群",
    "market": "上市",
-   "close": 60.2,
-   "chg_pct": -2.9,
+   "close": 62.2,
+   "chg_pct": 3.32,
    "k3": [
-    {
-     "date": "2026-12-23",
-     "open": 66.6,
-     "high": 67.5,
-     "low": 62.4,
-     "close": 64.8
-    },
     {
      "date": "2026-12-24",
      "open": 66.3,
@@ -476,19 +381,26 @@
      "high": 62.6,
      "low": 57.6,
      "close": 60.2
+    },
+    {
+     "date": "2026-12-29",
+     "open": 60.6,
+     "high": 62.8,
+     "low": 59.5,
+     "close": 62.2
     }
    ],
-   "vol_lots": 2461,
-   "value_yi": 1.5,
-   "vol_vs_20d": 0.49,
-   "ma20": 63.48,
-   "ma60": 57.46,
+   "vol_lots": 1780,
+   "value_yi": 1.1,
+   "vol_vs_20d": 0.35,
+   "ma20": 63.53,
+   "ma60": 57.6,
    "low10": 57.6,
-   "from_60d_high_pct": -13.51,
-   "from_60d_low_pct": 24.51,
-   "foreign_lots": 216.0,
-   "insti_lots": 211.0,
-   "foreign_5d_lots": 440.0,
+   "from_60d_high_pct": -10.63,
+   "from_60d_low_pct": 28.65,
+   "foreign_lots": null,
+   "insti_lots": null,
+   "foreign_5d_lots": 176.0,
    "trust_5d_lots": 0.0,
    "support": [
     [
@@ -525,16 +437,9 @@
    "code": "6183",
    "name": "關貿",
    "market": "上市",
-   "close": 118.5,
-   "chg_pct": -0.42,
+   "close": 121.5,
+   "chg_pct": 2.53,
    "k3": [
-    {
-     "date": "2026-12-23",
-     "open": 132.0,
-     "high": 139.5,
-     "low": 127.5,
-     "close": 128.0
-    },
     {
      "date": "2026-12-24",
      "open": 129.0,
@@ -548,19 +453,26 @@
      "high": 120.5,
      "low": 110.5,
      "close": 118.5
+    },
+    {
+     "date": "2026-12-29",
+     "open": 118.5,
+     "high": 125.0,
+     "low": 113.5,
+     "close": 121.5
     }
    ],
-   "vol_lots": 2008,
-   "value_yi": 2.4,
-   "vol_vs_20d": 1.38,
-   "ma20": 102.85,
-   "ma60": 94.35,
+   "vol_lots": 2296,
+   "value_yi": 2.8,
+   "vol_vs_20d": 1.48,
+   "ma20": 104.48,
+   "ma60": 94.84,
    "low10": 100.0,
-   "from_60d_high_pct": -15.05,
-   "from_60d_low_pct": 39.74,
-   "foreign_lots": 242.0,
-   "insti_lots": 246.0,
-   "foreign_5d_lots": 494.0,
+   "from_60d_high_pct": -12.9,
+   "from_60d_low_pct": 43.28,
+   "foreign_lots": null,
+   "insti_lots": null,
+   "foreign_5d_lots": 414.0,
    "trust_5d_lots": 1.0,
    "support": [
     [
@@ -569,22 +481,17 @@
      "大量成交區"
     ],
     [
-     103.0,
+     104.5,
      1,
      "月線 MA20"
     ],
     [
-     91.1,
+     91.2,
      3,
-     "前波低點 11/23 等 10 次、前波高點 10/16 等 8 次、半年線 MA120、季線 MA60"
+     "前波低點 11/23 等 9 次、前波高點 10/16 等 8 次、半年線 MA120、季線 MA60"
     ]
    ],
    "resistance": [
-    [
-     127.0,
-     1,
-     "大量成交區"
-    ],
     [
      139.5,
      2,
@@ -597,16 +504,9 @@
    "code": "8234",
    "name": "新漢",
    "market": "上櫃",
-   "close": 79.6,
-   "chg_pct": -4.1,
+   "close": 83.1,
+   "chg_pct": 4.4,
    "k3": [
-    {
-     "date": "2026-12-23",
-     "open": 81.7,
-     "high": 82.7,
-     "low": 77.6,
-     "close": 79.1
-    },
     {
      "date": "2026-12-24",
      "open": 81.9,
@@ -620,25 +520,32 @@
      "high": 85.9,
      "low": 79.5,
      "close": 79.6
+    },
+    {
+     "date": "2026-12-29",
+     "open": 80.8,
+     "high": 85.4,
+     "low": 80.5,
+     "close": 83.1
     }
    ],
-   "vol_lots": 12127,
-   "value_yi": 9.7,
-   "vol_vs_20d": 1.89,
-   "ma20": 66.15,
-   "ma60": 59.05,
+   "vol_lots": 13304,
+   "value_yi": 11.1,
+   "vol_vs_20d": 1.9,
+   "ma20": 67.92,
+   "ma60": 59.39,
    "low10": 61.3,
-   "from_60d_high_pct": -7.33,
-   "from_60d_low_pct": 104.1,
-   "foreign_lots": -123.0,
-   "insti_lots": -161.0,
-   "foreign_5d_lots": 399.0,
+   "from_60d_high_pct": -3.26,
+   "from_60d_low_pct": 113.08,
+   "foreign_lots": null,
+   "insti_lots": null,
+   "foreign_5d_lots": 109.0,
    "trust_5d_lots": 0.0,
    "support": [
     [
-     79.1,
-     2,
-     "大量成交區"
+     82.0,
+     3,
+     "大量成交區、大量成交區"
     ],
     [
      75.5,
@@ -646,34 +553,21 @@
      "前波高點 08/10"
     ],
     [
-     66.1,
+     66.5,
      3,
      "前波高點 10/12 等 2 次、前波低點 08/25、月線 MA20"
     ]
    ],
-   "resistance": [
-    [
-     83.0,
-     2,
-     "大量成交區"
-    ]
-   ],
+   "resistance": [],
    "types": []
   },
   {
    "code": "2880",
    "name": "華南金",
    "market": "上市",
-   "close": 35.9,
-   "chg_pct": -2.05,
+   "close": 36.2,
+   "chg_pct": 0.84,
    "k3": [
-    {
-     "date": "2026-12-23",
-     "open": 34.9,
-     "high": 35.85,
-     "low": 34.6,
-     "close": 35.45
-    },
     {
      "date": "2026-12-24",
      "open": 36.0,
@@ -687,20 +581,27 @@
      "high": 36.5,
      "low": 35.1,
      "close": 35.9
+    },
+    {
+     "date": "2026-12-29",
+     "open": 35.9,
+     "high": 36.25,
+     "low": 35.45,
+     "close": 36.2
     }
    ],
-   "vol_lots": 44964,
-   "value_yi": 16.1,
-   "vol_vs_20d": 0.73,
-   "ma20": 39.75,
-   "ma60": 45.33,
+   "vol_lots": 42498,
+   "value_yi": 15.4,
+   "vol_vs_20d": 0.69,
+   "ma20": 39.3,
+   "ma60": 45.18,
    "low10": 34.5,
-   "from_60d_high_pct": -31.62,
-   "from_60d_low_pct": 4.06,
-   "foreign_lots": 17294.0,
-   "insti_lots": -7232.0,
-   "foreign_5d_lots": 520805.0,
-   "trust_5d_lots": -574928.0,
+   "from_60d_high_pct": -31.05,
+   "from_60d_low_pct": 4.93,
+   "foreign_lots": null,
+   "insti_lots": null,
+   "foreign_5d_lots": 399597.0,
+   "trust_5d_lots": -429446.0,
    "support": [
     [
      35.6,
@@ -720,9 +621,9 @@
      "前波低點 08/14 等 2 次"
     ],
     [
-     39.7,
+     39.55,
      2,
-     "前波低點 12/07、月線 MA20"
+     "月線 MA20、前波低點 12/07"
     ],
     [
      43.9,
@@ -736,16 +637,9 @@
    "code": "1314",
    "name": "中石化",
    "market": "上市",
-   "close": 7.04,
-   "chg_pct": 1.59,
+   "close": 7.01,
+   "chg_pct": -0.43,
    "k3": [
-    {
-     "date": "2026-12-23",
-     "open": 6.8,
-     "high": 6.88,
-     "low": 6.72,
-     "close": 6.75
-    },
     {
      "date": "2026-12-24",
      "open": 6.75,
@@ -759,19 +653,26 @@
      "high": 7.04,
      "low": 6.89,
      "close": 7.04
+    },
+    {
+     "date": "2026-12-29",
+     "open": 7.05,
+     "high": 7.12,
+     "low": 7.01,
+     "close": 7.01
     }
    ],
-   "vol_lots": 7669,
-   "value_yi": 0.5,
-   "vol_vs_20d": 0.74,
-   "ma20": 6.84,
-   "ma60": 7.62,
+   "vol_lots": 8427,
+   "value_yi": 0.6,
+   "vol_vs_20d": 0.81,
+   "ma20": 6.85,
+   "ma60": 7.59,
    "low10": 6.39,
-   "from_60d_high_pct": -25.5,
-   "from_60d_low_pct": 10.17,
-   "foreign_lots": -409.0,
-   "insti_lots": -53.0,
-   "foreign_5d_lots": -829.0,
+   "from_60d_high_pct": -25.82,
+   "from_60d_low_pct": 9.7,
+   "foreign_lots": null,
+   "insti_lots": null,
+   "foreign_5d_lots": -1441.0,
    "trust_5d_lots": 0.0,
    "support": [
     [
@@ -797,14 +698,14 @@
      "前波高點 12/09、前波低點 07/30"
     ],
     [
-     7.61,
+     7.59,
      2,
-     "前波低點 08/17、季線 MA60"
+     "季線 MA60、前波低點 08/17"
     ],
     [
-     8.02,
-     2,
-     "半年線 MA120、前波高點 08/05"
+     7.94,
+     1,
+     "半年線 MA120"
     ]
    ],
    "types": []
