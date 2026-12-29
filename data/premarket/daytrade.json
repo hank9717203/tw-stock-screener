@@ -48,7 +48,7 @@
    "amp10_pct": 8.61,
    "limit_up": false,
    "foreign_lots": 582.0,
-   "insti_lots": 470.0,
+   "insti_lots": 475.0,
    "foreign_5d_lots": -6050.0,
    "support": [
     383.5,
@@ -128,7 +128,7 @@
    "amp10_pct": 10.78,
    "limit_up": false,
    "foreign_lots": 379.0,
-   "insti_lots": 425.0,
+   "insti_lots": 1393.0,
    "foreign_5d_lots": 2576.0,
    "support": [
     168.0,
