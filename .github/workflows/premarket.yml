@@ -43,7 +43,7 @@ jobs:
         run: python premarket_report.py --rule --print
       - name: 顯示結果（測試用）
         if: github.event_name == 'pull_request'
-        run: cat data/premarket/latest.json
+        run: cat data/premarket/latest.json data/premarket/chips_trend.json
       - name: 存回 main
         if: github.event_name != 'pull_request'
         run: |

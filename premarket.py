@@ -547,6 +547,12 @@ def main():
     if out["session_date"]:
         with open(os.path.join(OUT_DIR, out["session_date"].replace("-", "") + ".json"), "w", encoding="utf-8") as f:
             f.write(text)
+    log("[chips_trend]")
+    try:  # 看盤頁「籌碼趨勢」柱狀圖用；失敗不影響盤前分析
+        import premarket_chips
+        premarket_chips.update(out.get("market"))
+    except Exception as e:  # noqa
+        log("  籌碼趨勢失敗：", e)
     log("輸出 data/premarket/latest.json，資料日", out["session_date"], "失敗項目：", list(errors) or "無")
     if "--print" in sys.argv:
         print(text)
