@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-30 06:19",
+ "generated_at": "2026-12-30 06:51",
  "timezone": "Asia/Taipei",
  "calendar": {
   "today": "2026-12-30",
@@ -1487,9 +1487,9 @@
    "symbol": "TWD=X",
    "name": "美元兌台幣",
    "date": "2026-12-29",
-   "close": 32.99,
+   "close": 33.0,
    "change": 0.01,
-   "change_pct": 0.02
+   "change_pct": 0.05
   },
   {
    "symbol": "^TNX",
