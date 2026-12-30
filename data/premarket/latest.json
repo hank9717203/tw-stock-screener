@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-30 16:32",
+ "generated_at": "2026-12-30 18:51",
  "timezone": "Asia/Taipei",
  "calendar": {
   "today": "2026-12-30",
@@ -18,7 +18,7 @@
    "close": 39075.91,
    "change": 301.47,
    "change_pct": 0.78,
-   "value_yi": 4695.08,
+   "value_yi": 4750.19,
    "value_prev_yi": 5451.98,
    "value_avg5_yi": 6289.18,
    "ma5": 38206.37,
@@ -85,7 +85,7 @@
      "date": "2026-12-30",
      "close": 39075.91,
      "change": 301.47,
-     "value_yi": 4695.08
+     "value_yi": 4750.19
     }
    ]
   },
@@ -1479,17 +1479,17 @@
    "symbol": "^VIX",
    "name": "VIX恐慌指數",
    "date": "2026-12-30",
-   "close": 15.82,
-   "change": 0.27,
-   "change_pct": 1.74
+   "close": 15.73,
+   "change": 0.18,
+   "change_pct": 1.16
   },
   {
    "symbol": "TWD=X",
    "name": "美元兌台幣",
    "date": "2026-12-30",
-   "close": 33.06,
-   "change": -0.01,
-   "change_pct": -0.02
+   "close": 33.08,
+   "change": 0.02,
+   "change_pct": 0.05
   },
   {
    "symbol": "^TNX",
