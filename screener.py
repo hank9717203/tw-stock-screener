@@ -974,12 +974,6 @@ def main():
         # 大盤指數（加權、櫃買、台指期近月）每日收盤與量 → docs/market.json
         from market_index import write_market_json
         write_market_json(site_dir, DATA_DIR, http_get, SESSION, last_date.date())
-        # 強勢股波段：大盤燈號（每日）與名單（每週）→ docs/strong.json；要在大盤指數更新之後
-        try:
-            from strong import update_strong
-            shutil.copy(update_strong(hist, DATA_DIR), os.path.join(site_dir, "strong.json"))
-        except Exception as e:  # noqa
-            print("  強勢股波段輸出失敗：", e)
         # 自動模擬買進：先處理今天的買單與持股，再排隔天的買單 → docs/autosim.json
         try:
             from autosim import update_autosim
