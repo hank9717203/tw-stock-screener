@@ -116,6 +116,23 @@ td.dt .mt{display:block;font-size:13px;color:var(--mute)}
 .dtb.go{background:var(--up);border-color:var(--up);color:#fff}.dtb.watch{border-color:var(--up);color:var(--up)}
 .dtb.skip{background:var(--panel)}
 .dtinfo{background:var(--panel);font-size:14px}.dtinfo h2{margin-bottom:6px}.dtinfo ul{margin:4px 0 6px;padding-left:20px}.dtinfo li{margin:2px 0}
+/* 強勢股波段：大盤燈號（每日）＋名單（每週），資料：strong.json */
+.stwrap{margin-bottom:16px}.stwrap[hidden]{display:none}
+.st{border:1px solid var(--line);border-radius:10px;padding:12px}
+.sth{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}.sth h2{margin:0;font-size:17px}.sth .sp{flex:1}
+.sth button{min-height:34px;padding:4px 10px;font-size:13px}
+.lamp{display:inline-flex;align-items:center;gap:8px;font-weight:700;border-radius:18px;padding:5px 14px;border:1px solid currentColor}
+.lamp i{width:11px;height:11px;border-radius:50%;background:currentColor;flex:none}
+.lamp.go{color:var(--down)}.lamp.no{color:light-dark(#a15c00,#f0b45a)}
+.st p{margin:8px 0;font-size:14px}.st .note{font-size:13px}.st h3{font-size:14px;margin:12px 0 6px}
+.st tbody tr{cursor:pointer}.st tbody tr:hover td{background:var(--panel)}.st th{cursor:default}
+.st tr.cut td{border-top:2px solid var(--acc)}
+.st ol{margin:6px 0;padding-left:22px;font-size:14px}.st summary{cursor:pointer;font-size:14px;padding:8px 0;color:var(--acc)}
+.st .chip.weak{border-color:light-dark(#a15c00,#f0b45a)}.st .pins{margin-bottom:4px}
+.st.min .stbody{display:none}
+@media(max-width:600px){.st th,.st td{padding:7px 6px}.st .opt{display:none}}
+.sth button,.st .chip{border:1px solid var(--line);background:var(--bg);border-radius:8px;cursor:pointer}.st .chip{padding:5px 10px;font-size:14px}
+.st .pins{display:flex;flex-wrap:wrap;gap:6px}
 /* 盤前分析 */
 .pm{padding:0;overflow:hidden}
 .pm>summary{list-style:none;cursor:pointer;padding:12px 16px;display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline}
@@ -168,6 +185,26 @@ td.dt .mt{display:block;font-size:13px;color:var(--mute)}
   <details class="card pm" id="ctCard" hidden open><summary><b>籌碼趨勢</b><span class="meta" id="ctMeta"></span></summary><div class="ctgrid" id="ctBody"></div><p class="note ctnote">紅、綠柱看左邊刻度，藍線是加權指數（看右邊刻度）；滑過或點圖看單日數字。期貨口數＝大台＋小台÷4＋微台÷20。外資買賣超、融資融券只算上市；融資融券約 21:30 後公布，隔天清晨才會補上。</p></details>
 
   <section class="card idx" id="idxCard" hidden aria-label="大盤盤中走勢"><div class="idxgrid"><div class="ix" id="ix_t00"></div><div class="ix" id="ix_o00"></div></div><p class="note err" id="idxNote" hidden></p></section>
+
+  <div class="stwrap" id="stw" hidden>
+  <section class="st" id="st" aria-label="強勢股波段">
+    <div class="sth"><h2>強勢股波段</h2><span class="lamp" id="stLamp" role="status"></span><span class="sp"></span><button id="stTg" aria-expanded="true">收起</button></div>
+    <p id="stWhy"></p>
+    <div class="stbody">
+      <div id="stList"></div>
+      <div id="stMine"></div>
+      <details><summary>怎麼用、回測結果</summary>
+        <ol>
+          <li>燈號是「可以開新單」才買，由名單上面往下選，最多 5 檔，每檔金額一樣。</li>
+          <li>13:00 後再買。第一個小時衝高 3% 以上又留長上影的，當天不買。</li>
+          <li>收盤比成本低 10%，或每週更新時強度分數低於 60，隔天賣。不設固定停利。</li>
+        </ol>
+        <p class="note">強度分數（0～100）＝離一年高點多近、近 120 日漲幅（除以波動）兩項排名的平均，只算日均成交值 1 億以上的股票；名單另外排除近 5 日漲幅或量能放大排在前 30% 的。</p>
+        <p class="note">回測（扣手續費、稅、滑價）：2015～2021 年化 +18.6%，2022～2026 年 12 月 +21.8%；同期 0050 為 +15.3%、+23.0%，<b>近 5 年沒有贏過 0050</b>。中間最多跌過 36%，勝率 43～47%。沒有包含已下市的股票，實際可能更差。僅供參考，不是投資建議。</p>
+      </details>
+    </div>
+  </section>
+</div>
 
   <div class="bar">
     <div class="seg" role="group" aria-label="清單" id="tabs">
@@ -733,7 +770,7 @@ function render(){
   $("dtInfo").hidden=!(tab==="dt"||CFG.sort==="dt");
   $("dtMk").innerHTML=IDX_DEF.map(d=>{const M=dtMkt(d.k);return M?`<span><span class="bias ${M.lv>0?"up":M.lv<0?"down":""}">${esc(M.n)}${esc(M.lab)}</span>${esc(M.t)}</span>`:""}).join("");
   $("dtSrc").textContent=DT.date?`當沖候選：${DT.date} 收盤選出、依成交值取前 ${DT.codes.length} 檔（量 ≥ 3,000 張、成交值 ≥ 3 億、均線多頭）。「當沖提示」欄每 5 秒依即時報價更新。`:"還沒有當沖候選資料；「當沖提示」欄一樣會套用到清單裡的其他股票。";
-  renderIdx();renderAlerts()}
+  renderIdx();renderStQ();renderAlerts()}
 const PREV_RENDER={};
 
 // ---------------- 更新循環 ----------------
@@ -745,16 +782,18 @@ let again=false,manual=false; // manual：下一次更新是按鈕觸發的
 async function tick(){
   if(busy){again=true;return}busy=true;status();let ok=false;const byBtn=manual;manual=false;
   const L=lists(),codes=L.fetch.filter(c=>/^[0-9A-Z]{4,6}$/.test(c));
+  // 強勢股波段名單只抓報價顯示漲跌，不跳提醒、不算順勢與當沖訊號
+  const own=new Set(codes),qc=[...new Set([...codes,...stCodes])];
   await Promise.all(codes.map(series));
   try{
-    if(!codes.length&&!DEMO&&CFG.proxy){await fetchIdx().catch(()=>{});render();return}
-    if(!codes.length&&!DEMO){render();return}
+    if(!qc.length&&!DEMO&&CFG.proxy){await fetchIdx().catch(()=>{});render();return}
+    if(!qc.length&&!DEMO){render();return}
     if(!DEMO&&!CFG.proxy){$("setup").hidden=false;render();return}
-    const [qs]=await Promise.all([DEMO?fakeMis(codes):fetchMis(codes),fetchIdx().catch(()=>{})]);
+    const [qs]=await Promise.all([DEMO?fakeMis(qc):fetchMis(qc),fetchIdx().catch(()=>{})]);
     const info={hold:L.holdMap};
     // 證交所不同主機的資料可能差幾秒，比手上舊的快照就略過，避免價格跳回去
-    for(const q of qs){if(Q[q.code]?.tl&&q.tl&&q.tl<Q[q.code].tl)continue;if(Q[q.code]?.px!=null)PREV[q.code]=Q[q.code].px;Q[q.code]=q;checkAlerts(q,info);if(window.MTF){liveAdd(q);dtAdd(q)}}
-    saveLive();saveDtb();mtfCalc();if(window.MTF)for(const q of qs)dtCheck(q.code);
+    for(const q of qs){if(Q[q.code]?.tl&&q.tl&&q.tl<Q[q.code].tl)continue;if(Q[q.code]?.px!=null)PREV[q.code]=Q[q.code].px;Q[q.code]=q;if(!own.has(q.code))continue;checkAlerts(q,info);if(window.MTF){liveAdd(q);dtAdd(q)}}
+    saveLive();saveDtb();mtfCalc();if(window.MTF)for(const q of qs)if(own.has(q.code))dtCheck(q.code);
     announce();lastOk=Date.now();$("err").textContent="";ok=true;
     $("kT").textContent=new Date().toLocaleTimeString("zh-TW",{hour12:false,timeZone:"Asia/Taipei"});
   }catch(e){$("err").textContent="取得報價失敗："+e.message+"。會自動重試；若持續失敗，請檢查「轉接設定」。"}
@@ -918,6 +957,36 @@ async function loadChipsTrend(){
 }
 loadChipsTrend();
 
+// ---------------- 強勢股波段（strong.json：燈號每日、名單每週） ----------------
+let ST=null,stCodes=[];
+function renderStMine(){
+  if(!ST||!ST.week)return;const sc=ST.week.score||{},held=Object.keys(holdings()),all=[...new Set([...held,...getPins()])];
+  $("stMine").innerHTML=all.length?`<h3>模擬持股與自選股的強度分數</h3><div class="pins">${all.map(c=>{const v=sc[c],weak=v!=null&&v<60;
+    return `<button class="chip ${weak?"weak":""}" data-code="${esc(c)}">${esc(c)} ${esc(PX[c]?.name||"")} <span class="num">${v==null?"未評分":v.toFixed(0)}</span>${weak?(held.includes(c)?"轉弱，考慮賣":"偏弱"):""}</button>`}).join("")}</div><p class="note">未評分＝日均成交值不到 1 億，或上市未滿約半年。</p>`:""}
+function renderStrong(j){
+  if(!j||(!j.light&&!j.week))return;ST=j;const L=j.light,w=j.week,n0=(v,n=0)=>Number(v).toLocaleString("zh-TW",{minimumFractionDigits:n,maximumFractionDigits:n}),sg=v=>(v>0?"+":"")+n0(v,1)+"%";
+  const lamp=$("stLamp");
+  if(L){lamp.className="lamp "+(L.open?"go":"no");lamp.innerHTML=`<i></i>${L.open?"可以開新單":"暫不開新單"}`;
+    $("stWhy").innerHTML=`${esc(L.date)} 加權收 <b class="num">${n0(L.close)}</b>，在 60 日均線 <b class="num">${n0(L.ma60)}</b> 之${L.open?"上":"下"}（<span class="num">${sg(L.gap)}</span>）。${L.open?"":"只處理手上持股，名單先當觀察。"}`}
+  else lamp.hidden=true;
+  if(w&&w.rows&&w.rows.length){stCodes=w.rows.map(r=>r[0]);
+    const late=(new Date(tpe().date)-new Date(w.date))/864e5>12;
+    $("stList").innerHTML=`<h3>本期名單（${esc(w.date)} 收盤計算，每週更新）${late?'<span class="miss">　這份超過一週沒更新，請先不要使用</span>':""}</h3>
+     <div class="scroll"><table><thead><tr><th>股票</th><th class="n">強度</th><th class="n">現價</th><th class="n">今日漲跌</th><th class="n">當時收盤</th><th class="n">離一年高</th><th class="n">近120日</th><th class="n opt">近5日</th><th class="n opt">日均成交值</th></tr></thead><tbody>${
+     w.rows.map(([c,nm,px,s,hi,m,m5,va],i)=>`<tr data-code="${esc(c)}" ${i===5?'class="cut"':""}><td>${esc(c)} ${esc(nm)}</td><td class="n"><b>${n0(s)}</b></td><td class="n num" data-stp="${esc(c)}">—</td><td class="n num" data-stc="${esc(c)}">—</td><td class="n">${n0(px,2)}</td><td class="n">${sg(hi)}</td><td class="n ${m>0?"up":"down"}">${sg(m)}</td><td class="n opt ${m5>0?"up":m5<0?"down":""}">${sg(m5)}</td><td class="n opt">${n0(va,1)} 億</td></tr>`).join("")}</tbody></table></div>
+     <p class="note">從 ${n0(w.n)} 檔裡挑出；最多買 5 檔，粗線以下是候補。</p>`}
+  renderStQ();$("stw").hidden=false}
+// 即時報價更新時只改數字，不重畫整張表
+function renderStQ(){
+  if(!ST)return;renderStMine();
+  document.querySelectorAll("#stList [data-stp]").forEach(td=>{const c=td.dataset.stp,q=Q[c],ch=q&&q.px!=null&&q.y?(q.px/q.y-1)*100:null,t2=td.nextElementSibling;
+    td.innerHTML=q?`<b class="${cls(ch)}">${fp(q.px)}</b>`:"—";t2.className="n num "+cls(ch);t2.textContent=pc(ch)})}
+$("st").addEventListener("click",e=>{const b=e.target.closest("[data-code]");if(b)location.href="./?stock="+encodeURIComponent(b.dataset.code)});
+{let min=false;try{min=localStorage.getItem("twscreen-st")==="1"}catch(e){}
+ const set=()=>{$("st").classList.toggle("min",min);$("stTg").textContent=min?"展開":"收起";$("stTg").setAttribute("aria-expanded",String(!min))};
+ $("stTg").onclick=()=>{min=!min;try{localStorage.setItem("twscreen-st",min?"1":"0")}catch(e){}set()};set()}
+const stLoad=fetch("strong.json",{cache:"no-cache"}).then(x=>{if(!x.ok)throw 0;return x.json()}).then(renderStrong).catch(()=>{});
+
 // ---------------- 開始 ----------------
 const dtLoad=fetch("daytrade.json",{cache:"no-cache"}).then(r=>r.ok?r.json():null).then(j=>{if(!j)return;
   const rows=(j.rows||[]).slice(0,DT_MAX);DT={date:j.date||"",codes:rows.map(r=>r[0]),m:Object.fromEntries(rows.map(([c,n,val,lim,r20,amp])=>[c,{n,val,lim,r20,amp}]))}}).catch(()=>{});
@@ -926,7 +995,7 @@ fetch("prices.json").then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{
   $("codes").innerHTML=j.rows.map(([c,n])=>`<option value="${esc(c)} ${esc(n)}">`).join("");
 }).catch(()=>{$("err").textContent="讀不到收盤價資料（prices.json），上櫃股票可能抓不到報價。"}).finally(()=>{
   if(!DEMO&&!CFG.proxy)$("setup").hidden=false;
-  dtLoad.finally(tick)});
+  Promise.all([dtLoad,stLoad]).finally(tick)});
 }
 </script>
 <script src="firebase-config.js"></script>
