@@ -980,7 +980,16 @@ def main():
             shutil.copy(update_strong(hist, DATA_DIR), os.path.join(site_dir, "strong.json"))
         except Exception as e:  # noqa
             print("  強勢股波段輸出失敗：", e)
-        for f in ("trade.html", "live.html", "mtf.js", "sync.js", "firebase-config.js"):
+        # 自動模擬買進：先處理今天的買單與持股，再排隔天的買單 → docs/autosim.json
+        try:
+            from autosim import update_autosim
+            shutil.copy(update_autosim(hist, DATA_DIR), os.path.join(site_dir, "autosim.json"))
+        except Exception as e:  # noqa
+            print("  自動模擬更新失敗：", e)
+            if os.path.exists(os.path.join(DATA_DIR, "autosim.json")):
+                shutil.copy(os.path.join(DATA_DIR, "autosim.json"), site_dir)
+        shutil.copy(os.path.join(DATA_DIR, "autosim_replay.json"), site_dir)
+        for f in ("autosim.html", "trade.html", "live.html", "mtf.js", "sync.js", "firebase-config.js"):
             shutil.copy(os.path.join(BASE_DIR, f), os.path.join(site_dir, f))
         oldest = hist["date"].min()
         for folder in (DAILY_DIR, CHIPS_DIR):
