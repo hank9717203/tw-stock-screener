@@ -144,21 +144,6 @@ td.n{text-align:right}th.n{text-align:right}
 .mk .fig{position:relative}.mk .fig>svg{position:absolute;inset:0;width:100%;height:100%}
 .mk .ranges{display:flex;gap:4px}.mk .ranges button{min-height:32px;padding:3px 9px;font-size:13px}
 .mk .ranges button[aria-pressed=true]{border-color:var(--acc);color:var(--acc);font-weight:600}
-/* 強勢股波段：大盤燈號（每日）＋名單（每週），資料：strong.json */
-.stwrap{padding:14px max(2vw,14px) 0}.stwrap[hidden]{display:none}
-.st{border:1px solid var(--line);border-radius:10px;padding:12px;max-width:1600px}
-.sth{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}.sth h2{margin:0;font-size:17px}.sth .sp{flex:1}
-.sth button{min-height:34px;padding:4px 10px;font-size:13px}
-.lamp{display:inline-flex;align-items:center;gap:8px;font-weight:700;border-radius:18px;padding:5px 14px;border:1px solid currentColor}
-.lamp i{width:11px;height:11px;border-radius:50%;background:currentColor;flex:none}
-.lamp.go{color:var(--down)}.lamp.no{color:light-dark(#a15c00,#f0b45a)}
-.st p{margin:8px 0;font-size:14px}.st .note{font-size:13px}.st h3{font-size:14px;margin:12px 0 6px}
-.st tbody tr{cursor:pointer}.st tbody tr:hover td{background:var(--panel)}.st th{cursor:default}
-.st tr.cut td{border-top:2px solid var(--acc)}
-.st ol{margin:6px 0;padding-left:22px;font-size:14px}.st summary{cursor:pointer;font-size:14px;padding:8px 0;color:var(--acc)}
-.st .chip.weak{border-color:light-dark(#a15c00,#f0b45a)}.st .pins{margin-bottom:4px}
-.st.min .stbody{display:none}
-@media(max-width:600px){.st th,.st td{padding:7px 6px}.st .opt{display:none}}
 </style>
 </head>
 <body>
@@ -167,25 +152,6 @@ td.n{text-align:right}th.n{text-align:right}
   <div class="kpi"><div><b class="big" id="k1">0</b><span id="k1l">檔符合條件</span></div><div><b class="big num" id="k2" style="opacity:.75">0</b><span>檔掃描</span></div></div>
   <div class="mstrip" id="mktStrip" hidden></div>
 </header>
-<div class="stwrap" id="stw" hidden>
-  <section class="st" id="st" aria-label="強勢股波段">
-    <div class="sth"><h2>強勢股波段</h2><span class="lamp" id="stLamp" role="status"></span><span class="sp"></span><button id="stTg" aria-expanded="true">收起</button></div>
-    <p id="stWhy"></p>
-    <div class="stbody">
-      <div id="stList"></div>
-      <div id="stMine"></div>
-      <details><summary>怎麼用、回測結果</summary>
-        <ol>
-          <li>燈號是「可以開新單」才買，由名單上面往下選，最多 5 檔，每檔金額一樣。</li>
-          <li>13:00 後再買。第一個小時衝高 3% 以上又留長上影的，當天不買。</li>
-          <li>收盤比成本低 10%，或每週更新時強度分數低於 60，隔天賣。不設固定停利。</li>
-        </ol>
-        <p class="note">強度分數（0～100）＝離一年高點多近、近 120 日漲幅（除以波動）兩項排名的平均，只算日均成交值 1 億以上的股票；名單另外排除近 5 日漲幅或量能放大排在前 30% 的。</p>
-        <p class="note">回測（扣手續費、稅、滑價）：2015～2021 年化 +18.6%，2022～2026 年 12 月 +21.8%；同期 0050 為 +15.3%、+23.0%，<b>近 5 年沒有贏過 0050</b>。中間最多跌過 36%，勝率 43～47%。沒有包含已下市的股票，實際可能更差。僅供參考，不是投資建議。</p>
-      </details>
-    </div>
-  </section>
-</div>
 <div class="mkwrap">
     <section class="mk" id="mk" hidden aria-label="大盤 K 線">
       <div class="mkh"><h2>大盤 K 線</h2><div class="mtabs" id="mkTabs"></div><span class="sp"></span>
@@ -458,7 +424,6 @@ function renderPins(){
   const act=DEFS.filter(d=>ON[d.id]);
   el.innerHTML=PINS.length?"<b>自選股</b>"+PINS.map(c=>{const r=BY[c];if(!r)return `<button class="chip" data-code="${esc(c)}">${esc(c)}</button>`;
     const n=act.filter(d=>d.test(r,P)).length;return `<button class="chip ${n===act.length?"full":""}" data-code="${esc(c)}">${esc(c)} ${esc(r[C.name])} <span class="num">${n}/${act.length}</span></button>`}).join(""):"";
-  if(window.__ready)renderStMine();
 }
 document.getElementById("pins").addEventListener("click",e=>{const b=e.target.closest("[data-code]");if(b)openStock(b.dataset.code)});
 tbody.addEventListener("click",e=>{const tr=e.target.closest("tr[data-code]");if(tr)openStock(tr.dataset.code)});
@@ -661,35 +626,6 @@ const start=j=>{M=j;if(!tabs())return;mk.hidden=false;setMin();new ResizeObserve
 if(new URLSearchParams(location.search).has("demo"))start(demo());
 else fetch("market.json",{cache:"no-cache"}).then(x=>{if(!x.ok)throw 0;return x.json()}).then(start).catch(()=>{});
 }}
-// ---------------- 強勢股波段（strong.json：燈號每日、名單每週） ----------------
-let ST=null;
-function heldCodes(){ // 模擬下單頁還有庫存的股票
-  const q={};try{const s=JSON.parse(localStorage.getItem("twscreen-trade-v1")||"null");
-    (s&&Array.isArray(s.trades)?s.trades:[]).forEach(t=>{q[t.code]=(q[t.code]||0)+(t.side==="sell"?-1:1)*(+t.shares||0)})}catch(e){}
-  return Object.keys(q).filter(c=>q[c]>0)}
-function renderStMine(){
-  if(!ST||!ST.week)return;const sc=ST.week.score||{},held=heldCodes(),all=[...new Set([...held,...PINS])];
-  $s("stMine").innerHTML=all.length?`<h3>模擬持股與自選股的強度分數</h3><div class="pins">${all.map(c=>{const v=sc[c],weak=v!=null&&v<60;
-    return `<button class="chip ${weak?"weak":""}" data-code="${esc(c)}">${esc(c)} ${esc(BY[c]?BY[c][C.name]:"")} <span class="num">${v==null?"未評分":v.toFixed(0)}</span>${weak?(held.includes(c)?"轉弱，考慮賣":"偏弱"):""}</button>`}).join("")}</div><p class="note">未評分＝日均成交值不到 1 億，或上市未滿約半年。</p>`:""}
-const $s=id=>document.getElementById(id);
-function renderStrong(j){
-  if(!j||(!j.light&&!j.week))return;ST=j;const L=j.light,w=j.week,n0=(v,n=0)=>Number(v).toLocaleString("zh-TW",{minimumFractionDigits:n,maximumFractionDigits:n}),sg=v=>(v>0?"+":"")+n0(v,1)+"%";
-  const lamp=$s("stLamp");
-  if(L){lamp.className="lamp "+(L.open?"go":"no");lamp.innerHTML=`<i></i>${L.open?"可以開新單":"暫不開新單"}`;
-    $s("stWhy").innerHTML=`${esc(L.date)} 加權收 <b class="num">${n0(L.close)}</b>，在 60 日均線 <b class="num">${n0(L.ma60)}</b> 之${L.open?"上":"下"}（<span class="num">${sg(L.gap)}</span>）。${L.open?"":"只處理手上持股，名單先當觀察。"}`}
-  else lamp.hidden=true;
-  if(w&&w.rows&&w.rows.length){
-    const late=(new Date(cfg.date)-new Date(w.date))/864e5>10;
-    $s("stList").innerHTML=`<h3>本期名單（${esc(w.date)} 收盤計算，每週更新）${late?'<span class="miss">　這份超過一週沒更新，請先不要使用</span>':""}</h3>
-     <div class="scroll"><table><thead><tr><th>股票</th><th class="n">強度</th><th class="n">當時收盤</th><th class="n">離一年高</th><th class="n">近120日</th><th class="n opt">近5日</th><th class="n opt">日均成交值</th></tr></thead><tbody>${
-     w.rows.map(([c,nm,px,s,hi,m,m5,va],i)=>`<tr data-code="${esc(c)}" ${i===5?'class="cut"':""}><td>${esc(c)} ${esc(nm)}</td><td class="n"><b>${n0(s)}</b></td><td class="n">${n0(px,2)}</td><td class="n">${sg(hi)}</td><td class="n ${m>0?"up":"down"}">${sg(m)}</td><td class="n opt ${m5>0?"up":m5<0?"down":""}">${sg(m5)}</td><td class="n opt">${n0(va,1)} 億</td></tr>`).join("")}</tbody></table></div>
-     <p class="note">從 ${n0(w.n)} 檔裡挑出；最多買 5 檔，粗線以下是候補。</p>`}
-  renderStMine();$s("stw").hidden=false}
-$s("st").addEventListener("click",e=>{const b=e.target.closest("[data-code]");if(b)openStock(b.dataset.code)});
-{let min=false;try{min=localStorage.getItem("twscreen-st")==="1"}catch(e){}
- const set=()=>{$s("st").classList.toggle("min",min);$s("stTg").textContent=min?"展開":"收起";$s("stTg").setAttribute("aria-expanded",String(!min))};
- $s("stTg").onclick=()=>{min=!min;try{localStorage.setItem("twscreen-st",min?"1":"0")}catch(e){}set()};set()}
-fetch("strong.json",{cache:"no-cache"}).then(x=>{if(!x.ok)throw 0;return x.json()}).then(renderStrong).catch(()=>{});
 window.__ready=true;renderPins();
 window.__twOnRemote=onRemoteIdx;
 {const c=new URLSearchParams(location.search).get("stock");if(c)openStock(c,false)}
