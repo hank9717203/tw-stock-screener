@@ -1,10 +1,10 @@
 {
- "generated_at": "2026-12-31 18:53",
+ "generated_at": "2027-01-01 05:41",
  "timezone": "Asia/Taipei",
  "calendar": {
-  "today": "2026-12-31",
-  "today_is_trading_day": true,
-  "today_holiday_name": null,
+  "today": "2027-01-01",
+  "today_is_trading_day": false,
+  "today_holiday_name": "中華民國開國紀念日",
   "next_trading_day": "2027-01-04",
   "source": "證交所休市日期表"
  },
@@ -188,14 +188,14 @@
    },
    {
     "name": "投信",
-    "buy_yi": 377.55,
-    "sell_yi": 396.29,
-    "net_yi": -18.74
+    "buy_yi": 396.01,
+    "sell_yi": 399.96,
+    "net_yi": -3.95
    },
    {
     "name": "外資及陸資(不含外資自營商)",
-    "buy_yi": 1877.35,
-    "sell_yi": 2092.06,
+    "buy_yi": 1891.51,
+    "sell_yi": 2106.22,
     "net_yi": -214.71
    },
    {
@@ -206,9 +206,9 @@
    },
    {
     "name": "合計",
-    "buy_yi": 2324.3,
-    "sell_yi": 2538.45,
-    "net_yi": -214.15
+    "buy_yi": 2356.93,
+    "sell_yi": 2556.28,
+    "net_yi": -199.35
    }
   ],
   "title": "115年12月31日 三大法人買賣金額統計表"
@@ -1438,66 +1438,66 @@
   {
    "symbol": "^DJI",
    "name": "道瓊工業",
-   "date": "2026-12-30",
-   "close": 49962.51,
-   "change": -493.43,
-   "change_pct": -0.98
+   "date": "2026-12-31",
+   "close": 49520.78,
+   "change": -441.73,
+   "change_pct": -0.88
   },
   {
    "symbol": "^GSPC",
    "name": "標普500",
-   "date": "2026-12-30",
-   "close": 7331.44,
-   "change": -61.96,
-   "change_pct": -0.84
+   "date": "2026-12-31",
+   "close": 7265.61,
+   "change": -65.83,
+   "change_pct": -0.9
   },
   {
    "symbol": "^IXIC",
    "name": "那斯達克",
-   "date": "2026-12-30",
-   "close": 24729.82,
-   "change": -206.51,
-   "change_pct": -0.83
+   "date": "2026-12-31",
+   "close": 24493.17,
+   "change": -236.65,
+   "change_pct": -0.96
   },
   {
    "symbol": "^SOX",
    "name": "費城半導體",
-   "date": "2026-12-30",
-   "close": 9491.35,
-   "change": -143.45,
-   "change_pct": -1.49
+   "date": "2026-12-31",
+   "close": 9339.92,
+   "change": -151.43,
+   "change_pct": -1.6
   },
   {
    "symbol": "TSM",
    "name": "台積電ADR",
-   "date": "2026-12-30",
-   "close": 341.38,
-   "change": -1.21,
-   "change_pct": -0.35
+   "date": "2026-12-31",
+   "close": 339.09,
+   "change": -2.29,
+   "change_pct": -0.67
   },
   {
    "symbol": "^VIX",
    "name": "VIX恐慌指數",
    "date": "2026-12-31",
-   "close": 17.67,
-   "change": 0.85,
-   "change_pct": 5.05
+   "close": 17.69,
+   "change": 0.87,
+   "change_pct": 5.17
   },
   {
    "symbol": "TWD=X",
    "name": "美元兌台幣",
    "date": "2026-12-31",
-   "close": 33.11,
-   "change": 0.1,
-   "change_pct": 0.32
+   "close": 33.12,
+   "change": 0.12,
+   "change_pct": 0.35
   },
   {
    "symbol": "^TNX",
    "name": "美10年期公債殖利率",
-   "date": "2026-12-30",
-   "close": 5.06,
-   "change": -0.01,
-   "change_pct": -0.16
+   "date": "2026-12-31",
+   "close": 5.2,
+   "change": 0.14,
+   "change_pct": 2.85
   }
  ],
  "errors": {},
