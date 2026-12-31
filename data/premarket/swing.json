@@ -125,10 +125,10 @@
    "low10": 187.0,
    "from_60d_high_pct": -2.58,
    "from_60d_low_pct": 32.17,
-   "foreign_lots": 669.0,
-   "insti_lots": 211.0,
-   "foreign_5d_lots": 1960.0,
-   "trust_5d_lots": -1597.0,
+   "foreign_lots": null,
+   "insti_lots": null,
+   "foreign_5d_lots": 1291.0,
+   "trust_5d_lots": -1098.0,
    "support": [
     [
      203.0,
@@ -530,9 +530,9 @@
    "low10": 65.8,
    "from_60d_high_pct": -7.37,
    "from_60d_low_pct": 112.56,
-   "foreign_lots": 151.0,
-   "insti_lots": 191.0,
-   "foreign_5d_lots": 1014.0,
+   "foreign_lots": null,
+   "insti_lots": null,
+   "foreign_5d_lots": 862.0,
    "trust_5d_lots": 0.0,
    "support": [
     [
