@@ -47,11 +47,11 @@ summary{cursor:pointer;color:var(--acc);padding:6px 0}li{margin:4px 0}
   <div class="kpis" id="kpi"></div>
 </header>
 <main>
-  <div class="tabs" role="group" aria-label="資料"><button id="tLive" aria-pressed="true">每天自動模擬</button><button id="tRep" aria-pressed="false">用過去資料重跑</button></div>
+  <div class="tabs" role="group" aria-label="資料"><button data-v="live" aria-pressed="true">強勢股直接買</button><button data-v="old" aria-pressed="false">舊規則留下的</button><button data-v="rep" aria-pressed="false">用過去資料重跑</button></div>
   <p id="lead"></p>
-  <div class="card" id="cOrd"><h2 id="ordT">隔天買單</h2><div class="scroll"><table class="stack" id="ord"></table></div><p class="note">買進上限以下才買，沒回到這個價就不買，只掛一天。股數以每檔約 2 萬元計算。晚上 10 點半後法人資料補齊，名單才算定案。</p></div>
+  <div class="card" id="cOrd"><h2 id="ordT">隔天買單</h2><div class="scroll"><table class="stack" id="ord"></table></div><p class="note">隔天開盤直接買，從第 1 名往下買到滿；標「候補」的，前面有人買不到才輪到。每週換一次名單，平常不會有新買單。</p></div>
   <div class="card"><h2>看對還是做對</h2><div class="scroll"><table class="grid" id="grid"></table></div><p id="diag"></p>
-    <p class="note">看對＝選出後 10 個交易日的漲跌贏過加權指數（大盤大跌時，跌得比較少也算）。做對＝這筆模擬單扣掉手續費和稅後賺錢。滿 10 個交易日而且已出場（或沒買到）的才列入。</p></div>
+    <p class="note">看對＝選出後 <span id="jd"></span> 個交易日的漲跌贏過加權指數（大盤大跌時，跌得比較少也算）。做對＝這筆模擬單扣掉手續費和稅後賺錢。滿天數而且已出場（或沒買到）的才列入。</p></div>
   <div class="card"><h2 id="posT">持有中</h2><div class="scroll"><table class="stack" id="pos"></table></div></div>
   <div class="card"><h2 id="trT">已出場</h2><div class="scroll"><table class="stack" id="tr"></table></div></div>
   <div class="card"><h2 id="pkT">每一檔選股的結果</h2><div class="scroll"><table class="stack" id="pk"></table></div></div>
@@ -70,42 +70,50 @@ const stk=r=>`<a href="./?stock=${encodeURIComponent(r.code)}">${esc(r.code)} ${
 function tbl(id,cols,rows,empty){
   $(id).innerHTML=rows.length?`<thead><tr>${cols.map(c=>`<th class="${c[2]?"n":""}">${c[0]}</th>`).join("")}</tr></thead><tbody>${rows.map(r=>`<tr>${cols.map(c=>`<td data-l="${c[0]}" class="${c[2]?"n num":""} ${c[3]?cl(c[3](r)):""}">${c[1](r)}</td>`).join("")}</tr>`).join("")}</tbody>`
     :`<tbody><tr><td class="empty">${empty}</td></tr></tbody>`}
-const RES={order:"等明天進場",open:"持有中",full:"部位已滿，沒下單",missed:"沒買到",closed:"已出場"};
-function draw(j,rep){
-  const s=j.summary,c=j.cfg,g=s.grid;
-  $("kpi").innerHTML=[["已出場",`${s.trades}${rep?"":" / "+c.review}`,"筆"],
+const RES={order:"等明天進場",open:"持有中",full:"部位已滿，沒下單",missed:"沒買到",closed:"已出場",bear:"季線下，沒下單",canceled:"取消"};
+function draw(all,v){
+  const old=v==="old",rep=v==="rep",j=old?all.old:all;
+  if(!j){$("lead").textContent="沒有舊規則的紀錄。";return}
+  const s=j.summary,c=j.cfg,g=s.grid,oldN=!old&&all.old?all.old.positions.length:0;
+  $("jd").textContent=c.judge;
+  $("kpi").innerHTML=[["已出場",`${s.trades}${v==="live"?" / "+c.review:""}`,"筆"],
     ["做對（賺錢）",s.trades?Math.round(s.wins/s.trades*100)+"%":"—",`${s.wins} 筆`],
     ["看對（贏大盤）",s.judged?Math.round(s.right/s.judged*100)+"%":"—",`${s.right} / ${s.judged} 檔`],
     ["已實現損益",mon(s.pl,1),"元",s.pl],["未實現損益",mon(s.unreal,1),"元",s.unreal]]
     .map(k=>`<div><span>${k[0]}</span><b class="num ${cl(k[3]||0)}">${k[1]}</b><small>${k[2]}</small></div>`).join("");
-  $("lead").textContent=!j.date?"第一份買單會在下一次收盤更新後出現。":rep?`同一套規則套在 ${j.start} ～ ${j.date} 的每日資料上，不是當時真的下過的單。`
-    :`${j.start} 開始，資料到 ${j.date}。做滿 ${c.review} 筆再檢討。目前大盤在季線${j.bull?"之上":"之下，真錢先不開新單，模擬單照做"}。`;
-  $("cOrd").hidden=rep;
-  $("ordT").textContent=`隔天買單（${j.orders.length} 檔）`;
-  tbl("ord",[["股票",stk],["條件",r=>esc(r.types.join("、"))],["收盤",r=>px(r.close),1],["買進上限",r=>`<b>${px(r.limit)}</b>`,1],["停損",r=>px(r.stop),1],["停利",r=>px(r.target),1],["股數",r=>mon(r.shares),1]],j.orders,"明天沒有要買的股票。");
+  const L=all.light,sea=L?`加權 ${px(L.close)}，季線 ${px(L.ma60)}`:"";
+  $("lead").textContent=old?`2027-01-01 前用舊規則買進的股票，照舊規則抱到出場，不再買新的。資料到 ${j.date}。`
+    :rep?`同一套規則套在 ${j.start} ～ ${j.date} 的每日資料上，不是當時真的下過的單。`
+    :all.bull?`大盤在季線上，可以買新的（${sea||"資料到 "+j.date}）。做滿 ${c.review} 筆再檢討。`
+    :`大盤在季線下，先不買新的${sea?`（${sea}）`:""}。資料到 ${j.date}。等收盤站上季線，再從當週名單買。`;
+  $("cOrd").hidden=v!=="live";
+  $("ordT").textContent=`隔天買單（${j.orders.filter(o=>!o.backup).length} 檔）`;
+  if(!old)tbl("ord",[["名次",r=>r.rank+(r.backup?"（候補）":"")],["股票",stk],["強度",r=>r.score,1],["收盤",r=>px(r.close),1],["股數",r=>mon(r.shares),1]],j.orders,all.bull?"明天沒有要買的股票。":"大盤在季線下，沒有買單。");
   $("grid").innerHTML=`<thead><tr><th></th><th class="n">做對（賺）</th><th class="n">做錯（賠）</th><th class="n">沒買到</th></tr></thead><tbody>`+
     ["看對","看錯"].map(a=>`<tr><td>${a}</td>${["做對","做錯","沒買到"].map(b=>`<td class="n num"><b>${g[a+b]}</b></td>`).join("")}</tr>`).join("")+"</tbody>";
   const bad=g["看錯做錯"],exec=g["看對做錯"],miss=g["看對沒買到"],n=Object.values(g).reduce((a,b)=>a+b,0);
   const top=Math.max(bad,exec,miss);
-  $("diag").innerHTML=n<10?`目前 ${n} 檔有結果，還太少，不下結論。`:`最多的問題是<b>${top===bad?`選股：${bad} 檔看錯又賠錢`:top===exec?`進出場：${exec} 檔看對卻賠錢`:`買點：${miss} 檔看對卻沒買到`}</b>。平均每檔 10 個交易日比大盤${s.excess>=0?"多":"少"} ${Math.abs(s.excess).toFixed(1)} 個百分點。`;
-  $("posT").textContent=`持有中（${j.positions.length} / ${c.max_pos} 檔）`;
-  tbl("pos",[["股票",stk],["買進日",r=>md(r.entry_date)],["買價",r=>px(r.entry),1],["股數",r=>mon(r.shares),1],["收盤",r=>px(r.last),1],["停損",r=>px(r.stop),1],["停利",r=>px(r.target),1],["損益",r=>`${mon(r.upl,1)}（${pc(r.uplp)}）`,1,r=>r.upl],["備註",r=>r.sell_open?`明天開盤賣（${esc(r.sell_open)}）`:`第 ${r.days} 天`]],j.positions,"目前沒有持股。");
+  $("diag").innerHTML=n<10?`目前 ${n} 檔有結果，還太少，不下結論。`:`最多的問題是<b>${top===bad?`選股：${bad} 檔看錯又賠錢`:top===exec?`進出場：${exec} 檔看對卻賠錢`:`買點：${miss} 檔看對卻沒買到`}</b>。平均每檔 ${c.judge} 個交易日比大盤${s.excess>=0?"多":"少"} ${Math.abs(s.excess).toFixed(1)} 個百分點。`;
+  $("posT").textContent=`持有中（${j.positions.length} 檔）`+(v==="live"?`，加上舊規則 ${oldN} 檔，上限 ${c.max_pos} 檔`:"");
+  tbl("pos",[["股票",stk],["買進日",r=>md(r.entry_date)],["買價",r=>px(r.entry),1],["股數",r=>mon(r.shares),1],["收盤",r=>px(r.last),1],["停損",r=>px(r.stop),1],old?["停利",r=>px(r.target),1]:["強度",r=>r.score??"無",1],["損益",r=>`${mon(r.upl,1)}（${pc(r.uplp)}）`,1,r=>r.upl],["備註",r=>r.sell_open?`明天開盤賣（${esc(r.sell_open)}）`:`第 ${r.days} 天`]],j.positions,"目前沒有持股。");
   $("trT").textContent=`已出場（${s.trades} 筆）`;
   tbl("tr",[["股票",stk],["買進",r=>`${md(r.entry_date)} @ ${px(r.entry)}`],["賣出",r=>`${md(r.exit_date)} @ ${px(r.exit)}`],["原因",r=>esc(r.why)],["損益",r=>`${mon(r.pl,1)}（${pc(r.plp)}）`,1,r=>r.pl],["買進前大盤",r=>r.bull?"季線上":"季線下"]],[...j.trades].reverse(),"還沒有出場的紀錄。");
   $("pkT").textContent=`每一檔選股的結果（${s.picks} 檔）`;
   tbl("pk",[["選出日",r=>md(r.date)],["股票",stk],["選出後漲跌",r=>r.n?pc(r.ret):"—",1,r=>r.ret],["同期大盤",r=>r.n?pc(r.mkt):"—",1,r=>r.mkt],["看對？",r=>r.done?(r.right?"看對":"看錯"):`第 ${r.n} / ${c.judge} 天`],["模擬單",r=>RES[r.result]+(r.result==="closed"?`（${esc(r.why)} ${pc(r.plp)}）`:"")],["說明",r=>r.result==="missed"?esc(r.why):""]],[...j.picks].reverse(),"還沒有選股紀錄。");
-  $("rules").innerHTML=[`選股：每天收盤後的波段名單（打底完成、低檔爆量），成交值大的優先，每天最多 ${c.max_new} 檔；收漲停或留長上影線的不選，10 個交易日內選過的不重複選。`,
-    `買進：隔天價格在選出日收盤價以下才買，每檔約 ${mon(c.budget)} 元，最多同時 ${c.max_pos} 檔。`,
-    `停損：不超過買價的 ${c.sl}%，碰到就賣；開盤直接跌破時用開盤價賣，所以可能賠超過 ${c.sl}%。`,
-    `停利：漲 ${c.tp}% 就賣；抱滿 ${c.hold} 個交易日還沒碰到，隔天開盤賣。`,
-    `整天鎖漲停算買不到，整天鎖跌停算賣不掉。零股不能當沖，所以買進當天不會賣。`,
-    `用每日開高低收判斷，沒算滑價，也沒還原除權息。手續費 ${c.disc} 折、最低 20 元，賣出另扣 0.3% 證交稅。`].map(x=>`<li>${esc(x)}</li>`).join("");
+  $("rules").innerHTML=(old?["只處理手上的股票，不再買新的。",`碰到停損價（買價下 ${c.sl}%）就賣，開盤直接跌破用開盤價賣；漲 ${c.tp}% 停利；抱滿 ${c.hold} 個交易日隔天開盤賣。`]:[
+    "選股：每週最後一個交易日收盤後的強勢股名單（即時看盤頁的「強勢股波段」），前 10 名。遇到週五休市，下一個交易日收盤後才換名單。",
+    `買進：加權收盤在季線（60 日均線）上才買，隔天開盤直接買，不等拉回。每檔約 ${mon(c.budget)} 元，最多同時 ${c.max_pos} 檔，舊規則留下的也算在內。`,
+    `開盤就漲 ${c.gap}% 以上算買不到，換下一名。`,
+    `賣出：收盤比買價低 ${c.sl}%，或每週換名單時強度分數低於 ${c.score}（或已不在評分範圍），隔天開盤賣。隔天才賣，所以可能賠超過 ${c.sl}%。不設停利。`,
+    "大盤在季線下時不下單，但仍記錄每週前 6 名，看選股準不準。整天鎖跌停算賣不掉。"]).concat([
+    `沒算滑價，也沒還原除權息，遇到配息多的股票，停損可能比實際早。手續費 ${c.disc} 折、最低 20 元，賣出另扣 0.3% 證交稅。`]).map(x=>`<li>${esc(x)}</li>`).join("");
 }
 const get=f=>fetch(f,{cache:"no-cache"}).then(r=>{if(!r.ok)throw 0;return r.json()});
-function show(rep){$("tLive").setAttribute("aria-pressed",!rep);$("tRep").setAttribute("aria-pressed",rep);
-  get(rep?"autosim_replay.json":"autosim.json").then(j=>{if($("tRep").getAttribute("aria-pressed")===String(rep))draw(j,rep)}).catch(()=>{$("lead").textContent="讀不到資料，請稍後重新整理。"})}
-$("tLive").onclick=()=>show(false);$("tRep").onclick=()=>show(true);
-show(location.hash==="#replay");
+const TABS=[...document.querySelectorAll(".tabs button")];let cur="";
+function show(v){cur=v;TABS.forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===v));
+  get(v==="rep"?"autosim_replay.json":"autosim.json").then(j=>{if(cur===v)draw(j,v)}).catch(()=>{$("lead").textContent="讀不到資料，請稍後重新整理。"})}
+TABS.forEach(b=>b.onclick=()=>show(b.dataset.v));
+show({"#replay":"rep","#old":"old"}[location.hash]||"live");
 }
 </script>
 </body>
