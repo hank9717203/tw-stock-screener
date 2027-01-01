@@ -433,6 +433,9 @@ def metrics_frame(g):
     return m, dict(v=v, ma20=ma20, ma60=ma60, ma120=ma120, dif=dif, dea=dea, hist=hist, k=k, d=d)
 
 
+COND_DAYS = 45  # 個股檔保留最近幾個交易日的條件數值
+
+
 def evaluate(g):
     """回傳最後一天的各項指標數值；資料不足回傳 None。"""
     g = g.dropna(subset=["close", "high", "low"]).reset_index(drop=True)
@@ -451,6 +454,7 @@ def evaluate(g):
         r["_series"]["sr"] = support_resistance(g, x)
     except Exception:
         pass
+    r["_hist"] = m.tail(COND_DAYS).assign(date=g["date"])              # 模擬下單頁查「買進時條件」用
     if "f" in g and g["f"].notna().any():
         t = slice(max(0, len(g) - 120), len(g))
         for k, out in (("f", "fi"), ("t", "ti"), ("d", "di"), ("mb", "mb")):
@@ -989,7 +993,7 @@ def main():
             if os.path.exists(os.path.join(DATA_DIR, "autosim.json")):
                 shutil.copy(os.path.join(DATA_DIR, "autosim.json"), site_dir)
         shutil.copy(os.path.join(DATA_DIR, "autosim_replay.json"), site_dir)
-        for f in ("autosim.html", "trade.html", "live.html", "mtf.js", "sync.js", "firebase-config.js"):
+        for f in ("autosim.html", "trade.html", "live.html", "mtf.js", "conds.js", "sync.js", "firebase-config.js"):
             shutil.copy(os.path.join(BASE_DIR, f), os.path.join(site_dir, f))
         oldest = hist["date"].min()
         for folder in (DAILY_DIR, CHIPS_DIR):
@@ -1104,9 +1108,34 @@ def write_news(results, a, folder):
     print(f"  新聞完成：鉅亨網 {stats['cnyes']} 檔、Google {stats['google']} 檔、失敗 {stats['fail']} 檔")
 
 
+def big_asof(snaps, code, date):
+    """某一天看得到的大戶比例（本週、上週）。集保資料日當天還沒公布，所以只用更早的；沒有就是 None。"""
+    ds = sorted(d for d in snaps if d < date)
+    if not ds or (pd.Timestamp(date) - pd.Timestamp(ds[-1])).days > 12:
+        return None, None
+    return snaps[ds[-1]].get(code), snaps[ds[-2]].get(code) if len(ds) > 1 else None
+
+
+def cond_history(r, snaps):
+    """最近 COND_DAYS 天每天收盤的條件數值：{"t": 日期, "r": cond_values 陣列}。"""
+    t, rows = [], []
+    for d in r["_hist"].to_dict("records"):
+        d["big"], d["bigprev"] = big_asof(snaps, r["code"], f"{d['date']:%Y%m%d}")
+        t.append(f"{d['date']:%Y-%m-%d}")
+        rows.append(cond_values(d))
+    return {"t": t, "r": rows}
+
+
 def write_stock_files(results, folder):
     os.makedirs(folder, exist_ok=True)
+    snaps = tdcc_cached_snapshots()
+    for f in os.listdir(TDCC_DIR):   # 還沒有全市場快照的那週：用當時逐檔查詢的結果
+        q = re.match(r"query_(\d{8})\.json$", f)
+        if q and q.group(1) not in snaps:
+            with open(os.path.join(TDCC_DIR, f), encoding="utf-8") as fh:
+                snaps[q.group(1)] = {k: v for k, v in json.load(fh).items() if v is not None}
     for r in results:
+        r["_series"]["cd"] = cond_history(r, snaps)
         with open(os.path.join(folder, f"{r['code']}.json"), "w", encoding="utf-8") as f:
             json.dump(r["_series"], f, ensure_ascii=False, separators=(",", ":"))
 
@@ -1117,17 +1146,22 @@ def r2(x, n=2):
     return round(float(x), n)
 
 
+def cond_values(r):
+    """一檔股票某一天的條件數值（收盤之後的欄位），順序對應 conds.js 的 C（從 close 開始）。"""
+    return [r2(r["close"]), r2(r["chg"]),
+            int(round(r["vol"])), r2(r["ry"]), r2(r["r20"]), r2(r["pos"], 1), r2(r["ma20s"]),
+            int(r["a60"]), r2(r["d120"]), r2(r["hist"], 3), int(r["shrink"]), r2(r["K"], 1),
+            r2(r["D"], 1), None if pd.isna(r["xago"]) else int(r["xago"]), r2(r.get("big")), r2(r.get("bigprev")),
+            r2(r["dd60"]), r2(r["hl"]), int(r["a20"]), r2(r["ma20s_prev"]), r2(r["dry"]), r2(r["sq"]),
+            int(r["difup"]), r2(r["brk"]),
+            r2(r["f5"], 0), r2(r["t5"], 0), r2(r["i5"], 0), r2(r["i5r"]), r2(r["i1"], 0),
+            int(r["tdays"]), int(r["fdays"]), r2(r["mchg5"]), r2(r["sbr"]),
+            r2(r["f1"], 0), int(r["lim"]),
+            r2(r["val"]), int(r["align"]), r2(r["nh20"]), r2(r["amp10"], 1), r2(r["up60"])]
+
+
 def build_data_json(tag, results, a, this_date, prev_date):
-    rows = [[r["code"], r["name"], 0 if r["market"] == "上市" else 1, r2(r["close"]), r2(r["chg"]),
-             int(round(r["vol"])), r2(r["ry"]), r2(r["r20"]), r2(r["pos"], 1), r2(r["ma20s"]),
-             int(r["a60"]), r2(r["d120"]), r2(r["hist"], 3), int(r["shrink"]), r2(r["K"], 1),
-             r2(r["D"], 1), r["xago"], r2(r.get("big")), r2(r.get("bigprev")),
-             r2(r["dd60"]), r2(r["hl"]), int(r["a20"]), r2(r["ma20s_prev"]), r2(r["dry"]), r2(r["sq"]),
-             int(r["difup"]), r2(r["brk"]),
-             r2(r["f5"], 0), r2(r["t5"], 0), r2(r["i5"], 0), r2(r["i5r"]), r2(r["i1"], 0),
-             int(r["tdays"]), int(r["fdays"]), r2(r["mchg5"]), r2(r["sbr"]),
-             r2(r["f1"], 0), int(r["lim"]),
-             r2(r["val"]), int(r["align"]), r2(r["nh20"]), r2(r["amp10"], 1)] for r in results]
+    rows = [[r["code"], r["name"], 0 if r["market"] == "上市" else 1] + cond_values(r) for r in results]
     cfg = {"date": f"{tag[:4]}-{tag[4:6]}-{tag[6:]}", "tdcc": this_date, "tdccPrev": prev_date,
            "def": {"minVol": a.min_vol, "ry": a.vol_ratio_y, "r20": a.vol_ratio_20, "pos": a.close_pos,
                    "ma20": a.ma20_flat_tol, "ma60": a.ma60_window, "ma120": a.ma120_dist,
@@ -1142,7 +1176,8 @@ def write_html(tag, results, a, this_date, prev_date):
     with open(os.path.join(OUT_DIR, f"data_{tag}.json"), "w", encoding="utf-8") as f:
         f.write(js)
     tpl = open(os.path.join(BASE_DIR, "report_template.html"), encoding="utf-8").read()
-    html = tpl.replace("/*__DATA__*/null", js)
+    conds = open(os.path.join(BASE_DIR, "conds.js"), encoding="utf-8").read()
+    html = tpl.replace("/*__CONDS__*/", conds).replace("/*__DATA__*/null", js)
     path = os.path.join(OUT_DIR, f"report_{tag}.html")
     with open(path, "w", encoding="utf-8") as f:
         f.write(html)

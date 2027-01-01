@@ -69,6 +69,12 @@ label.chk{display:flex;gap:8px;align-items:center;margin:14px 0 2px;font-size:15
 .syncdlg>div{background:var(--bg);color:var(--ink);border-radius:12px;padding:20px;max-width:420px;box-shadow:0 10px 40px rgba(0,0,0,.3)}
 .syncdlg p{margin:0 0 16px;font-size:16px}.syncbtns{display:flex;flex-direction:column;gap:8px}
 .syncdlg button{min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);font:inherit;cursor:pointer}
+#cdlg{border:0;border-radius:12px;padding:0;width:min(720px,calc(100vw - 24px));max-height:88vh;background:var(--bg);color:var(--ink);box-shadow:0 10px 40px rgba(0,0,0,.35)}
+#cdlg::backdrop{background:rgba(0,0,0,.45)}#cdlg>div{padding:16px 18px}
+#cdlg .hd{display:flex;gap:10px;justify-content:space-between;align-items:flex-start}#cdlg h2{margin:0 0 4px}#cdlg p{margin:4px 0 10px}
+#cdlg td,#cdlg th{white-space:normal;vertical-align:top}#cdlg td small{display:block;margin:0;font-size:12px}
+#cdX{white-space:nowrap;flex:none}@media(min-width:601px){#hist th,#hist td{padding-inline:6px}}
+#cdlg .y{color:var(--down);font-weight:700}#cdlg .x{color:var(--up);font-weight:700}
 .syncdlg button:first-child{background:var(--head);color:#fff;border-color:var(--head)}
 </style>
 </head>
@@ -124,9 +130,11 @@ label.chk{display:flex;gap:8px;align-items:center;margin:14px 0 2px;font-size:15
   </section>
   <section>
     <div class="card"><h2 id="posT">持股</h2><div class="scroll"><table class="stack" id="pos"></table></div><p class="note" id="asof"></p></div>
-    <div class="card"><h2>交易紀錄</h2><div class="scroll"><table class="stack" id="hist"></table></div></div>
+    <div class="card"><h2>交易紀錄</h2><p class="note">「買進條件」是買進當天收盤時通過的條件數，點數字可看每一條過或沒過。</p><div class="scroll"><table class="stack" id="hist"></table></div></div>
   </section>
 </main>
+<dialog id="cdlg" aria-labelledby="cdT"><div id="cdB"></div></dialog>
+<script src="conds.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -140,7 +148,7 @@ let S={...DEF};
 try{const s=JSON.parse(localStorage.getItem(KEY)||"null");if(s&&Array.isArray(s.trades))S=Object.assign(S,s)}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}window.twSync&&twSync.changed()};
 window.__twOnRemote=()=>{try{const s=JSON.parse(localStorage.getItem(KEY)||"null");if(s&&Array.isArray(s.trades))S=Object.assign({...DEF},s)}catch(e){}
-  setForm();render();autoExit()};
+  setForm();render();autoExit();if(DATE)fillConds()};
 let PX={},DATE="",side="buy";
 
 // ---------------- 盤中即時報價（沿用即時看盤頁的轉接網址） ----------------
@@ -227,8 +235,8 @@ function render(){
     :`<tbody><tr><td class="empty">還沒有持股。從左邊下一筆模擬買進試試。</td></tr></tbody>`;
   $("asof").innerHTML=asofText();
   const rs=[...L.rows].reverse();
-  $("hist").innerHTML=rs.length?`<thead><tr><th>日期</th><th>買賣</th><th>股票</th><th class="n">股數</th><th class="n">價格</th><th class="n">手續費</th><th class="n">證交稅</th><th class="n">收付金額</th><th class="n">已實現損益</th><th></th></tr></thead><tbody>`+
-    rs.map(t=>`<tr><td class="num" data-l="日期">${esc(t.date)}</td><td data-l="買賣" class="${t.side==="buy"?"up":"down"}">${t.side==="buy"?"買進":"賣出"}${t.reason?`（${esc(t.reason)}）`:""}</td><td data-l="股票">${esc(t.code)} ${esc(t.name)}</td>
+  $("hist").innerHTML=rs.length?`<thead><tr><th>日期</th><th>買賣</th><th>股票</th><th>買進條件</th><th class="n">股數</th><th class="n">價格</th><th class="n">手續費</th><th class="n">證交稅</th><th class="n">收付金額</th><th class="n">已實現損益</th><th></th></tr></thead><tbody>`+
+    rs.map(t=>`<tr><td class="num" data-l="日期">${esc(t.date)}</td><td data-l="買賣" class="${t.side==="buy"?"up":"down"}">${t.side==="buy"?"買進":"賣出"}${t.reason?`（${esc(t.reason)}）`:""}</td><td data-l="股票">${esc(t.code)} ${esc(t.name)}</td><td data-l="買進條件">${t.side==="buy"?condBtn(t):""}</td>
     <td class="n num" data-l="股數">${t.shares.toLocaleString()}</td><td class="n num" data-l="價格">${t.price.toFixed(2)}</td><td class="n num" data-l="手續費">${money(t.fee)}</td><td class="n num" data-l="證交稅">${money(t.tax)}</td>
     <td class="n num" data-l="收付金額">${money(t.net,true)}</td><td class="n num ${cls(t.pl)}" data-l="已實現損益">${t.pl==null?"":money(t.pl,true)+(t.plp!=null?`（${pc(t.plp)}）`:"")}</td>
     <td data-l=""><button class="sm" data-del="${t.id}" aria-label="刪除這筆">刪除</button></td></tr>`).join("")+"</tbody>"
@@ -254,6 +262,55 @@ function lv(p){const a=p.cost/p.shares;return {tp:Math.round(a*(1+S.tp/100)*100)
 const SER={};
 async function series(c){if(c in SER)return SER[c];
   try{const r=await fetch(`stocks/${encodeURIComponent(c)}.json`);SER[c]=r.ok?await r.json():null}catch(e){SER[c]=null}return SER[c]}
+// ---------------- 買進時符合哪些條件 ----------------
+// t.set：買進當下選股頁勾選的條件與數值（這功能上線前的買進沒有，改用原始條件判斷）
+// t.cond：{prev:[日期,數值], day:[日期,數值]}，買進前一天與當天收盤的條件數值，取自 stocks/<代號>.json 的 cd（只保留最近 45 個交易日，
+//         所以會存進交易紀錄；平常跟著其他變更一起存，快過期才主動存，避免一開頁就和雲端資料不同）
+const CDST={};   // 查不到時的原因
+function curSet(){try{const s=JSON.parse(localStorage.getItem("twscreen-v2")||"null");if(!s||!s.ON)return null;
+  const P={...ORIG_P,...COND_P,...(s.P||{})},on=DEFS.filter(d=>d.id in s.ON?s.ON[d.id]:ORIG.includes(d.id)),p={};
+  for(const d of on)for(const x of d.params)if(x.k)p[x.k]=P[x.k];
+  return on.length?{on:on.map(d=>d.id),p}:null}catch(e){return null}}
+const ORIG_SET={on:ORIG,p:ORIG_P};
+const full=x=>[null,null,null,...x[1]];   // 補上代號、名稱、市場三欄，對齊 conds.js 的 C
+function judge(x,set){const r=full(x),p={...ORIG_P,...COND_P,...set.p};
+  return DEFS.filter(d=>set.on.includes(d.id)).map(d=>({d,st:d.na&&d.na(r,p)?"na":d.test(r,p)?"ok":"no"}))}
+const score=(x,set)=>{const j=judge(x,set);return `${j.filter(y=>y.st==="ok").length}/${j.length}`};
+function condBtn(t){const x=t.cond&&(t.cond.day||t.cond.prev);
+  if(!x)return `<span class="note">${esc(CDST[t.id]||"讀取中…")}</span>`;
+  return `<button class="sm num" data-cond="${t.id}" aria-label="看 ${esc(t.code)} 買進時的條件">${t.cond.day?"":"前一天 "}${score(x,t.set||ORIG_SET)}</button>`}
+async function fillConds(){
+  let near=false,ch=false;
+  const todo=S.trades.filter(t=>t.side==="buy"&&!(t.cond&&t.cond.day));
+  await Promise.all([...new Set(todo.map(t=>t.code))].map(series));
+  for(const t of todo){
+    const cd=SER[t.code]&&SER[t.code].cd;
+    if(!cd||!cd.t.length){if(!t.cond){CDST[t.id]="查不到資料";ch=true}continue}
+    const n=cd.t.length,i=cd.t.findIndex(d=>d>=t.date),k=i<0?n:i,hit=k<n&&cd.t[k]===t.date;
+    if(k===0&&!hit){if(!t.cond){CDST[t.id]="日期太早，查不到";ch=true}continue}
+    const c={prev:k>0?[cd.t[k-1],cd.r[k-1]]:(t.cond?.prev??null),day:hit?[cd.t[k],cd.r[k]]:null};
+    if(!c.prev&&!c.day)continue;
+    if(JSON.stringify(c)!==JSON.stringify(t.cond)){t.cond=c;ch=true}
+    if(hit&&k<n-25)near=true}
+  if(ch)render();
+  // 等登入狀態確定後再存，不和雲端資料搶先後
+  if(near)setTimeout(save,8000)}
+function showCond(id){const t=S.trades.find(t=>t.id===id);if(!t||!t.cond)return;
+  const {prev,day}=t.cond,set=t.set||ORIG_SET,cols=[["前一天收盤",prev],["買進當天收盤",day]];
+  const ids=set.on.concat(ORIG.filter(i=>!set.on.includes(i)));
+  const lim=d=>d.params.map(x=>x.type==="txt"?x.label:x.type==="cb"?(({...ORIG_P,...COND_P,...set.p})[x.k]?x.label:""):`${x.pre||""} ${({...ORIG_P,...COND_P,...set.p})[x.k]} ${x.suf||""}`).filter(Boolean).join(" ");
+  const cell=(x,i)=>{if(!x)return '<td class="note">—</td>';const j=judge(x,{on:[i],p:set.p})[0];
+    return `<td><span class="${j.st==="ok"?"y":j.st==="no"?"x":"note"}">${j.st==="ok"?"✓ 符合":j.st==="no"?"✗ 不符":"沒有資料"}</span><small>${esc(condDet(full(x))[i]??"")}</small></td>`};
+  const row=i=>{const d=DEFS.find(d=>d.id===i);return d?`<tr><td>${esc(d.name)}<small>${esc(lim(d))}</small></td>${cols.map(([,x])=>cell(x,i)).join("")}</tr>`:""};
+  const sum=s=>cols.map(([l,x])=>x?`${l} <b class="num">${score(x,s)}</b>`:"").filter(Boolean).join("，");
+  const more=t.set?ids.slice(set.on.length):[];
+  $("cdB").innerHTML=`<div class="hd"><div><h2 id="cdT">${esc(t.code)} ${esc(t.name)}　${esc(t.date)} 買進 @ ${t.price.toFixed(2)}</h2>
+    <p>${t.set?`你買進時勾選的條件：${sum(set)}<br>12/8 原始條件：${sum(ORIG_SET)}`:`12/8 原始條件：${sum(ORIG_SET)}`}</p></div><button class="sm" id="cdX">關閉</button></div>
+    <div class="scroll"><table><thead><tr><th>條件</th>${cols.map(([l,x])=>`<th>${l}${x?`<br>${esc(x[0])}`:""}</th>`).join("")}</tr></thead><tbody>${set.on.map(row).join("")}
+    ${more.length?`<tr><th colspan="3">當時沒有勾選的原始條件</th></tr>${more.map(row).join("")}`:""}</tbody></table></div>
+    <p class="note">${t.set?"":"這筆買進時還沒有這個紀錄功能，不知道你當時勾了哪些，所以用 12/8 的原始條件判斷。"}${day?"盤中買進的話，當時還看不到當天收盤的數值，請看前一天那欄。":"買進當天的收盤數值，晚上資料更新後會自動補上。"}</p>`;
+  $("cdX").onclick=()=>$("cdlg").close();$("cdlg").showModal()}
+$("cdlg").addEventListener("click",e=>{if(e.target===$("cdlg"))$("cdlg").close()});
 let busy=false;
 async function autoExit(){
   if(!S.auto||busy||!DATE)return;busy=true;
@@ -313,10 +370,12 @@ $("go").onclick=()=>{
   if(side==="sell"&&(L.pos[c]?.shares||0)<sh){m.textContent=`持股不足：目前持有 ${(L.pos[c]?.shares||0).toLocaleString()} 股。`;return}
   // 用今天的即時價下單時，日期記今天（自動停利停損才不會拿今天開盤前的高低點來判斷）
   const d=cur(c).live?cur(c).q.date:DATE;
-  S.trades.push({id:S.seq++,date:d,side,code:c,name:PX[c].name,shares:sh,price:px});S.trades.sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:a.id-b.id);save();render();
+  const set=side==="buy"?curSet():null;
+  S.trades.push({id:S.seq++,date:d,side,code:c,name:PX[c].name,shares:sh,price:px,...(set?{set}:{})});S.trades.sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:a.id-b.id);save();render();fillConds();
   m.className="msg ok";m.textContent=`已模擬${side==="buy"?"買進":"賣出"} ${c} ${PX[c].name} ${sh.toLocaleString()} 股 @ ${px}`;
 };
 document.addEventListener("click",e=>{
+  const cb=e.target.closest("[data-cond]");if(cb){showCond(+cb.dataset.cond);return}
   const s=e.target.closest("[data-sell]");
   if(s){setSide("sell");$("code").value=s.dataset.sell;$("price").value=cur(s.dataset.sell).px??"";$("unit").value="1";$("qty").value=s.dataset.sh;estimate();$("code").scrollIntoView({behavior:"smooth",block:"center"});return}
   const d=e.target.closest("[data-del]");
@@ -335,7 +394,7 @@ $("sl").addEventListener("change",()=>{S.sl=Math.min(99,Math.max(1,+$("sl").valu
 $("cash0").addEventListener("change",()=>{S.cash0=Math.max(0,+$("cash0").value||0);save();render()});
 $("disc").addEventListener("change",()=>{S.disc=Math.min(10,Math.max(.1,+$("disc").value||10));$("disc").value=S.disc;save();render()});
 $("bCopy").onclick=()=>{navigator.clipboard.writeText($("bk").value).then(()=>{$("bkMsg").textContent="已複製，可以貼到記事本保存。"},()=>{$("bk").select();$("bkMsg").textContent="請手動複製上方文字。"})};
-$("bLoad").onclick=()=>{try{const s=JSON.parse($("bk").value);if(!Array.isArray(s.trades))throw 0;S=Object.assign({...DEF},s);save();setForm();render();autoExit();$("bkMsg").textContent="已還原。"}catch(e){$("bkMsg").textContent="格式不正確，無法還原。"}};
+$("bLoad").onclick=()=>{try{const s=JSON.parse($("bk").value);if(!Array.isArray(s.trades))throw 0;S=Object.assign({...DEF},s);save();setForm();render();autoExit();fillConds();$("bkMsg").textContent="已還原。"}catch(e){$("bkMsg").textContent="格式不正確，無法還原。"}};
 let armed=false;$("bReset").onclick=()=>{if(!armed){armed=true;$("bReset").textContent="再按一次確認清空";setTimeout(()=>{armed=false;$("bReset").textContent="清空全部紀錄"},4000);return}
   S.trades=[];S.seq=1;save();render();armed=false;$("bReset").textContent="清空全部紀錄";$("bkMsg").textContent="已清空。"};
 
@@ -343,7 +402,7 @@ fetch("prices.json").then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{
   DATE=j.date;for(const [c,n,m,p] of j.rows)PX[c]={name:n,mkt:m,close:p};
   $("codes").innerHTML=j.rows.map(([c,n])=>`<option value="${esc(c)} ${esc(n)}">`).join("");
   const q=new URLSearchParams(location.search).get("stock");if(q&&PX[q]){$("code").value=q;lastCode=q;$("price").value=PX[q].close}
-  render();autoExit();
+  render();autoExit();fillConds();
   tickLive().then(()=>{if(q&&PX[q]&&cur(q).live)$("price").value=cur(q).px;estimate()});
 }).catch(()=>{$("quote").textContent="讀不到最新收盤價資料。";render()});
 // 盤中每 10 秒更新；頁面在背景時暫停，切回來立刻更新
