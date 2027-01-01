@@ -992,6 +992,14 @@ def main():
             print("  自動模擬更新失敗：", e)
             if os.path.exists(os.path.join(DATA_DIR, "autosim.json")):
                 shutil.copy(os.path.join(DATA_DIR, "autosim.json"), site_dir)
+        # 贏 0050 比較（純抱 0050、70/30、強勢 10 檔）→ docs/beat0050.json；要在 strong.json、autosim.json 更新之後
+        try:
+            from beat0050 import update_beat
+            shutil.copy(update_beat(hist, DATA_DIR), os.path.join(site_dir, "beat0050.json"))
+        except Exception as e:  # noqa
+            print("  贏0050比較更新失敗：", e)
+            if os.path.exists(os.path.join(DATA_DIR, "beat0050.json")):
+                shutil.copy(os.path.join(DATA_DIR, "beat0050.json"), site_dir)
         shutil.copy(os.path.join(DATA_DIR, "autosim_replay.json"), site_dir)
         for f in ("autosim.html", "trade.html", "live.html", "mtf.js", "conds.js", "sync.js", "firebase-config.js"):
             shutil.copy(os.path.join(BASE_DIR, f), os.path.join(site_dir, f))

@@ -36,6 +36,10 @@ th,td{padding:7px 10px;border-bottom:1px solid var(--line);white-space:nowrap;te
 th{background:var(--panel);font-weight:500;font-size:13px;color:var(--mute)}td.n,th.n{text-align:right}
 main a{color:var(--acc)}.up{color:var(--up)}.down{color:var(--down)}
 .empty,.note{color:var(--mute)}.note{font-size:13px}
+.bt{font-size:14px}.bt td,.bt th{padding:9px 10px}.bt b{font-size:17px}.bt tr.me td{background:var(--panel)}.bt small{display:block;color:var(--mute);font-size:12px;white-space:normal}
+.lgd{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--mute)}.lgd i{display:inline-block;width:14px;height:3px;vertical-align:middle;margin-right:5px}
+#btG{width:100%;height:200px;display:block}
+@media(max-width:600px){.bt td,.bt th{padding:8px 5px}}
 .grid td b{font-size:20px}.grid{max-width:560px}
 summary{cursor:pointer;color:var(--acc);padding:6px 0}li{margin:4px 0}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
@@ -47,6 +51,12 @@ summary{cursor:pointer;color:var(--acc);padding:6px 0}li{margin:4px 0}
   <div class="kpis" id="kpi"></div>
 </header>
 <main>
+  <div class="card" id="btC" hidden><h2 id="btT">有沒有贏 0050</h2><p id="btS"></p>
+    <div class="scroll"><table class="bt" id="btB"></table></div>
+    <div id="btW" hidden><p class="lgd" id="btL"></p><svg id="btG" role="img" aria-label="各組累積報酬走勢"></svg></div>
+    <details><summary id="btPs">強勢 10 檔目前持股</summary><div class="scroll"><table class="bt" id="btP"></table></div><p id="btO"></p><div class="scroll"><table class="bt" id="btX"></table></div></details>
+    <details><summary>過去 12 年回測：每年贏還是輸</summary><div class="scroll"><table class="bt" id="btY"></table></div><p class="note">2026 年算到 12/28。含息，已扣手續費、稅和滑價；不含已下市的股票，實際可能更差。70／30 這組 12 年贏 8 年，全期年化約 20.7%，0050 是 18.5%；但 2024、2025 連輸兩年。過去贏不代表以後會贏。</p></details>
+    <details><summary>這幾組怎麼算</summary><ul id="btR"></ul></details></div>
   <div class="tabs" role="group" aria-label="資料"><button data-v="live" aria-pressed="true">強勢股直接買</button><button data-v="old" aria-pressed="false">舊規則留下的</button><button data-v="rep" aria-pressed="false">用過去資料重跑</button></div>
   <p id="lead"></p>
   <div class="card" id="cOrd"><h2 id="ordT">隔天買單</h2><div class="scroll"><table class="stack" id="ord"></table></div><p class="note">隔天開盤直接買，從第 1 名往下買到滿；標「候補」的，前面有人買不到才輪到。每週換一次名單，平常不會有新買單。</p></div>
@@ -108,11 +118,39 @@ function draw(all,v){
     "大盤在季線下時不下單，但仍記錄每週前 6 名，看選股準不準。整天鎖跌停算賣不掉。"]).concat([
     `沒算滑價，也沒還原除權息，遇到配息多的股票，停損可能比實際早。手續費 ${c.disc} 折、最低 20 元，賣出另扣 0.3% 證交稅。`]).map(x=>`<li>${esc(x)}</li>`).join("");
 }
+// ---- 有沒有贏 0050（beat0050.json） ----
+function beat(j){
+  const H=j.hist,r=v=>(v-1)*100,e=r(j.etf),days=H.length-1,sg=x=>(x>0?"+":"")+x.toFixed(1),a=j.auto;
+  const G=[["70% 0050＋30% 強勢 10 檔","主要看這組",r(j.mix),"me"],["100% 強勢 10 檔","沒買股票的錢放 0050",r(j.strong)]];
+  if(a)G.push(["現有自動模擬","最多 6 檔，季線下不買",a.ret]);
+  G.push(["純抱 0050","比較基準",e]);
+  const d=r(j.mix)-e;
+  $("btS").innerHTML=days<1?`從 ${esc(j.start)} 收盤開始，下一個交易日收盤後會有第一筆結果。`:!j.pos.length&&!j.trades.length?`從 ${esc(j.start)} 收盤算到 ${esc(j.date)}，共 ${days} 個交易日。還沒買進強勢股，目前等於全部抱 0050。`
+    :`從 ${esc(j.start)} 收盤算到 ${esc(j.date)}，共 ${days} 個交易日：70／30 這組目前<b class="${cl(Math.round(d*10))}">${Math.abs(d)<.05?"和 0050 一樣":(d>0?"贏 0050 ":"輸 0050 ")+Math.abs(d).toFixed(1)+" 個百分點"}</b>。${days<120?"時間還短，先不下結論。":""}`;
+  $("btB").innerHTML=`<thead><tr><th>做法</th><th class="n">報酬</th><th class="n">比 0050</th></tr></thead><tbody>`+G.map(([n,t,x,c],i)=>{const y=x-e,base=i===G.length-1,z=Math.round(y*10);return `<tr class="${c||""}"><td>${n}<small>${t}</small></td><td class="n num ${cl(Math.round(x*10))}"><b>${sg(x)}%</b></td><td class="n num ${base?"":cl(z)}">${base||days<1?"—":z===0?"一樣":(z>0?"贏 ":"輸 ")+Math.abs(y).toFixed(1)}</td></tr>`}).join("")+"</tbody>";
+  const S=[["70／30",2,"var(--acc)",2.4],["強勢 10 檔",3,"#d9822b",1.6],["0050",1,"#2f7bd6",1.6]];
+  if(days>=2){$("btW").hidden=false;$("btL").innerHTML=S.map(s=>`<span><i style="background:${s[2]}"></i>${s[0]}</span>`).join("");
+    const svg=$("btG"),line=()=>{const W=svg.clientWidth,h=200,pl=4,pr=48,pt=8,pb=20;if(!W)return;const V=H.flatMap(x=>[r(x[1]),r(x[2]),r(x[3])]);let lo=Math.min(...V,0),hi=Math.max(...V,0);const p=(hi-lo||1)*.06;lo-=p;hi+=p;
+      const X=i=>pl+(W-pl-pr)*i/days,Y=v=>pt+(h-pt-pb)*(1-(v-lo)/(hi-lo));let o="";
+      [0,1,2,3].forEach(k=>{const v=lo+(hi-lo)*(k+.5)/4;o+=`<line x1="${pl}" x2="${W-pr}" y1="${Y(v)}" y2="${Y(v)}" style="stroke:var(--line)"/><text x="${W-pr+5}" y="${Y(v)+4}" font-size="11" style="fill:var(--mute)">${sg(v)}%</text>`});
+      S.forEach(s=>{o+=`<polyline fill="none" style="stroke:${s[2]}" stroke-width="${s[3]}" points="${H.map((x,i)=>X(i).toFixed(1)+","+Y(r(x[s[1]])).toFixed(1)).join(" ")}"/>`});
+      o+=`<text x="${pl}" y="${h-5}" font-size="11" style="fill:var(--mute)">${md(H[0][0])}</text><text x="${W-pr}" y="${h-5}" font-size="11" text-anchor="end" style="fill:var(--mute)">${md(H[days][0])}</text>`;svg.innerHTML=o};
+    new ResizeObserver(line).observe(svg);line()}
+  $("btPs").textContent=`強勢 10 檔目前持股（${j.pos.length} 檔）`;
+  tbl("btP",[["股票",stk],["買進",x=>`${md(x.in)}<small>${px(x.px)}</small>`],["收盤",x=>px(x.last),1],["漲跌",x=>pc((x.r-1)*100),1,x=>x.r-1],["強度",x=>x.score??"無",1],["",x=>x.sell?`明天賣<small>${esc(x.sell)}</small>`:""]],j.pos,"還沒買進，錢都在 0050。");
+  const room=10-j.pos.filter(x=>!x.sell).length;
+  $("btO").innerHTML=j.orders.length&&room?`明天開盤買（依名次買到滿，還有 ${room} 個空位）：${j.orders.map(stk).join("、")}`:"";
+  tbl("btX",[["已賣出",stk],["買進",x=>md(x.in)],["賣出",x=>md(x.out)],["原因",x=>esc(x.why)],["報酬",x=>pc(x.ret),1,x=>x.ret]],[...j.trades].reverse().slice(0,30),"還沒有賣出紀錄。");
+  const Y=[[2015,-5.9,-2.9,4],[2016,19.6,15.2,4.9],[2017,18.1,20.4,25.6],[2018,-4.9,-1.4,6.7],[2019,33.5,31.4,26.5],[2020,31.1,44.9,77.2],[2021,21.9,30.8,51.6],[2022,-21.2,-20.1,-17.5],[2023,27.5,39.4,67.3],[2024,48.6,40.8,22.5],[2025,36.9,27.5,5.7],[2026,38.2,44.5,59.3]];
+  $("btY").innerHTML=`<thead><tr><th>年</th><th class="n">0050</th><th class="n">70／30</th><th class="n">強勢 10 檔</th><th class="n">70／30 結果</th></tr></thead><tbody>`+Y.map(y=>`<tr><td>${y[0]}</td>${[1,2,3].map(i=>`<td class="n num">${sg(y[i])}%</td>`).join("")}<td class="n ${cl(y[2]-y[1])}">${y[2]>y[1]?"贏":"輸"} ${Math.abs(y[2]-y[1]).toFixed(1)}</td></tr>`).join("")+"</tbody>";
+  $("btR").innerHTML=["強勢 10 檔：每週名單出來後隔天開盤買，每檔占這組資金的 1/10。這組不看季線，和下面現有的自動模擬不同；沒買股票的錢全部放 0050。","賣出：收盤（含息）比買價低 10%，或每週換名單時強度低於 60，隔天開盤賣。不設停利。","70／30：70% 抱 0050，30% 照強勢 10 檔的規則，每年初調回原比例。","前三組含息，已扣手續費 6 折、證交稅和滑價。",a?`現有自動模擬用 ${mon(a.cap)} 元（6 檔 × 2 萬）當本金，沒買股票的錢算現金，沒有含息和滑價。`:""].filter(Boolean).map(x=>`<li>${esc(x)}</li>`).join("");
+  $("btC").hidden=false}
 const get=f=>fetch(f,{cache:"no-cache"}).then(r=>{if(!r.ok)throw 0;return r.json()});
 const TABS=[...document.querySelectorAll(".tabs button")];let cur="";
 function show(v){cur=v;TABS.forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===v));
   get(v==="rep"?"autosim_replay.json":"autosim.json").then(j=>{if(cur===v)draw(j,v)}).catch(()=>{$("lead").textContent="讀不到資料，請稍後重新整理。"})}
 TABS.forEach(b=>b.onclick=()=>show(b.dataset.v));
+get("beat0050.json").then(beat).catch(()=>{});
 show({"#replay":"rep","#old":"old"}[location.hash]||"live");
 }
 </script>
