@@ -19,7 +19,7 @@ import screener as s
 
 CFG = {
     "budget": 20000,     # 每檔金額
-    "max_pos": 5,        # 最多同時持有
+    "max_pos": 6,        # 最多同時持有
     "max_new": 3,        # 每天最多寫幾檔
     "limit_up_pct": 0,   # 買進上限 = 訊號日收盤 ×（1 + 這個 %）
     "sl": 10,            # 停損最多 %
@@ -268,6 +268,7 @@ def update_autosim(hist, data_dir, now=None):
             st = st["prev"]                                      # 同一天重跑：從前一天的狀態重算
     if st is None:
         st = new_state()
+    st["cfg"] = dict(CFG)                                        # 改規則後從下一個交易日起生效
     # 第一次執行從最新交易日開始；之後補跑漏掉的日子
     after = pd.Timestamp(st["date"]) if st["date"] else last - pd.Timedelta(days=1)
     if last > after:
