@@ -1127,7 +1127,7 @@ def build_data_json(tag, results, a, this_date, prev_date):
              r2(r["f5"], 0), r2(r["t5"], 0), r2(r["i5"], 0), r2(r["i5r"]), r2(r["i1"], 0),
              int(r["tdays"]), int(r["fdays"]), r2(r["mchg5"]), r2(r["sbr"]),
              r2(r["f1"], 0), int(r["lim"]),
-             r2(r["val"]), int(r["align"]), r2(r["nh20"]), r2(r["amp10"], 1)] for r in results]
+             r2(r["val"]), int(r["align"]), r2(r["nh20"]), r2(r["amp10"], 1), r2(r["up60"])] for r in results]
     cfg = {"date": f"{tag[:4]}-{tag[4:6]}-{tag[6:]}", "tdcc": this_date, "tdccPrev": prev_date,
            "def": {"minVol": a.min_vol, "ry": a.vol_ratio_y, "r20": a.vol_ratio_20, "pos": a.close_pos,
                    "ma20": a.ma20_flat_tol, "ma60": a.ma60_window, "ma120": a.ma120_dist,
